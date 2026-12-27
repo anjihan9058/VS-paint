@@ -1,6 +1,8 @@
 --!strict
 local TweenService = game:GetService("TweenService")
+local UserInputService = game:GetService("UserInputService")
 local Marks = require(script.Parent.Marks)
+local Sound = require(script.Parent.Sound)
 local UI = {}
 local rgb = Color3.fromHex
 
@@ -106,6 +108,33 @@ function UI.mark(parent: Instance, name: string, x: number, y: number, size: num
 	return holder
 end
 
+-- A soft vertical shade that keeps flat paper buttons from looking like plain rectangles.
+function UI.shade(obj: GuiObject)
+	local gradient = Instance.new("UIGradient")
+	gradient.Rotation = 90
+	gradient.Color = ColorSequence.new({
+		ColorSequenceKeypoint.new(0, Color3.new(1, 1, 1)),
+		ColorSequenceKeypoint.new(0.72, Color3.new(1, 1, 1)),
+		ColorSequenceKeypoint.new(1, Color3.fromHex("DDD8E2")),
+	})
+	gradient.Parent = obj
+end
+
+-- Position map with the viewer's own region highlighted.
+function UI.minimap(parent: Instance, x: number, y: number, size: number, mode: number, slot: number, bots: boolean?)
+	local tile = UI.box(parent, x, y, size, size, UI.ink, 5)
+	local unit = (size - 6) / 2
+	local th = if mode == 2 then size - 4 else unit
+	for i = 1, mode do
+		local dx = (i - 1) % 2 * (unit + 2)
+		local dy = math.floor((i - 1) / 2) * (unit + 2)
+		local mine = i == slot
+		local color = if mine then UI.gold elseif bots then UI.lilac else UI.paper
+		local block = UI.box(tile, dx + 2, dy + 2, unit, th, color, 3)
+		UI.text(block, if mine then "나" elseif bots then "봇" else "?", 1, 0, unit - 2, th, 18)
+	end
+end
+
 -- Text buttons use native Activated for keyboard, mouse and touch. Hit areas are independent of icon size.
 function UI.button(
 	parent: Instance,
@@ -125,8 +154,12 @@ function UI.button(
 	b.Text = ""
 	b.BorderSizePixel = 0
 	UI.place(b, x, y, w, h)
+	-- Scale from the middle so hover and press do not drag the button sideways.
+	b.AnchorPoint = Vector2.new(0.5, 0.5)
+	b.Position += UDim2.fromOffset(b.Size.X.Offset / 2, b.Size.Y.Offset / 2)
 	UI.corner(b, math.min(13, h / 4))
 	UI.outline(b, 2)
+	UI.shade(b)
 	local fg = if color == UI.ink then UI.paper else UI.ink
 	local offset = 0
 	if mark then
@@ -148,8 +181,13 @@ function UI.button(
 	local function tween(to: number)
 		TweenService:Create(scale, TweenInfo.new(0.1, Enum.EasingStyle.Quad), { Scale = to }):Play()
 	end
+	b.MouseEnter:Connect(function()
+		if UserInputService.MouseEnabled then
+			tween(1.03)
+		end
+	end)
 	b.MouseButton1Down:Connect(function()
-		tween(0.96)
+		tween(0.94)
 	end)
 	b.MouseButton1Up:Connect(function()
 		tween(1)
@@ -159,6 +197,7 @@ function UI.button(
 	end)
 	b.Activated:Connect(function()
 		tween(1)
+		Sound.play("click")
 		action()
 	end)
 	b.Parent = parent
@@ -196,6 +235,18 @@ function UI.modal(app: any, title: string, width: number, height: number, close:
 	UI.text(panel, title, 17, 8, w - 84, 44, 22, nil, true)
 	UI.button(panel, "", w - 54, 8, 44, 44, UI.white, close, "close")
 	UI.box(panel, 12, 58, w - 24, 2, UI.ink)
+	-- Animate only on opening. The same page is rebuilt whenever its data changes.
+	local key = app.page .. (if app.report then "/report" else "")
+	if app.modal ~= key and not app.settings.reduce then
+		local home = shade.Position
+		shade.Position = home + UDim2.fromOffset(0, 26)
+		shade.BackgroundTransparency = 1
+		TweenService:Create(shade, TweenInfo.new(0.22, Enum.EasingStyle.Back, Enum.EasingDirection.Out), {
+			Position = home,
+			BackgroundTransparency = 0.25,
+		}):Play()
+	end
+	app.modal = key
 	return panel, w, h
 end
 

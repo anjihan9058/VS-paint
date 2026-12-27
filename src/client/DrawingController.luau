@@ -7,18 +7,10 @@ local Palette = require(Shared.Palette)
 local Topics = require(Shared.Topics)
 local UI = require(script.Parent.UI)
 local Renderer = require(script.Parent.CanvasRenderer)
+local Effects = require(script.Parent.Effects)
+local Sound = require(script.Parent.Sound)
+local Config = require(Shared.Config)
 local Drawing = {}
-
-local function minimap(parent: Frame, x: number, y: number, mode: number, slot: number)
-	local tile = UI.box(parent, x, y, 42, 42, UI.ink, 5)
-	local th = if mode == 2 then 38 else 18
-	for i = 1, mode do
-		local dx = (i - 1) % 2 * 20
-		local dy = math.floor((i - 1) / 2) * 20
-		local block = UI.box(tile, dx + 2, dy + 2, 18, th, if i == slot then UI.gold else UI.paper, 3)
-		UI.text(block, if i == slot then "나" else "?", 1, 0, 16, th, 12)
-	end
-end
 
 local function guides(sheet: Frame, r: any, mode: number, slot: number): Frame
 	local grid = UI.box(sheet, 0, 0, r.w, r.h, nil)
@@ -41,7 +33,41 @@ local function guides(sheet: Frame, r: any, mode: number, slot: number): Frame
 	return grid
 end
 
-local function connectInput(layer: Frame, doc: any): () -> ()
+-- Shows exactly which pixels the next stamp will cover.
+local function brushCursor(layer: Frame, doc: any): any
+	local ring = UI.box(layer, 0, 0, 1, 1, nil)
+	ring.Name = "Cursor"
+	ring.Visible = false
+	UI.outline(ring, 1.5, UI.ink)
+	local inner = UI.box(ring, 0, 0, 1, 1, nil)
+	inner.Position = UDim2.fromOffset(1, 1)
+	inner.Size = UDim2.new(1, -2, 1, -2)
+	UI.outline(inner, 1, UI.white)
+	local cursor: any = { hideAt = nil }
+	function cursor.show(point: number, hideAt: number?)
+		local unit, size = doc.unit, doc.size
+		if doc.tool == "fill" or doc.tool == "picker" then
+			size = unit
+		end
+		local start = math.floor((size - unit) / (2 * unit)) * unit
+		ring.Position = UDim2.fromScale((point % 64 - start) / 64, (math.floor(point / 64) - start) / doc.board.height)
+		ring.Size = UDim2.fromScale(size / 64, size / doc.board.height)
+		ring.Visible = not doc.lock
+		cursor.hideAt = hideAt
+	end
+	function cursor.hide()
+		ring.Visible = false
+		cursor.hideAt = nil
+	end
+	function cursor.step()
+		if doc.lock or (cursor.hideAt and os.clock() >= cursor.hideAt) then
+			cursor.hide()
+		end
+	end
+	return cursor
+end
+
+local function connectInput(layer: Frame, doc: any, cursor: any, resize: (number) -> ()): () -> ()
 	local pointer: InputObject? = nil
 	local function point(input: InputObject)
 		local p = input.Position
@@ -53,13 +79,35 @@ local function connectInput(layer: Frame, doc: any): () -> ()
 		doc.finish()
 	end
 	layer.Active = true
+	layer.ClipsDescendants = true
+	layer.InputChanged:Connect(function(input)
+		if input.UserInputType == Enum.UserInputType.MouseMovement then
+			cursor.show(point(input))
+		elseif input.UserInputType == Enum.UserInputType.MouseWheel and not pointer then
+			resize(if input.Position.Z > 0 then 1 else -1)
+			cursor.show(point(input))
+		end
+	end)
+	layer.MouseLeave:Connect(function()
+		if not pointer then
+			cursor.hide()
+		end
+	end)
 	layer.InputBegan:Connect(function(input)
 		local t = input.UserInputType
+		if t == Enum.UserInputType.MouseButton2 and not pointer then
+			doc.pick(point(input))
+			return
+		end
 		if pointer or doc.lock or (t ~= Enum.UserInputType.MouseButton1 and t ~= Enum.UserInputType.Touch) then
 			return
 		end
 		pointer = input
+		if doc.tool == "fill" then
+			Sound.play("fill")
+		end
 		doc.start(point(input))
+		cursor.show(point(input))
 	end)
 	local move = Input.InputChanged:Connect(function(input)
 		local held = pointer
@@ -74,6 +122,7 @@ local function connectInput(layer: Frame, doc: any): () -> ()
 			)
 		then
 			doc.drag(point(input))
+			cursor.show(point(input))
 		end
 	end)
 	local release = Input.InputEnded:Connect(function(input)
@@ -90,6 +139,9 @@ local function connectInput(layer: Frame, doc: any): () -> ()
 		then
 			if input.UserInputState ~= Enum.UserInputState.Cancel then
 				doc.drag(point(input))
+			end
+			if held.UserInputType == Enum.UserInputType.Touch then
+				cursor.hide()
 			end
 			finish()
 		end
@@ -114,8 +166,9 @@ function Drawing.mount(app: any): any
 	local root = UI.box(app.root, 0, 0, w, h, bg)
 	root.Active = true
 	UI.box(root, 0, 0, w, 49, UI.paper)
-	UI.box(root, 0, 49, w, 2, UI.ink)
-	local abort = false
+	UI.box(root, 0, 49, w, 5, UI.ink)
+	local bar = UI.box(root, 0, 50, w, 3, UI.mint)
+	local abort, wipe = false, false
 	local exit = UI.button(root, "", 4, 2, 44, 44, UI.paper, function()
 		if abort then
 			app.send("ExitMatch", packet.id, false)
@@ -130,9 +183,11 @@ function Drawing.mount(app: any): any
 	exit.Name = "Leave"
 	UI.text(root, Topics[packet.topicId], 56, 4, w / 2 - 100, 40, 22, nil, true)
 	local timer = UI.box(root, (w - 78) / 2, 5, 78, 38, UI.ink, 12)
+	timer.AnchorPoint = Vector2.new(0.5, 0.5)
+	timer.Position += UDim2.fromOffset(39, 19)
 	local clock = UI.text(timer, "", 2, 0, 74, 38, 22, UI.white)
 	UI.text(root, rect.label, w / 2 + 44, 5, w / 2 - 96, 38, 16)
-	minimap(root, w - 48, 3, mode, slot)
+	UI.minimap(root, w - 48, 3, 42, mode, slot, packet.bots)
 	local sheet = UI.box(root, sheetRect.x, sheetRect.y, sheetRect.w, sheetRect.h, UI.white)
 	UI.outline(sheet, 2, UI.ink)
 	local image = Renderer.new(sheet, 64, rect.h, app.settings.fallback)
@@ -140,7 +195,7 @@ function Drawing.mount(app: any): any
 	grid.Visible = doc.grid
 	local layer = UI.box(sheet, 0, 0, sheetRect.w, sheetRect.h, nil)
 	layer.ZIndex = 7
-	local cleanup = connectInput(layer, doc)
+	local cursor = brushCursor(layer, doc)
 	local toolButtons: { [string]: TextButton } = {}
 	local paletteButtons: { TextButton } = {}
 	local sizes = if packet.rights.fine then { 1, 2, 4, 8 } else { 2, 4, 8 }
@@ -158,7 +213,25 @@ function Drawing.mount(app: any): any
 			return
 		end
 		doc.finish()
-		if tool == "undo" or tool == "redo" then
+		if tool == "eraser" and doc.tool == "eraser" then
+			if wipe then
+				wipe = false
+				doc.clear()
+				app.toast("전체를 지웠어요. 취소로 되돌릴 수 있어요.")
+			else
+				wipe = true
+				app.toast("한 번 더 누르면 전체를 지워요.")
+				task.delay(3, function()
+					wipe = false
+				end)
+			end
+			return
+		end
+		wipe = false
+		if tool == "clear" then
+			doc.clear()
+			app.toast("전체를 지웠어요. 취소로 되돌릴 수 있어요.")
+		elseif tool == "undo" or tool == "redo" then
 			doc.history(tool)
 		elseif tool == "grid" then
 			doc.grid = not doc.grid
@@ -177,11 +250,20 @@ function Drawing.mount(app: any): any
 			UI.selected(b, on)
 		end
 	end
-	for i, tool in ipairs({ "pen", "eraser", "fill", "undo", "redo", "grid" }) do
-		local text = ({ "펜", "지우개", "채우기", "취소", "다시", "격자" })[i]
-		toolButtons[tool] = button(layout.tools[i], text, UI.paper, function()
+	local names = { "펜", "지우개", "채우기", "취소", "다시", "격자", "색 집기", "비우기" }
+	local letters = { "B", "E", "G", "Z", "Y", "H", "C", "" }
+	for i, tool in ipairs({ "pen", "eraser", "fill", "undo", "redo", "grid", "picker", "clear" }) do
+		local r = layout.tools[i]
+		if not r then
+			break
+		end
+		local b = button(r, names[i], UI.paper, function()
 			selectTool(tool)
 		end, tool)
+		if Input.KeyboardEnabled and r.w < 72 and letters[i] ~= "" then
+			UI.text(b, letters[i], r.w - 15, 2, 12, 12, 10, UI.muted)
+		end
+		toolButtons[tool] = b
 	end
 	toolButtons.diamond = button(layout.brush, "", UI.paper, function()
 		selectTool("diamond")
@@ -197,11 +279,14 @@ function Drawing.mount(app: any): any
 			doc.finish()
 			local i = table.find(sizes, doc.size) or 1
 			doc.size = sizes[math.clamp(i + delta, 1, #sizes)]
+			-- Preview the new width in the middle of the sheet, mostly for touch screens.
+			cursor.show(doc.board.height / 2 * 64 + 32, os.clock() + 0.8)
 		end
 	end
 	local minus = button(layout.minus, "", UI.paper, function()
 		size(-1)
 	end)
+	local disconnect = connectInput(layer, doc, cursor, size)
 	local weight = UI.text(minus, "", 2, 0, layout.minus.w - 4, layout.minus.h, 15)
 	button(layout.plus, "＋", UI.paper, function()
 		size(1)
@@ -232,6 +317,10 @@ function Drawing.mount(app: any): any
 			end
 			recolor()
 		end)
+		local tint = b:FindFirstChildOfClass("UIGradient")
+		if tint then
+			tint:Destroy()
+		end
 		UI.text(b, "✓", 0, 0, r.w, r.h, 23).Name = "Tick"
 		paletteButtons[i] = b
 	end
@@ -243,13 +332,66 @@ function Drawing.mount(app: any): any
 	local page = UI.text(pager, "", 3, 0, layout.page.w - 6, layout.page.h, 15)
 	local done = button(layout.done, "", UI.mint, doc.complete)
 	local doneText = UI.text(done, "", 3, 0, layout.done.w - 6, layout.done.h, 17)
+	local keys: { [Enum.KeyCode]: () -> () } = {
+		[Enum.KeyCode.LeftBracket] = function()
+			size(-1)
+		end,
+		[Enum.KeyCode.RightBracket] = function()
+			size(1)
+		end,
+	}
+	for code, tool in pairs({ B = "pen", E = "eraser", G = "fill", Y = "redo", H = "grid", C = "picker" }) do
+		keys[(Enum.KeyCode :: any)[code]] = function()
+			-- Repeating a key must not count as the double tap that clears the sheet.
+			if tool ~= "eraser" or doc.tool ~= "eraser" then
+				selectTool(tool)
+			end
+		end
+	end
+	keys[Enum.KeyCode.Z] = function()
+		local shift = Input:IsKeyDown(Enum.KeyCode.LeftShift) or Input:IsKeyDown(Enum.KeyCode.RightShift)
+		selectTool(if shift then "redo" else "undo")
+	end
+	local typed = Input.InputBegan:Connect(function(input)
+		local run = keys[input.KeyCode]
+		if run and not Input:GetFocusedTextBox() then
+			run()
+		end
+	end)
+	local function cleanup()
+		typed:Disconnect()
+		disconnect()
+	end
 	doc.dirty = true
+	local total = Config.Draw[mode]
+	local lastSecond = -1
 	local lastRender = 0
 	local warned = false
 	local function tick()
 		local time, seconds = UI.time(packet.deadline)
 		clock.Text = time
 		timer.BackgroundColor3 = if seconds <= 10 then UI.red else UI.ink
+		local share = math.clamp((packet.deadline - workspace:GetServerTimeNow()) / total, 0, 1)
+		bar.Size = UDim2.fromOffset(math.ceil(w * share), 3)
+		bar.BackgroundColor3 = if seconds <= 10 then UI.coral elseif share < 0.5 then UI.gold else UI.mint
+		if seconds ~= lastSecond then
+			lastSecond = seconds
+			if seconds <= 10 and seconds > 0 then
+				Sound.play("hurry", if seconds <= 3 then 1.35 else 1)
+				if not app.settings.reduce then
+					Effects.pop(timer, 1.16)
+				end
+			end
+		end
+		cursor.step()
+		if doc.picked then
+			doc.picked = false
+			doc.page = math.clamp(math.ceil(doc.color / perPage), 1, pages)
+			selectTool("pen")
+			recolor()
+		end
+		toolButtons.undo.BackgroundColor3 = if #doc.board.undo > 0 then UI.paper else UI.faint
+		toolButtons.redo.BackgroundColor3 = if #doc.board.redo > 0 then UI.paper else UI.faint
 		weight.Text = "− " .. tostring(doc.size) .. "px"
 		page.Text = if pages > 1 then string.format("색 %d/%d ›", doc.page, pages) else "색상"
 		doc.step(os.clock(), packet.deadline - workspace:GetServerTimeNow())
@@ -268,7 +410,11 @@ function Drawing.mount(app: any): any
 		elseif doc.ready then
 			doneText.Text = "완료 취소"
 		else
-			doneText.Text = if app.state.missing then "결과 보기" else "완료"
+			local others = app.state.readyCount or 0
+			doneText.Text = if app.state.missing or packet.bots
+				then "결과 보기"
+				elseif others > 0 then string.format("완료 · %d/%d", others, app.state.remaining)
+				else "완료"
 		end
 	end
 	tick()

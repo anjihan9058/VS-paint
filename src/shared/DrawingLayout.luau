@@ -15,8 +15,10 @@ function Layout.compute(w: number, h: number, mode: number): any
 	end
 	local top = 58
 	if wide then
+		-- The picker and clear buttons need a fourth row, so very short screens keep the six core tools.
 		local columns = if h >= 272 then 2 else 3
-		local rowCount = 6 / columns
+		local toolCount = if h >= 318 then 8 else 6
+		local rowCount = toolCount / columns
 		local pitch = math.clamp(math.floor((h - top - 8) / (rowCount + 1)), 48, if w >= 800 then 72 else 52)
 		local leftWidth = pitch * columns
 		local rightCols = math.clamp(math.floor(w / 175), 3, 6)
@@ -26,7 +28,7 @@ function Layout.compute(w: number, h: number, mode: number): any
 		local leftX = math.max(8, math.floor((w - 1180) / 2))
 		local rightX = w - leftX - rightWidth
 		local leftY = math.max(top, math.floor((h + top - (rowCount + 1) * pitch) / 2))
-		for i = 0, 5 do
+		for i = 0, toolCount - 1 do
 			table.insert(
 				r.tools,
 				rect(leftX + i % columns * pitch, leftY + math.floor(i / columns) * pitch, pitch - 4, pitch - 4)
@@ -60,8 +62,9 @@ function Layout.compute(w: number, h: number, mode: number): any
 		local bottomY = h - 52
 		local sy = bottomY - rows * 49 - 4
 		local toolY = sy - 52
-		for i = 0, 5 do
-			table.insert(r.tools, rect(x + i * span / 6, toolY, span / 6 - 5, 46))
+		local toolCount = math.clamp(math.floor(span / 49), 6, 8)
+		for i = 0, toolCount - 1 do
+			table.insert(r.tools, rect(x + i * span / toolCount, toolY, span / toolCount - 5, 46))
 		end
 		local sw = span / cols
 		for i = 0, cols * rows - 1 do

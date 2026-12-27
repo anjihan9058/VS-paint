@@ -10,6 +10,7 @@ local Topics = require(Shared.Topics)
 local Queue = require(script.Parent.QueueService)
 local Match = require(script.Parent.MatchService)
 local Canvas = require(script.Parent.CanvasService)
+local Artist = require(script.Parent.BotArtist)
 local Net = require(script.Parent.Network)
 -- Profile and commerce adapters are attached at startup. Match timing never waits on persistent I/O.
 local hooks: any = nil
@@ -21,6 +22,7 @@ local queue = Queue.new()
 local matches: { [string]: any } = {}
 local byId: { [number]: any } = {}
 local joining: { [Player]: number } = {}
+local recent: { [number]: { number } } = {}
 local tokens = 0
 local rng = Random.new()
 local anchored: { [BasePart]: boolean } = setmetatable({}, { __mode = "k" }) :: any
@@ -83,18 +85,26 @@ local function close(m: any, cancelled: boolean)
 	matches[m.id] = nil
 end
 
-local function start(ids: { number })
+local function roll(n: number): number
+	return rng:NextInteger(1, n)
+end
+
+local function start(ids: { number }, botMode: number?)
 	local stamp = now()
-	local m = Match.new(ids, HttpService:GenerateGUID(false), rng:NextInteger(1, #Topics), stamp, function(n)
-		return rng:NextInteger(1, n)
-	end)
+	local key = HttpService:GenerateGUID(false)
+	local topic = Match.topic(ids, recent, #Topics, roll)
+	local m = if botMode
+		then Match.withBots(ids[1], botMode, key, topic, stamp, roll)
+		else Match.new(ids, key, topic, stamp, roll)
 	matches[m.id] = m
 	for _, id in ipairs(ids) do
 		local player = assert(get(id))
 		byId[id] = m
 		m.boards[id] = Canvas.new(m.mode, hooks.rights(player), stamp)
 		lock(player, true)
-		log(player, "match_start")
+		if not botMode then
+			log(player, "match_start")
+		end
 	end
 	state(m)
 end
@@ -138,6 +148,33 @@ local function join(player: Player, mode: any)
 	end
 end
 
+-- One player, no waiting. Bots sketch the remaining regions when the round is revealed.
+local function botJoin(player: Player, mode: any)
+	if mode ~= 2 and mode ~= 4 then
+		return
+	end
+	local id = player.UserId
+	if byId[id] or joining[player] then
+		return
+	end
+	if not hooks.canPlay(player) then
+		Net.notice(player, "아직 시작할 수 없어요. 프로필과 공개 설정을 확인해 주세요.")
+		return
+	end
+	if Queue.leave(queue, id) then
+		counts()
+	end
+	tokens += 1
+	local token = tokens
+	joining[player] = token
+	hooks.refresh(player)
+	if joining[player] ~= token or player.Parent ~= Players then
+		return
+	end
+	joining[player] = nil
+	start({ id }, mode)
+end
+
 local function leaveQueue(player: Player)
 	local pending = joining[player]
 	joining[player] = nil
@@ -176,7 +213,11 @@ local function leaveMatch(player: Player, m: any, replay: boolean)
 	end
 	if replay and wasReveal then
 		log(player, "replay")
-		join(player, m.mode)
+		if m.bots then
+			botJoin(player, m.mode)
+		else
+			join(player, m.mode)
+		end
 	else
 		lobby(player)
 	end
@@ -195,6 +236,18 @@ local function reveal(m: any)
 			labels[slot] = "빈 자리"
 		end
 	end
+	if m.bots then
+		local bot = 0
+		for slot, id in ipairs(m.participants) do
+			if id == 0 then
+				bot += 1
+				labels[slot] = Artist.names[bot]
+				pieces[slot] = Artist.draw(m.topicId, m.mode, slot, function()
+					return rng:NextNumber()
+				end)
+			end
+		end
+	end
 	local pixels = Math.compose(m.mode, pieces)
 	m.art = {
 		id = m.id,
@@ -204,6 +257,7 @@ local function reveal(m: any)
 		created = os.time(),
 		pixels = Codec.encode(pixels),
 		review = "private",
+		bots = if m.bots then true else nil,
 	}
 	m.totals = { 0, 0, 0 }
 	-- A single complete buffer is sent to this match only. No per-region partial reveals.
@@ -217,7 +271,11 @@ local function reveal(m: any)
 			pixels = pixels,
 			participants = participants,
 			labels = labels,
+			bots = m.bots == true,
 		})
+		if m.bots then
+			return
+		end
 		log(player, "match_complete")
 		if Canvas.eligible(m.boards[id]) then
 			task.defer(hooks.reward, player, m.id, m.mode)
@@ -255,6 +313,7 @@ function Play.remove(player: Player)
 	if m then
 		leaveMatch(player, m, false)
 	end
+	recent[player.UserId] = nil
 end
 
 function Play.start(adapters: any)
@@ -263,13 +322,14 @@ function Play.start(adapters: any)
 		if Play.inLobby(player) then
 			Net.send(player, "Menu", menu)
 		end
-	end)
+	end, botJoin)
 	Net.listen("Hello", function(player)
 		hooks.profile(player)
 		Net.send(player, "Queues", #queue.lines[2], #queue.lines[4])
 	end)
 	Net.listen("QueueJoin", join)
 	Net.listen("QueueLeave", leaveQueue)
+	Net.listen("BotJoin", botJoin)
 	Net.listen("ExitMatch", function(player, key, replay)
 		local m = Play.current(player, key)
 		if m then
@@ -294,7 +354,7 @@ function Play.start(adapters: any)
 		end
 		Canvas.setReady(m.boards[id], on, after)
 		local n, ready = Match.count(m)
-		if m.missing and n == ready then
+		if (m.missing or m.bots) and n == ready then
 			m.deadline = now()
 		end
 		state(m)

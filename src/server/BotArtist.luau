@@ -1,0 +1,177 @@
+--!strict
+-- A bot that draws like a hurried person: shaky outlines, colour outside the lines, forgotten details.
+-- It writes the same 2x2 free-tool pixels as a player and never looks at anyone's board.
+local shared = if script then game:GetService("ReplicatedStorage"):WaitForChild("HalfDraw") else nil
+local Math = if shared then require(shared.CanvasMath) else require("../shared/CanvasMath")
+local Sketches = if script then require(script.Parent.BotSketches) else require("./BotSketches")
+
+local Artist = {}
+type Path = { { x: number, y: number } }
+type Shape = { kind: string, color: number, path: Path, closed: boolean }
+
+Artist.names = table.freeze({ "연필봇", "크레용봇", "물감봇" })
+-- Believable wrong picks, such as reaching for red instead of coral.
+local confused: { [number]: number } = {
+	[1] = 6,
+	[5] = 4,
+	[8] = 9,
+	[9] = 24,
+	[10] = 11,
+	[11] = 10,
+	[14] = 15,
+	[15] = 21,
+	[16] = 15,
+	[17] = 16,
+	[18] = 10,
+	[20] = 21,
+	[21] = 20,
+	[23] = 24,
+	[24] = 9,
+}
+
+local function parse(source: string): { Shape }
+	local shapes: { Shape } = {}
+	for _, chunk in ipairs(string.split(source, ";")) do
+		local words = string.split(chunk, " ")
+		local kind = string.lower(words[1])
+		local n: { number } = {}
+		for i = 2, #words do
+			table.insert(n, assert(tonumber(words[i])))
+		end
+		local path: Path = {}
+		if kind == "o" or kind == "d" then
+			for i = 0, 27 do
+				local a = i * math.pi / 14
+				table.insert(path, { x = n[2] + math.cos(a) * n[4], y = n[3] + math.sin(a) * n[5] })
+			end
+		else
+			for i = 2, #n, 2 do
+				table.insert(path, { x = n[i], y = n[i + 1] })
+			end
+		end
+		table.insert(shapes, { kind = kind, color = n[1], path = path, closed = kind ~= "l" })
+		if kind ~= words[1] then
+			local flipped: Path = {}
+			for _, p in ipairs(path) do
+				table.insert(flipped, { x = 128 - p.x, y = p.y })
+			end
+			table.insert(shapes, { kind = kind, color = n[1], path = flipped, closed = kind ~= "l" })
+		end
+	end
+	return shapes
+end
+
+function Artist.draw(topic: number, mode: number, slot: number, random: () -> number): buffer
+	local region = Math.region(mode, slot)
+	local pixels = buffer.create(region.w * region.h)
+	buffer.fill(pixels, 0, 1)
+	local function around(amount: number): number
+		return (random() * 2 - 1) * amount
+	end
+	local function plot(x: number, y: number, size: number, color: number)
+		local left = math.floor((x - size / 2) / 2 + 0.5) * 2 - region.x
+		local top = math.floor((y - size / 2) / 2 + 0.5) * 2 - region.y
+		for py = math.max(0, top), math.min(region.h, top + size) - 1 do
+			for px = math.max(0, left), math.min(region.w, left + size) - 1 do
+				buffer.writeu8(pixels, py * region.w + px, color)
+			end
+		end
+	end
+	local function segment(x: number, y: number, tx: number, ty: number, size: number, color: number)
+		local steps = math.max(1, math.ceil(math.max(math.abs(tx - x), math.abs(ty - y))))
+		for i = 0, steps do
+			plot(x + (tx - x) * i / steps, y + (ty - y) * i / steps, size, color)
+		end
+	end
+
+	-- One misjudged placement per bot. Neighbours therefore almost, but not quite, line up.
+	local scale, dx, dy = 1 + around(0.07), around(3), around(3)
+	local nib = if random() < 0.35 then 4 else 2
+	local shake = 1.1 + random() * 1.1
+
+	-- Split long edges and push the points with slow waves, like an unsteady hand.
+	local function unsteady(shape: Shape): Path
+		local result: Path = {}
+		local ox, oy = around(1.4), around(1.4)
+		local a, b, c, d = random() * 6.3, random() * 6.3, random() * 6.3, random() * 6.3
+		local travelled = 0
+		local count = #shape.path
+		for i = 1, if shape.closed then count else count - 1 do
+			local from, to = shape.path[i], shape.path[i % count + 1]
+			local length = math.sqrt((to.x - from.x) ^ 2 + (to.y - from.y) ^ 2)
+			local parts = math.max(1, math.floor(length / 5))
+			for part = 0, parts - 1 do
+				local t = part / parts
+				local s = travelled + length * t
+				local x = from.x + (to.x - from.x) * t + math.sin(s * 0.17 + a) * shake + math.sin(s * 0.41 + b) * 0.8
+				local y = from.y + (to.y - from.y) * t + math.sin(s * 0.19 + c) * shake + math.sin(s * 0.37 + d) * 0.8
+				table.insert(result, { x = 64 + (x - 64) * scale + dx + ox, y = 64 + (y - 64) * scale + dy + oy })
+			end
+			travelled += length
+		end
+		if not shape.closed then
+			local last = shape.path[count]
+			table.insert(result, { x = 64 + (last.x - 64) * scale + dx + ox, y = 64 + (last.y - 64) * scale + dy + oy })
+		end
+		return result
+	end
+
+	local function paint(path: Path, color: number, patchy: boolean)
+		local ox, oy = around(1.5), around(1.5)
+		local lean = random() * 8
+		for y = region.y, region.y + region.h - 1, 2 do
+			local hits: { number } = {}
+			local cy = y + 1 - oy
+			for i, from in ipairs(path) do
+				local to = path[i % #path + 1]
+				if (from.y <= cy) ~= (to.y <= cy) then
+					table.insert(hits, from.x + (cy - from.y) / (to.y - from.y) * (to.x - from.x) + ox)
+				end
+			end
+			table.sort(hits)
+			for i = 1, #hits - 1, 2 do
+				local first = math.max(region.x, math.floor(hits[i] / 2 + 0.5) * 2)
+				local final = math.min(region.x + region.w, hits[i + 1])
+				for x = first, final - 1, 2 do
+					-- A rushed scribble leaves diagonal stripes of bare paper.
+					if not patchy or (x + y + lean) % 10 < 6 then
+						plot(x + 1, y + 1, 2, color)
+					end
+				end
+			end
+		end
+	end
+
+	local shapes = parse(Sketches[topic] or Sketches[1])
+	for index, shape in ipairs(shapes) do
+		local detail = index > 2
+		if not (detail and random() < 0.07) then
+			local path = unsteady(shape)
+			local color = shape.color
+			if random() < 0.12 then
+				color = confused[color] or color
+			end
+			if shape.kind == "l" then
+				for i = 2, #path do
+					segment(path[i - 1].x, path[i - 1].y, path[i].x, path[i].y, math.max(2, nib), color)
+				end
+			else
+				local outlined = shape.kind == "o" or shape.kind == "p"
+				if not outlined or random() > 0.05 then
+					paint(path, color, outlined and random() < 0.22)
+				end
+				if outlined then
+					-- Sometimes the pen lifts before the loop is closed.
+					local stop = if random() < 0.3 then math.floor(#path * 0.93) else #path
+					for i = 1, stop do
+						local from, to = path[i], path[i % #path + 1]
+						segment(from.x, from.y, to.x, to.y, nib, 2)
+					end
+				end
+			end
+		end
+	end
+	return pixels
+end
+
+return table.freeze(Artist)

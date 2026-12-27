@@ -18,6 +18,7 @@ function Session.new(packet: any, send: (string, ...any) -> (), toast: (string) 
 		color = 2,
 		grid = false,
 		page = 1,
+		picked = false,
 		seq = 0,
 		board = Canvas.new(h),
 		accepted = Canvas.new(h),
@@ -36,7 +37,29 @@ function Session.new(packet: any, send: (string, ...any) -> (), toast: (string) 
 		doc.dirty = true
 	end
 
+	-- Copy a colour already on this sheet, then return to the pen.
+	function doc.pick(point: number)
+		if doc.lock or doc.board.brush then
+			return
+		end
+		doc.color = buffer.readu8(doc.board.pixels, point)
+		doc.tool = "pen"
+		doc.picked = true
+	end
+
+	function doc.clear()
+		if doc.lock or #doc.pending > 128 then
+			return
+		end
+		doc.finish()
+		command({ kind = "clear" })
+	end
+
 	function doc.start(point: number)
+		if doc.tool == "picker" then
+			doc.pick(point)
+			return
+		end
 		if doc.lock or doc.board.brush or #doc.pending > 128 then
 			return
 		end

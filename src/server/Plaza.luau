@@ -1,5 +1,6 @@
 --!strict
 -- All geometry is built from Roblox primitives. No downloaded meshes, decals or packages.
+local CollectionService = game:GetService("CollectionService")
 local Lighting = game:GetService("Lighting")
 local Plaza = {}
 local V = Vector3.new
@@ -26,6 +27,15 @@ local function part(name: string, size: Vector3, cf: CFrame, hex: string, solid:
 	p.CanQuery = true
 	p.Parent = root
 	return p
+end
+
+-- The client moves tagged parts around their home position. The server never updates them.
+local function animate(p: Part, motion: string, phase: number)
+	p.CanCollide = false
+	p:SetAttribute("Home", p.CFrame)
+	p:SetAttribute("Motion", motion)
+	p:SetAttribute("Phase", phase)
+	CollectionService:AddTag(p, "HalfDrawMotion")
 end
 
 local function disc(name: string, x: number, y: number, z: number, d: number, h: number, color: string, solid: boolean?)
@@ -87,6 +97,23 @@ local function gate(mode: number, x: number, color: string, join: (Player, numbe
 		end
 	end)
 	backing.CastShadow = false
+	for i = 0, mode - 1 do
+		local tint = if i == 0 then gold else paper
+		local y = if mode == 2 then 2.7 else 2.1 + math.floor(i / 2) * 1.35
+		local size = V(1.15, if mode == 2 then 2.4 else 1.15, 0.28)
+		animate(part("Floating", size, C(x + (i % 2 - 0.5) * 1.3, y, z - 0.6), tint), "bounce", i * 0.5)
+	end
+	local sparkle = Instance.new("ParticleEmitter")
+	sparkle.Color = ColorSequence.new(Color3.fromHex(color), Color3.fromHex(paper))
+	sparkle.LightEmission = 0.4
+	sparkle.Rate = 9
+	sparkle.Lifetime = NumberRange.new(1.6, 2.6)
+	sparkle.Speed = NumberRange.new(1.2, 2.4)
+	sparkle.EmissionDirection = Enum.NormalId.Top
+	sparkle.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.45), NumberSequenceKeypoint.new(1, 0) })
+	local field = part("Sparkles", V(7, 0.1, 7), C(x, 0.8, z), paper)
+	field.Transparency = 1
+	sparkle.Parent = field
 	for i = 0, mode - 1 do
 		local h = if mode == 2 then 4.4 else 2.1
 		local dy = if mode == 2 then 0 else (math.floor(i / 2) - 0.5) * 2.3
@@ -171,9 +198,130 @@ local function mascot()
 				local x = (first - 1 + (col - first) / 2 - #line / 2) * u
 				local y = 0.68 + (#pixels - row + 0.5) * u
 				local depth = if row >= 5 and row <= 11 then 1.4 else 1.08
-				part("Mascot", V((col - first) * u, u, depth), C(x, y, -6.8), tint)
+				animate(part("Mascot", V((col - first) * u, u, depth), C(x, y, -6.8), tint), "bounce", 0)
 			end
 		end
+	end
+end
+
+local function lamp(x: number, z: number, tint: string)
+	disc("LampFoot", x, 0.3, z, 1.5, 0.5, ink)
+	part("LampPost", V(0.4, 7, 0.4), C(x, 3.6, z), ink, true)
+	part("LampCap", V(1.7, 0.3, 1.7), C(x, 8.35, z), ink)
+	local glass = part("LampGlass", V(1.25, 1.2, 1.25), C(x, 7.6, z), tint)
+	glass.Material = Enum.Material.Neon
+	local light = Instance.new("PointLight")
+	light.Color = glass.Color
+	light.Range = 15
+	light.Brightness = 0.8
+	light.Parent = glass
+end
+
+local function bench(x: number, z: number, turn: number)
+	local base = C(x, 0, z) * CFrame.Angles(0, deg(turn), 0)
+	part("Seat", V(5, 0.35, 1.6), base * C(0, 1.5, 0), "D58F5C", true)
+	part("Back", V(5, 1.3, 0.3), base * C(0, 2.6, -0.75), "E6A46F", true)
+	for _, side in ipairs({ -1, 1 }) do
+		part("Leg", V(0.35, 1.4, 1.3), base * C(side * 2, 0.75, 0), ink)
+	end
+end
+
+local function flowers(x: number, z: number, tint: string)
+	for i = 0, 2 do
+		local a = i * 2.1 + x
+		local fx, fz = x + math.cos(a) * 0.9, z + math.sin(a) * 0.9
+		local h = 0.8 + i * 0.25
+		part("Stem", V(0.14, h, 0.14), C(fx, h / 2, fz), "4F9A57")
+		animate(part("Petals", V(0.75, 0.22, 0.75), C(fx, h, fz) * CFrame.Angles(0, a, 0.2), tint), "sway", a)
+		part("Pollen", V(0.3, 0.3, 0.3), C(fx, h + 0.1, fz), gold)
+	end
+end
+
+local function cloud(x: number, y: number, z: number, size: number)
+	for i = -1, 1 do
+		local puff = part(
+			"Cloud",
+			V(size * (1.3 - math.abs(i) * 0.45), size * (0.75 - math.abs(i) * 0.25), size * 0.7),
+			C(x + i * size * 0.72, y - math.abs(i) * size * 0.1, z),
+			"FFFFFF"
+		)
+		puff.CastShadow = false
+		puff.Transparency = 0.08
+		animate(puff, "drift", x + z)
+	end
+end
+
+-- Soft afternoon light. The place starts empty, so these objects never overwrite a map author's own.
+local function atmosphere()
+	local air = Instance.new("Atmosphere")
+	air.Density = 0.26
+	air.Offset = 0.15
+	air.Color = Color3.fromHex("DCEBFF")
+	air.Decay = Color3.fromHex("FFD9B8")
+	air.Haze = 1.1
+	air.Parent = Lighting
+	local bloom = Instance.new("BloomEffect")
+	bloom.Intensity = 0.25
+	bloom.Size = 20
+	bloom.Threshold = 1.7
+	bloom.Parent = Lighting
+	local grade = Instance.new("ColorCorrectionEffect")
+	grade.Saturation = 0.12
+	grade.Contrast = 0.05
+	grade.TintColor = Color3.fromHex("FFFBF2")
+	grade.Parent = Lighting
+end
+
+local function surroundings()
+	disc("Beach", 0, -3.9, 0, 98, 1.6, "F6DDA6", true)
+	disc("Foam", 0, -4.72, 0, 106, 0.2, "FFFFFF").Transparency = 0.35
+	disc("Shallows", 0, -4.9, 0, 128, 0.3, "8FE3E6")
+	disc("Sea", 0, -5.2, 0, 900, 0.4, "55B7E8", true)
+	-- An unseen fence keeps players from walking off the island.
+	for i = 0, 27 do
+		local a = i * math.pi / 14
+		local wall = part("Fence", V(10.2, 26, 1), CFrame.Angles(0, a, 0) * C(0, 12, 43), paper, true)
+		wall.Transparency = 1
+		wall.CanQuery = false
+		wall.CastShadow = false
+	end
+	for i, spot in ipairs({
+		{ -62, 26, -70 },
+		{ -18, 34, -96 },
+		{ 34, 28, -84 },
+		{ 74, 32, -50 },
+		{ -80, 30, 10 },
+		{ 82, 27, 24 },
+	}) do
+		cloud(spot[1], spot[2], spot[3], 9 + i % 3 * 3)
+	end
+	for _, side in ipairs({ -1, 1 }) do
+		lamp(side * 15.5, 2.5, "FFF0B8")
+		lamp(side * 9, 17.5, "FFF0B8")
+		lamp(side * 18, -13, "FFF0B8")
+		bench(side * 17, 17, -side * 125)
+		-- Stepping stones from the spawn to each portal.
+		for i = 0, 4 do
+			local t = i / 4
+			disc("Step", side * (1.6 + 5.6 * t), 0.17, 8.6 - 9.2 * t, 1.9, 0.08, if i % 2 == 0 then paper else "E2C79F")
+		end
+	end
+	for i = 0, 17 do
+		local a = i * math.pi / 9 + 0.17
+		flowers(math.sin(a) * 30.5, math.cos(a) * 30.5, ({ coral, "FFFFFF", "C79BFF", "FF9CC4" })[i % 4 + 1])
+	end
+	for i = 0, 8 do
+		local a = i * math.pi * 2 / 9 + 0.4
+		local x, z = math.sin(a) * 39, math.cos(a) * 39
+		part("Rock", V(2.6, 1.7, 2.2), C(x, 0.5, z) * CFrame.Angles(0.2, a, 0.15), "B8B4C6")
+		part("Bush", V(3.2, 2, 2.8), C(x * 0.94, 0.8, z * 0.94) * CFrame.Angles(0, a * 2, 0), "5DBB84")
+	end
+	-- Giant crayons left behind on the grass.
+	for i, tint in ipairs({ "F35B54", "79B6FF", "FFD052" }) do
+		local lie = C(24 + i * 1.7, 0.75, 14 + i * 1.3) * CFrame.Angles(0, deg(28 + i * 9), deg(90))
+		part("Crayon", V(1.2, 6, 1.2), lie, tint, true)
+		part("CrayonBand", V(1.26, 0.5, 1.26), lie * C(0, 1.9, 0), ink)
+		part("CrayonTip", V(0.75, 0.9, 0.75), lie * C(0, 3.4, 0), tint)
 	end
 end
 
@@ -182,12 +330,14 @@ function Plaza.setCounts(two: number, four: number)
 	counts[4].Text = tostring(four) .. " / 4"
 end
 
-function Plaza.build(join: (Player, number) -> (), menu: (Player, string) -> ())
+function Plaza.build(join: (Player, number) -> (), menu: (Player, string) -> (), bots: (Player, number) -> ())
 	Lighting.ClockTime = 14.5
 	Lighting.Brightness = 2.45
 	Lighting.Ambient = Color3.fromHex("B9A9C6")
 	Lighting.OutdoorAmbient = Color3.fromHex("CEE2F8")
 	Lighting.GlobalShadows = true
+	atmosphere()
+	surroundings()
 	disc("Island", 0, -3.2, 0, 86, 6, "C7925F", true)
 	disc("Green", 0, -0.35, 0, 87, 0.64, "8BD698", true)
 	disc("Plaza", 0, 0, 1, 55, 0.18, "EED9B8", true)
@@ -236,6 +386,12 @@ function Plaza.build(join: (Player, number) -> (), menu: (Player, string) -> ())
 	end)
 	easel(21, -1, "상점", mint, function(p)
 		menu(p, "shop")
+	end)
+	easel(-20, 9, "봇이랑 2인", "D9C1FF", function(p)
+		bots(p, 2)
+	end)
+	easel(20, 9, "봇이랑 4인", "D9C1FF", function(p)
+		bots(p, 4)
 	end)
 	root.Parent = workspace
 end

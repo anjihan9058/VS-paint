@@ -64,4 +64,15 @@ function CanvasMath.compose(mode: number, pieces: { [number]: buffer }): buffer
 	return image
 end
 
+-- Cut one participant's region back out of the finished sheet.
+function CanvasMath.crop(image: buffer, mode: number, slot: number): buffer
+	assert(buffer.len(image) == 128 * 128)
+	local rect = CanvasMath.region(mode, slot)
+	local output = buffer.create(rect.w * rect.h)
+	for y = 0, rect.h - 1 do
+		buffer.copy(output, y * rect.w, image, rect.x + (y + rect.y) * 128, rect.w)
+	end
+	return output
+end
+
 return table.freeze(CanvasMath)

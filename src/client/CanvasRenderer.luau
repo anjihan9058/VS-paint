@@ -119,6 +119,7 @@ function Renderer.new(parent: GuiObject, w: number, h: number, forceFallback: bo
 		return step
 	end
 	return {
+		label = label,
 		write = write,
 		native = function()
 			return image ~= nil

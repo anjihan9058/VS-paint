@@ -57,6 +57,58 @@ function Match.leave(match: any, id: number)
 	end
 end
 
+-- Prefer a theme that nobody in the group has drawn recently.
+function Match.topic(
+	ids: { number },
+	recent: { [number]: { number } },
+	total: number,
+	random: (number) -> number
+): number
+	local fresh = {}
+	for topic = 1, total do
+		local seen = false
+		for _, id in ipairs(ids) do
+			local list = recent[id]
+			if list and table.find(list, topic) then
+				seen = true
+				break
+			end
+		end
+		if not seen then
+			table.insert(fresh, topic)
+		end
+	end
+	local picked = if #fresh > 0 then fresh[random(#fresh)] else random(total)
+	for _, id in ipairs(ids) do
+		local list = recent[id] or {}
+		recent[id] = list
+		if #list >= Config.RecentTopics then
+			table.remove(list, 1)
+		end
+		table.insert(list, picked)
+	end
+	return picked
+end
+
+-- Bots sit on seat 0, the same id as an empty seat. They hold no board, so only the real player is counted.
+function Match.withBots(
+	id: number,
+	mode: number,
+	key: string,
+	topic: number,
+	now: number,
+	random: (number) -> number
+): any
+	local ids = { id }
+	for _ = 2, mode do
+		table.insert(ids, 0)
+	end
+	local match = Match.new(ids, key, topic, now, random)
+	match.bots = true
+	match.left[0] = true
+	return match
+end
+
 -- Called by the server clock. A completed round still uses its full drawing window for edits.
 function Match.advance(match: any, now: number): boolean
 	if now < match.deadline then
@@ -96,6 +148,7 @@ function Match.view(match: any, id: number): any
 		region = match.regions[id],
 		deadline = match.deadline,
 		missing = match.missing,
+		bots = match.bots == true,
 		remaining = active,
 		readyCount = ready,
 		ready = slot.ready,

@@ -9,6 +9,7 @@ return table.freeze({
 	Reveal = 15,
 	SuggestAfter = 12,
 	Flush = 0.1,
+	RecentTopics = 8,
 	MaxSaved = 20,
 	BlockLimit = 100,
 	Reward = 10,

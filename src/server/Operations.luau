@@ -49,6 +49,7 @@ local function picture(player: Player, art: any, review: boolean)
 		mode = art.mode,
 		topicId = art.topicId,
 		participants = art.participants,
+		bots = art.bots,
 		pixels = image,
 		review = review,
 	})

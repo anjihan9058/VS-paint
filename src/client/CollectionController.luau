@@ -49,7 +49,7 @@ function Collection.settings(app: any)
 	end
 	table.sort(blocked)
 	local admin = app.profile.admin
-	local base = if admin then 221 else 165
+	local base = if admin then 276 else 220
 	local s = UI.scroll(panel, 8, 66, w - 16, h - 75, base + math.max(1, #blocked) * 52)
 	local function toggle(y: number, text: string, key: string)
 		local on = app.settings[key]
@@ -60,9 +60,10 @@ function Collection.settings(app: any)
 		end)
 	end
 	toggle(6, "애니메이션 줄이기", "reduce")
-	toggle(61, "대체 표시 모드", "fallback")
+	toggle(61, "효과음", "sound")
+	toggle(116, "대체 표시 모드", "fallback")
 	if admin then
-		UI.button(s, "관리자 모드", 6, 116, w - 35, 46, UI.gold, function()
+		UI.button(s, "관리자 모드", 6, 171, w - 35, 46, UI.gold, function()
 			app.open("admin")
 		end, "settings")
 	end

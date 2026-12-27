@@ -8,6 +8,8 @@ local Topics = require(Shared.Topics)
 local Config = require(Shared.Config)
 local UI = require(script.Parent.UI)
 local Renderer = require(script.Parent.CanvasRenderer)
+local Effects = require(script.Parent.Effects)
+local Sound = require(script.Parent.Sound)
 local Result = {}
 
 local function name(art: any, index: number): string
@@ -16,7 +18,7 @@ local function name(art: any, index: number): string
 	end
 	local id = art.participants[index]
 	if id == 0 then
-		return "빈 자리"
+		return if art.bots then "봇" else "빈 자리"
 	end
 	local player = Players:GetPlayerByUserId(id)
 	return if player then player.DisplayName else "#" .. tostring(id)
@@ -115,26 +117,94 @@ local function renderImage(app: any, root: Frame, art: any, x: number, y: number
 	if step > 1 then
 		app.toast("축소 미리보기예요. 원본은 유지돼요.")
 	end
-	if not app.settings.reduce and not app.played[art.id] and art.state == "Reveal" then
-		app.played[art.id] = true
-		for slot = 1, art.mode do
-			local region = Math.region(art.mode, slot)
-			local xx, yy = size * region.x / 128, size * region.y / 128
-			local cover =
-				UI.box(inset, xx, yy, size / 2, size * region.h / 128, if slot % 2 == 1 then UI.coral else UI.mint)
-			cover.ZIndex = 3
-			local goal = UDim2.fromOffset(if slot % 2 == 1 then 0 else size, yy)
-			local tween =
-				TweenService:Create(cover, TweenInfo.new(0.32, Enum.EasingStyle.Quint, Enum.EasingDirection.Out), {
-					Size = UDim2.fromOffset(0, size * region.h / 128),
-					Position = goal,
-				})
-			tween.Completed:Connect(function()
-				cover:Destroy()
-			end)
-			tween:Play()
-		end
+	if app.played[art.id] or art.state ~= "Reveal" then
+		return
 	end
+	app.played[art.id] = true
+	if app.settings.reduce then
+		Sound.play("win")
+		return
+	end
+	-- Hold the torn pieces apart for a beat, then slam them together.
+	image.label.Visible = false
+	local pieces = {}
+	for slot = 1, art.mode do
+		local region = Math.region(art.mode, slot)
+		local px, py = size * region.x / 128, size * region.y / 128
+		local pw, ph = size / 2, size * region.h / 128
+		local sx = if slot % 2 == 1 then -1 else 1
+		local sy = if art.mode == 2 then 0 elseif slot <= 2 then -1 else 1
+		local center = Vector2.new(px + pw / 2, py + ph / 2)
+		local apart = UDim2.fromOffset(center.X + sx * size * 0.1, center.Y + sy * size * 0.1)
+		local piece = UI.box(inset, 0, 0, pw, ph, UI.white)
+		piece.Name = "Piece"
+		piece.ZIndex = 5
+		piece.AnchorPoint = Vector2.new(0.5, 0.5)
+		piece.Position = UDim2.fromOffset(center.X + sx * size * 0.75, center.Y + sy * size * 0.4)
+		piece.Rotation = sx * 16
+		UI.outline(piece, 2)
+		local part = Renderer.new(piece, region.w, region.h, not image.native())
+		part.write(Math.crop(art.pixels, art.mode, slot))
+		TweenService:Create(piece, TweenInfo.new(0.45, Enum.EasingStyle.Back, Enum.EasingDirection.Out), {
+			Position = apart,
+			Rotation = sx * 4,
+		}):Play()
+		pieces[slot] = { frame = piece, goal = UDim2.fromOffset(center.X, center.Y) }
+	end
+	Sound.play("slide")
+	task.delay(0.95, function()
+		if not inset:IsDescendantOf(game) then
+			return
+		end
+		for _, piece in ipairs(pieces) do
+			TweenService:Create(piece.frame, TweenInfo.new(0.2, Enum.EasingStyle.Quad, Enum.EasingDirection.In), {
+				Position = piece.goal,
+				Rotation = 0,
+			}):Play()
+		end
+		task.wait(0.21)
+		if not inset:IsDescendantOf(game) then
+			return
+		end
+		image.label.Visible = true
+		for _, piece in ipairs(pieces) do
+			piece.frame:Destroy()
+		end
+		Sound.play("snap")
+		Sound.play("win")
+		local flash = UI.box(inset, 0, 0, size, size, UI.white)
+		flash.ZIndex = 8
+		local fade = TweenService:Create(flash, TweenInfo.new(0.35), { BackgroundTransparency = 1 })
+		fade.Completed:Connect(function()
+			flash:Destroy()
+		end)
+		fade:Play()
+		Effects.confetti(root, x + size / 2, y + size * 0.45, size * 0.8)
+	end)
+end
+
+-- Portrait, position and name. Bots and empty seats have no account to show.
+local function credit(parent: Instance, art: any, slot: number, x: number, y: number, w: number, h: number)
+	local id = art.participants[slot]
+	local mine = id == Players.LocalPlayer.UserId
+	local chip = UI.box(parent, x, y, w, h, if mine then UI.gold else UI.warm, 8)
+	local face = h - 4
+	local hasFace = id ~= 0
+	if hasFace then
+		local photo = Instance.new("ImageLabel")
+		photo.Name = "Portrait"
+		photo.BackgroundColor3 = UI.white
+		photo.BorderSizePixel = 0
+		photo.Image = string.format("rbxthumb://type=AvatarHeadShot&id=%d&w=48&h=48", id)
+		UI.place(photo, 2, 2, face, face)
+		UI.corner(photo, face / 2)
+		photo.Parent = chip
+	elseif art.bots then
+		UI.mark(chip, "bot", 5, (h - math.min(18, face)) / 2, math.min(18, face), UI.muted)
+	end
+	local left = if hasFace or art.bots then face + 7 else 6
+	local caption = Math.region(art.mode, slot).label .. " · " .. name(art, slot)
+	UI.text(chip, caption, left, 0, w - left - 5, h, 14, UI.ink2, true)
 end
 
 function Result.mount(app: any): any
@@ -165,17 +235,7 @@ function Result.mount(app: any): any
 	local panel = UI.scroll(root, dx - 3, baseY, detailW + 10, math.min(h - baseY - 3, detailH + 5), detailH)
 	for i = 1, art.mode do
 		local y = 2 + math.floor((i - 1) / 2) * 22
-		local text = Math.region(art.mode, i).label .. " · " .. name(art, i)
-		UI.text(
-			panel,
-			text,
-			4 + (i - 1) % 2 * detailW / 2,
-			y,
-			detailW / 2 - 4,
-			if art.mode == 2 then 41 else 20,
-			14,
-			UI.muted
-		)
+		credit(panel, art, i, 4 + (i - 1) % 2 * detailW / 2, y, detailW / 2 - 7, if art.mode == 2 then 41 else 20)
 	end
 	local reactions = {}
 	local y = 51
@@ -219,7 +279,7 @@ function Result.mount(app: any): any
 					else "내 작품에 저장",
 				4,
 				y,
-				half,
+				if art.bots then detailW - 2 else half,
 				46,
 				if saved then UI.faint else UI.gold,
 				function()
@@ -236,10 +296,13 @@ function Result.mount(app: any): any
 				end)
 			end, "close")
 		end
-		UI.button(panel, "신고 · 차단", half + 11, y, half, 46, UI.white, function()
-			app.report = {}
-			app.render()
-		end, "report")
+		-- Bot rounds contain nobody else's drawing, so there is nobody to report.
+		if not art.bots then
+			UI.button(panel, "신고 · 차단", half + 11, y, half, 46, UI.white, function()
+				app.report = {}
+				app.render()
+			end, "report")
+		end
 	end
 	y += 54
 	if live then
@@ -257,6 +320,7 @@ function Result.mount(app: any): any
 	if app.report and not art.review then
 		report(app, art)
 	end
+	local seen = table.clone(app.totals)
 	local function tick()
 		if not live then
 			return
@@ -264,6 +328,14 @@ function Result.mount(app: any): any
 		timer.Text = UI.time(art.deadline)
 		for i, row in ipairs(reactions) do
 			row.label.Text = row.emoji .. "  " .. tostring(app.totals[i] or 0)
+			local total = app.totals[i] or 0
+			if total > (seen[i] or 0) then
+				Sound.play("pop")
+				if not app.settings.reduce then
+					Effects.emoji(root, row.emoji, sheetX + size * (i * 2 - 1) / 6, sheetY + size - 50)
+				end
+			end
+			seen[i] = total
 			local hit = app.reacted[i] == true
 			row.button.BackgroundColor3 = if hit then UI.gold else UI.white
 			UI.selected(row.button, hit)

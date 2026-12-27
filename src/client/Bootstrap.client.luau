@@ -2,6 +2,7 @@
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
+local TweenService = game:GetService("TweenService")
 local TextChatService = game:GetService("TextChatService")
 local player = Players.LocalPlayer
 local Shared = ReplicatedStorage:WaitForChild("HalfDraw")
@@ -16,6 +17,8 @@ local Shop = require(script.Parent.ShopController)
 local Collection = require(script.Parent.CollectionController)
 local Admin = require(script.Parent.AdminController)
 local Lock = require(script.Parent.InputLock)
+local Sound = require(script.Parent.Sound)
+local Scenery = require(script.Parent.SceneryController)
 
 for _, name in ipairs({
 	"ChatWindowConfiguration",
@@ -52,7 +55,7 @@ local app: any = {
 	page = "lobby",
 	two = 0,
 	four = 0,
-	settings = { reduce = false, fallback = false },
+	settings = { reduce = false, fallback = false, sound = true },
 	category = "tools",
 	adminTab = 1,
 	hidden = {},
@@ -76,6 +79,13 @@ function app.toast(text: string)
 	local id = noticeNumber
 	local width = math.min(480, root.AbsoluteSize.X - 16)
 	UI.place(banner, (root.AbsoluteSize.X - width) / 2, 55, width, 45)
+	if not app.settings.reduce then
+		local home = banner.Position
+		banner.Position = home - UDim2.fromOffset(0, 18)
+		TweenService:Create(banner, TweenInfo.new(0.2, Enum.EasingStyle.Back, Enum.EasingDirection.Out), {
+			Position = home,
+		}):Play()
+	end
 	UI.place(message, 9, 2, width - 18, 41)
 	message.Text = text
 	banner.Visible = true
@@ -122,6 +132,10 @@ function app.render()
 	app.w = math.floor(v.X)
 	app.h = math.floor(v.Y)
 	local phase = app.state.state
+	Sound.enabled = app.settings.sound
+	if app.page == "lobby" and not app.report then
+		app.modal = nil
+	end
 	Lock.set((phase ~= "Lobby" and phase ~= "Queued") or app.page ~= "lobby")
 	if phase == "Drawing" then
 		view = Drawing.mount(app)
@@ -283,6 +297,7 @@ gui.Destroying:Connect(function()
 	end
 end)
 app.render()
+Scenery.start(app)
 task.defer(Lock.spawnView)
 task.spawn(function()
 	repeat

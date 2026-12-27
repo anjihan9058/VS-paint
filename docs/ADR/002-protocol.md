@@ -12,6 +12,7 @@ start 명령에 도구, 크기, 색상 ID와 점 배열이 있다. drag는 점�
 |---|---|---|
 | C→S | Hello | 수신 핸들러 등록 후 상태 요청 |
 | C→S | QueueJoin, QueueLeave | 2 또는 4, 취소 시 인수 없음 |
+| C→S | BotJoin | 2 또는 4. 대기 없이 봇과 시작 |
 | C→S | ExitMatch | 매치 ID와 같은 모드 재시도 여부 |
 | S→C | Queues, Menu | 공개 대기 인원과 근접 상호작용 |
 | S→C | MatchState | 상태, 매치 ID, 내 슬롯, 주제, 기한, 준비 인원, 내 권한 |
@@ -27,6 +28,12 @@ start 명령에 도구, 크기, 색상 ID와 점 배열이 있다. drag는 점�
 | C→S / S→C | Admin / AdminState | 진열, 코인 가격, 지급·회수, 증거 검토 / 승인된 관리자용 상태 |
 
 정확한 이름과 발신 한도는 src/shared/NetContracts.luau를 따른다. 서버 전용 이벤트는 클라이언트 발신 핸들러를 갖지 않는다. 플랫폼의 [RemoteEvent](https://create.roblox.com/docs/scripting/events/remote) 계약을 사용한다.
+
+clear는 활성 획이 없을 때 내 영역 전체를 배경으로 되돌린다. Undo 한 번으로 복구된다.
+
+## 봇 매치
+
+봇은 빈 자리와 같은 참여자 ID 0을 쓰고 그림판을 갖지 않는다. 결과 공개 시점에 서버의 BotArtist가 BotSketches의 밑그림을 무료 24색과 2×2 픽셀로 다시 그린다. 선 떨림, 위치와 크기 오차, 덜 칠한 면, 다른 색, 빠진 부분을 무작위로 넣어 서툰 손그림처럼 보이게 한다. 사람이 완료하면 바로 결과로 넘어간다. 반복 획득을 막기 위해 코인과 완성 통계는 지급하지 않는다. 주제를 추가할 때는 Topics와 BotSketches의 같은 순번에 함께 추가한다.
 
 ## 전송과 상태
 
