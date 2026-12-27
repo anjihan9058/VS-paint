@@ -13,6 +13,9 @@
       }
     },
     "StarterPlayer": {
+      "$properties": {
+        "CharacterWalkSpeed": 20
+      },
       "StarterPlayerScripts": {
         "HalfDraw": {
           "$path": "src/client"
@@ -42,6 +45,19 @@
         "$className": "ChatInputBarConfiguration",
         "$properties": {
           "Enabled": false
+        }
+      }
+    },
+    "Workspace": {
+      "$className": "Workspace",
+      "$properties": {
+        "StreamingEnabled": false
+      },
+      "Terrain": {
+        "$className": "Terrain",
+        "$properties": {
+          "Decoration": true,
+          "GrassLength": 0.3
         }
       }
     }

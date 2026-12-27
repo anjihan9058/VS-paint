@@ -74,7 +74,7 @@ function Lock.spawnView()
 	local v = camera.ViewportSize
 	local far = math.clamp(22 / math.max(0.4, v.X / math.max(1, v.Y)), 17, 40)
 	-- Roblox keeps this angle and centres the avatar's head, so aim at the head from ten degrees above.
-	local head = Vector3.new(0, 5.6, 27)
+	local head = Vector3.new(0, 5.6, 50)
 	local pitch = math.rad(10)
 	camera.CFrame = CFrame.lookAt(head + Vector3.new(0, math.sin(pitch), math.cos(pitch)) * far, head)
 	-- Raising the minimum for a moment is the supported way to set the starting zoom.

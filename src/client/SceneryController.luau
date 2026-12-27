@@ -4,7 +4,44 @@ local CollectionService = game:GetService("CollectionService")
 local RunService = game:GetService("RunService")
 local Scenery = {}
 
-type Mover = { part: BasePart, home: CFrame, kind: string, phase: number }
+type Mover = { part: BasePart, home: CFrame, kind: string, phase: number, pivot: CFrame, rest: CFrame }
+
+-- Shifts are added in world space, so tilted pieces of one object stay together.
+local moves: { [string]: (Mover, number) -> CFrame } = {
+	drift = function(m, t)
+		return m.home + Vector3.new(math.sin(t * 0.03) * 60, math.sin(t * 0.3) * 1.5, 0)
+	end,
+	float = function(m, t)
+		return m.home + Vector3.new(math.sin(t * 0.11) * 14, math.sin(t * 0.5) * 3, 0)
+	end,
+	sway = function(m, t)
+		return m.home * CFrame.Angles(0, math.sin(t * 1.1) * 0.16, 0) + Vector3.new(0, math.sin(t * 1.6) * 0.22, 0)
+	end,
+	bob = function(m, t)
+		return m.home * CFrame.Angles(0, 0, math.sin(t * 0.9) * 0.04) + Vector3.new(0, math.sin(t * 1.1) * 0.35, 0)
+	end,
+	bounce = function(m, t)
+		return m.home + Vector3.new(0, math.abs(math.sin(t * 2.1)) * 0.45, 0)
+	end,
+	-- The rest turn around a shared pivot. `rest` is the piece's place relative to it.
+	spin = function(m, t)
+		return m.pivot * CFrame.Angles(0, 0, t * 0.9) * m.rest
+	end,
+	turn = function(m, t)
+		return m.pivot * CFrame.new(0, math.sin(t * 1.2) * 0.5, 0) * CFrame.Angles(0, t * 0.7, 0) * m.rest
+	end,
+	orbit = function(m, t)
+		return m.pivot * CFrame.Angles(0, t * 0.22, 0) * CFrame.new(0, math.sin(t * 0.8) * 2.4, 0) * m.rest
+	end,
+	flapLeft = function(m, t)
+		local wander = Vector3.new(math.sin(t * 0.7) * 3, math.sin(t * 1.9) * 0.8, math.cos(t * 0.5) * 3)
+		return (m.pivot + wander) * CFrame.Angles(0, t * 0.7, 0) * CFrame.Angles(0, 0, math.sin(t * 14) * 0.9) * m.rest
+	end,
+	flapRight = function(m, t)
+		local wander = Vector3.new(math.sin(t * 0.7) * 3, math.sin(t * 1.9) * 0.8, math.cos(t * 0.5) * 3)
+		return (m.pivot + wander) * CFrame.Angles(0, t * 0.7, 0) * CFrame.Angles(0, 0, -math.sin(t * 14) * 0.9) * m.rest
+	end,
+}
 
 function Scenery.start(app: any)
 	local movers: { Mover } = {}
@@ -17,11 +54,15 @@ function Scenery.start(app: any)
 		for _, object in ipairs(CollectionService:GetTagged("HalfDrawMotion")) do
 			local home = object:GetAttribute("Home")
 			if object:IsA("BasePart") and typeof(home) == "CFrame" then
+				local pivot = object:GetAttribute("Pivot")
+				local centre = if typeof(pivot) == "CFrame" then pivot else home
 				table.insert(movers, {
 					part = object,
 					home = home,
 					kind = tostring(object:GetAttribute("Motion")),
 					phase = tonumber(object:GetAttribute("Phase")) or 0,
+					pivot = centre,
+					rest = centre:Inverse() * home,
 				})
 			end
 		end
@@ -40,19 +81,8 @@ function Scenery.start(app: any)
 		local parts: { BasePart } = {}
 		local frames: { CFrame } = {}
 		for i, mover in ipairs(movers) do
-			local t = clock + mover.phase
-			local offset: CFrame
-			if mover.kind == "drift" then
-				offset = CFrame.new(math.sin(t * 0.03) * 60, math.sin(t * 0.3) * 1.5, 0)
-			elseif mover.kind == "float" then
-				offset = CFrame.new(math.sin(t * 0.11) * 14, math.sin(t * 0.5) * 3, 0)
-			elseif mover.kind == "sway" then
-				offset = CFrame.new(0, math.sin(t * 1.6) * 0.22, 0) * CFrame.Angles(0, math.sin(t * 1.1) * 0.16, 0)
-			else
-				offset = CFrame.new(0, math.abs(math.sin(t * 2.1)) * 0.45, 0)
-			end
 			parts[i] = mover.part
-			frames[i] = mover.home * offset
+			frames[i] = (moves[mover.kind] or moves.bounce)(mover, clock + mover.phase)
 		end
 		if #parts > 0 then
 			workspace:BulkMoveTo(parts, frames, Enum.BulkMoveMode.FireCFrameChanged)
