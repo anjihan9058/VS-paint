@@ -183,21 +183,82 @@ local function renderImage(app: any, root: Frame, art: any, x: number, y: number
 	end)
 end
 
--- Portrait, position and name. Bots and empty seats have no account to show.
-local function credit(parent: Instance, art: any, slot: number, x: number, y: number, w: number, h: number)
+-- Portrait, name and region. While the result is open, other people's pieces can be recommended.
+-- Returns a painter that shows the votes, or nil when this seat has none.
+local function credit(
+	app: any,
+	parent: Instance,
+	art: any,
+	slot: number,
+	x: number,
+	y: number,
+	w: number,
+	h: number,
+	live: boolean
+): ((number, boolean, boolean) -> ())?
 	local id = art.participants[slot]
 	local mine = id == Players.LocalPlayer.UserId
-	local chip = UI.box(parent, x, y, w, h, if mine then UI.gold else UI.warm, 8)
-	local face = h - 4
-	local hasFace = id ~= 0
-	if hasFace then
-		UI.portrait(chip, id, 2, 2, face)
+	local chip = UI.box(parent, x, y, w, h, if mine then UI.gold else UI.warm, 12)
+	local roomy = w >= 205
+	local face = if roomy then h - 8 else 30
+	if id ~= 0 then
+		UI.portrait(chip, id, 5, (h - face) / 2, face)
 	elseif art.bots then
-		UI.mark(chip, "bot", 5, (h - math.min(18, face)) / 2, math.min(18, face), UI.muted)
+		UI.mark(chip, "bot", 9, (h - 22) / 2, 22, UI.muted)
 	end
-	local left = if hasFace or art.bots then face + 7 else 6
-	local caption = Math.region(art.mode, slot).label .. " · " .. name(art, slot)
-	UI.text(chip, caption, left, 0, w - left - 5, h, 14, UI.ink2, true)
+	local votes = live and not art.bots and id ~= 0
+	local left = if id ~= 0 or art.bots then face + 11 else 10
+	local side = if not votes then 0 elseif roomy then 80 else 54
+	local room = w - left - side - 8
+	UI.text(chip, name(art, slot), left, 4, room, 23, 16, UI.ink, true)
+	UI.text(chip, Math.region(art.mode, slot).label, left, 25, room, h - 29, 13, UI.ink2, true)
+	if not votes then
+		return nil
+	end
+	local box: GuiObject = if mine
+		then UI.box(chip, w - side - 3, 5, side, h - 10, UI.ink, 13)
+		else UI.button(chip, "", w - side - 4, 4, side, h - 8, UI.white, function()
+			if app.voted then
+				app.toast("추천은 한 판에 한 번이에요.")
+			elseif app.hidden[art.id] then
+				app.toast("숨긴 작품은 추천할 수 없어요.")
+			else
+				app.send("Recommend", art.id, slot)
+			end
+		end)
+	box.Name = "Recommend"
+	local tall = box.Size.Y.Offset
+	local ink = if mine then UI.gold else UI.ink
+	UI.mark(box, "thumb", 9, (tall - 18) / 2 - (if mine then 0 else 2), 18, ink)
+	local count =
+		UI.text(box, "", 30, 0, side - 36, tall - (if mine then 0 else 4), 17, if mine then UI.white else UI.ink)
+	-- The leading piece of four wears a crown.
+	local badge = UI.box(chip, -3, -7, 24, 24, UI.ink, 12)
+	badge.ZIndex = 3
+	badge.Visible = false
+	UI.mark(badge, "crown", 5, 5, 14, UI.gold)
+	return function(total: number, voted: boolean, best: boolean)
+		count.Text = if total == 0 and roomy and not mine then "추천" else tostring(total)
+		badge.Visible = best
+		if not mine then
+			box.BackgroundColor3 = if voted then UI.gold else UI.white
+			UI.selected(box, voted)
+		end
+	end
+end
+
+-- Mirrors the server rule: at least two votes and no tie, in a round of four.
+local function leader(totals: { number }, mode: number): number?
+	local top, slot = 1, nil
+	for i = 1, mode do
+		local n = totals[i] or 0
+		if n > top then
+			top, slot = n, i
+		elseif n == top then
+			slot = nil
+		end
+	end
+	return if mode == 4 then slot else nil
 end
 
 function Result.mount(app: any): any
@@ -207,8 +268,8 @@ function Result.mount(app: any): any
 	UI.backdrop(app, if not live then UI.lilac elseif art.mode == 2 then UI.coral else UI.mint)
 	local root = UI.box(app.root, 0, 0, w, h, nil)
 	local wide = w >= 534 and w > h * 1.17
-	local detailW = math.min(if wide then math.min(w * 0.46, 358) else w - 22, 466)
-	local chipsH = if art.mode == 2 then 42 else 64
+	local detailW = math.min(if wide then math.min(w * 0.46, 440) else w - 22, 466)
+	local chipsH = if art.mode == 2 then 60 else 114
 	local detailH = chipsH + (if live then 168 else 116)
 	local marginTop = if wide then 16 else 60
 	local available = if wide then h - 40 else h - marginTop - detailH - 40
@@ -235,9 +296,10 @@ function Result.mount(app: any): any
 	renderImage(app, root, art, sheetX, sheetY, size)
 	local baseY = if wide then dy + 42 else dy
 	local panel = UI.scroll(root, dx - 3, baseY, detailW + 10, math.min(h - baseY - 3, detailH + 5), detailH)
+	local chips = {}
 	for i = 1, art.mode do
-		local y = 2 + math.floor((i - 1) / 2) * 32
-		credit(panel, art, i, 4 + (i - 1) % 2 * detailW / 2, y, detailW / 2 - 7, if art.mode == 2 then 40 else 29)
+		local y = 8 + math.floor((i - 1) / 2) * 54
+		chips[i] = credit(app, panel, art, i, 4 + (i - 1) % 2 * detailW / 2, y, detailW / 2 - 7, 48, live)
 	end
 	local reactions = {}
 	local y = chipsH + 6
@@ -323,6 +385,7 @@ function Result.mount(app: any): any
 		report(app, art)
 	end
 	local seen = table.clone(app.totals)
+	local liked = table.clone(app.votes)
 	local function tick()
 		if not live then
 			return
@@ -341,6 +404,20 @@ function Result.mount(app: any): any
 			local hit = app.reacted[i] == true
 			row.button.BackgroundColor3 = if hit then UI.gold else UI.white
 			UI.selected(row.button, hit)
+		end
+		local best = leader(app.votes, art.mode)
+		for i, paint in pairs(chips) do
+			local total = app.votes[i] or 0
+			paint(total, app.voted == i, best == i)
+			if total > (liked[i] or 0) then
+				Sound.play("pop")
+				if not app.settings.reduce then
+					local spot = Math.region(art.mode, i)
+					local px, py = (spot.x + spot.w / 2) / 128, (spot.y + spot.h / 2) / 128
+					Effects.emoji(root, "👍", sheetX + size * px, sheetY + size * py)
+				end
+			end
+			liked[i] = total
 		end
 	end
 	tick()

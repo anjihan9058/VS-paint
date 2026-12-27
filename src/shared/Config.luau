@@ -13,6 +13,11 @@ return table.freeze({
 	MaxSaved = 20,
 	BlockLimit = 100,
 	Reward = 10,
+	LikeCoins = 3,
+	LikesPerPair = 3,
+	BoardSize = 10,
+	TrySeconds = 25,
+	TryAgain = 300,
 	Reactions = table.freeze({ "laugh", "love", "clap" }),
 	Reasons = table.freeze({ "부적절한 그림", "개인정보", "괴롭힘", "기타 위반" }),
 })

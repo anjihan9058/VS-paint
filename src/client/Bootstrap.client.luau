@@ -22,6 +22,10 @@ local Lock = require(script.Parent.InputLock)
 local Sound = require(script.Parent.Sound)
 local Scenery = require(script.Parent.SceneryController)
 local Gallery = require(script.Parent.GalleryController)
+local Hall = require(script.Parent.HallController)
+local Costume = require(script.Parent.CostumeController)
+local Plate = require(script.Parent.PlateController)
+local Trail = require(script.Parent.TrailController)
 
 for _, name in ipairs({
 	"ChatWindowConfiguration",
@@ -73,6 +77,7 @@ local app: any = {
 	played = {},
 	totals = {},
 	reacted = {},
+	votes = {},
 }
 local view: any = nil
 
@@ -263,6 +268,8 @@ event("RevealResult").OnClientEvent:Connect(function(packet)
 	app.page = "lobby"
 	app.reacted = {}
 	app.totals = {}
+	app.votes = {}
+	app.voted = nil
 	app.render()
 	app.doc = nil
 end)
@@ -270,6 +277,18 @@ event("Reactions").OnClientEvent:Connect(function(id, totals, reacted)
 	if app.state.id == id then
 		app.totals = totals
 		app.reacted = reacted
+	end
+end)
+event("Votes").OnClientEvent:Connect(function(id, totals, slot)
+	if app.state.id == id then
+		app.votes = totals
+		app.voted = slot
+	end
+end)
+event("Hall").OnClientEvent:Connect(function(packet)
+	app.hall = packet
+	if app.hallChanged then
+		app.hallChanged()
 	end
 end)
 event("Artwork").OnClientEvent:Connect(function(art)
@@ -320,6 +339,10 @@ end)
 app.render()
 Scenery.start(app)
 Gallery.start(app, player:WaitForChild("PlayerGui"))
+Hall.start(app, player:WaitForChild("PlayerGui"))
+Costume.start(app)
+Plate.start(app, player:WaitForChild("PlayerGui"))
+Trail.start(app)
 task.defer(Lock.spawnView)
 task.spawn(function()
 	repeat

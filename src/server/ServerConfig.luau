@@ -16,5 +16,11 @@ return table.freeze({
 		paperPeach = 0,
 		nameLagoon = 0,
 		frameStar = 0,
+		outfitHalfcat = 0,
+		outfitCubist = 0,
+		gearWings = 0,
+		gearJet = 0,
+		trailRainbow = 0,
+		titleRainbow = 0,
 	},
 })

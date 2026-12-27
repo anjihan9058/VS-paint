@@ -37,7 +37,8 @@ function Profile.get(id: number): any
 end
 
 -- Update the latest persisted version, never a join-time snapshot. A failed read cannot erase player data.
-function Profile.update(id: number, change: (any) -> string): (boolean, string)
+-- The third result is the saved profile, also for players on another server.
+function Profile.update(id: number, change: (any) -> string): (boolean, string, any)
 	local result = failure
 	local ok, saved = Store.update(key(id), function(current)
 		local profile = if current == nil then Rules.make() else current
@@ -59,7 +60,7 @@ function Profile.update(id: number, change: (any) -> string): (boolean, string)
 		return false, result
 	end
 	accept(id, saved)
-	return true, "ok"
+	return true, "ok", saved
 end
 
 function Profile.forget(id: number)

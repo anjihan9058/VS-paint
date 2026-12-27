@@ -76,7 +76,8 @@ function Commerce.prompt(player: Player, item: any, settings: any, p: any): stri
 	return "ok"
 end
 
-function Commerce.listen(refresh: (Player, boolean, string) -> ())
+-- The last argument names the pass that can now be used.
+function Commerce.listen(refresh: (Player, boolean, string, string?) -> ())
 	Market.PromptGamePassPurchaseFinished:Connect(function(who, passId, succeeded)
 		if not who:IsA("Player") or not inverse[passId] or who.Parent ~= Players then
 			return
@@ -105,7 +106,7 @@ function Commerce.listen(refresh: (Player, boolean, string) -> ())
 		local message = if access
 			then "사용 권한을 확인했어요."
 			else "소유권 확인이 늦어지고 있어요. 상점을 다시 열어 주세요."
-		refresh(who, access and permanent, message)
+		refresh(who, access and permanent, message, if access then inverse[passId] else nil)
 	end)
 	Players.PlayerRemoving:Connect(function(player)
 		prompts[player.UserId] = nil

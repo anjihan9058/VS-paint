@@ -21,6 +21,7 @@ for _, object in ipairs(TextChatService:GetDescendants()) do
 end
 
 Play.start(Accounts.adapters)
+Accounts.start()
 Operations.start()
 Network.open()
 local function attach(player: Player)

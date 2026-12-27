@@ -11,6 +11,7 @@ local Queue = require(script.Parent.QueueService)
 local Match = require(script.Parent.MatchService)
 local Canvas = require(script.Parent.CanvasService)
 local Artist = require(Shared.BotArtist)
+local Honor = require(script.Parent.HonorRules)
 local Net = require(script.Parent.Network)
 -- Profile and commerce adapters are attached at startup. Match timing never waits on persistent I/O.
 local hooks: any = nil
@@ -83,6 +84,9 @@ local function close(m: any, cancelled: boolean)
 		lobby(p, m.mode, cancelled)
 	end)
 	matches[m.id] = nil
+	if m.votes and next(m.votes) then
+		task.spawn(hooks.honor, m, Play.inLobby)
+	end
 end
 
 local function roll(n: number): number
@@ -260,6 +264,7 @@ local function reveal(m: any)
 		bots = if m.bots then true else nil,
 	}
 	m.totals = { 0, 0, 0 }
+	m.votes = {}
 	-- A single complete buffer is sent to this match only. No per-region partial reveals.
 	forEach(m, function(player, id)
 		Net.send(player, "RevealResult", {
@@ -376,6 +381,18 @@ function Play.start(adapters: any)
 		m.totals[index] += 1
 		forEach(m, function(other, otherId)
 			Net.send(other, "Reactions", m.id, m.totals, m.reactions[otherId] or {})
+		end)
+	end)
+	Net.listen("Recommend", function(player, key, slot)
+		local m = Play.current(player, key)
+		local id = player.UserId
+		if not m or m.hidden[id] or now() >= m.deadline or not Honor.vote(m, id, slot) then
+			return
+		end
+		log(player, "recommend")
+		local totals = Honor.count(m)
+		forEach(m, function(other, otherId)
+			Net.send(other, "Votes", m.id, totals, m.votes[otherId])
 		end)
 	end)
 	RunService.Heartbeat:Connect(step)
