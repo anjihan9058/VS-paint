@@ -159,14 +159,13 @@ function Drawing.mount(app: any): any
 	local doc, packet = app.doc, app.state
 	local w, h = app.w, app.h
 	local mode, slot = packet.mode, packet.region
-	local layout = Layout.compute(w, h, mode)
+	local layout = Layout.compute(w, h, mode, app.free)
 	local rect = Math.region(mode, slot)
 	local sheetRect = layout.sheet
 	UI.backdrop(app, app.tint("paper", Color3.fromHex("A9D6F0")))
 	local root = UI.box(app.root, 0, 0, w, h, nil)
-	UI.box(root, -100, -100, w + 200, 149, UI.paper)
-	UI.box(root, -100, 49, w + 200, 5, UI.ink)
 	-- Trays group the controls and separate them from the page.
+	local trays = layout.wide and w >= 950
 	local function tray(rects: { any }, pad: number)
 		local x, y, right, bottom = math.huge, math.huge, 0, 0
 		for _, r in ipairs(rects) do
@@ -175,17 +174,22 @@ function Drawing.mount(app: any): any
 		end
 		UI.card(root, x - pad, y - pad, right - x + pad * 2, bottom - y + pad * 2, UI.paper, 20)
 	end
-	if layout.wide and w >= 950 then
-		tray({ layout.tools[1], layout.tools[#layout.tools], layout.minus, layout.plus }, 11)
-		tray({ layout.swatches[1], layout.swatches[#layout.swatches], layout.done }, 11)
+	if trays then
+		tray({ layout.home, layout.topic, layout.minus, layout.plus }, 11)
+		tray({ layout.clock, layout.map, layout.done }, 11)
 	elseif not layout.wide then
 		local y = layout.tools[1].y - 9
 		UI.box(root, -100, y, w + 200, h - y + 100, UI.paper)
 		UI.box(root, -100, y, w + 200, 3, UI.ink)
 	end
-	local bar = UI.box(root, 0, 50, w, 3, UI.mint)
+	if layout.strip then
+		UI.box(root, -100, -100, w + 200, 149, UI.paper)
+		UI.box(root, -100, 49, w + 200, 5, UI.ink)
+	end
+	local track = UI.box(root, layout.bar.x, layout.bar.y, layout.bar.w, layout.bar.h, UI.faint, layout.wide and 2 or 0)
+	local bar = UI.box(track, 0, 0, layout.bar.w, layout.bar.h, UI.mint, layout.wide and 2 or 0)
 	local abort, wipe = false, false
-	local exit = UI.button(root, "", 4, 2, 44, 44, UI.paper, function()
+	local exit = UI.button(root, "", layout.home.x, layout.home.y, 44, 44, UI.paper, function()
 		if abort then
 			app.send("ExitMatch", packet.id, false)
 		else
@@ -197,21 +201,26 @@ function Drawing.mount(app: any): any
 		end
 	end, "home")
 	exit.Name = "Leave"
-	local topicW = w / 2 - 104
-	local roomy = w >= 700
-	if roomy then
-		UI.text(root, "주제", 58, 4, 40, 40, 16, UI.muted, true)
+	-- Over the bare page the header pieces need their own backing.
+	local floating = not trays and not layout.strip
+	local topic = layout.topic
+	if floating then
+		local pill = UI.box(root, topic.x, topic.y, topic.w, topic.h, UI.paper, 13)
+		UI.outline(pill, 2.5)
 	end
-	local topicX = if roomy then 98 else 56
-	UI.text(root, Topics[packet.topicId], topicX, 3, topicW - topicX + 56, 41, 26, nil, true)
-	local timer = UI.box(root, (w - 78) / 2, 5, 78, 38, UI.ink, 12)
+	local title =
+		UI.text(root, Topics[packet.topicId], topic.x + 8, topic.y, topic.w - 14, topic.h - 1, 24, nil, not floating)
+	title.Name = "Topic"
+	local timer = UI.box(root, layout.clock.x, layout.clock.y, layout.clock.w, layout.clock.h, UI.ink, 12)
 	timer.AnchorPoint = Vector2.new(0.5, 0.5)
-	timer.Position += UDim2.fromOffset(39, 19)
-	local clock = UI.text(timer, "", 2, 0, 74, 38, 22, UI.white)
-	local seat =
-		UI.text(root, if roomy then "내 자리는 " .. rect.label else rect.label, w / 2 + 44, 4, w / 2 - 102, 40, 18)
-	seat.TextXAlignment = Enum.TextXAlignment.Right
-	UI.minimap(root, w - 48, 3, 42, mode, slot, packet.bots)
+	timer.Position += UDim2.fromOffset(layout.clock.w / 2, layout.clock.h / 2)
+	local clock = UI.text(timer, "", 2, 0, layout.clock.w - 4, layout.clock.h, 22, UI.white)
+	if layout.seat then
+		local seat = layout.seat
+		local label = UI.text(root, "내 자리는 " .. rect.label, seat.x, seat.y, seat.w, seat.h, 17)
+		label.TextXAlignment = Enum.TextXAlignment.Right
+	end
+	UI.minimap(root, layout.map.x, layout.map.y, 42, mode, slot, packet.bots)
 	UI.box(root, sheetRect.x + 4, sheetRect.y + 6, sheetRect.w, sheetRect.h, UI.ink).BackgroundTransparency = 0.72
 	local sheet = UI.box(root, sheetRect.x, sheetRect.y, sheetRect.w, sheetRect.h, UI.white)
 	UI.outline(sheet, 3, UI.ink)
@@ -415,7 +424,7 @@ function Drawing.mount(app: any): any
 		clock.Text = time
 		timer.BackgroundColor3 = if seconds <= 10 then UI.red else UI.ink
 		local share = math.clamp((packet.deadline - workspace:GetServerTimeNow()) / total, 0, 1)
-		bar.Size = UDim2.fromOffset(math.ceil(w * share), 3)
+		bar.Size = UDim2.fromOffset(math.ceil(layout.bar.w * share), layout.bar.h)
 		bar.BackgroundColor3 = if seconds <= 10 then UI.coral elseif share < 0.5 then UI.gold else UI.mint
 		if seconds ~= lastSecond then
 			lastSecond = seconds

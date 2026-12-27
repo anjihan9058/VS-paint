@@ -4,6 +4,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
 local StarterGui = game:GetService("StarterGui")
+local GuiService = game:GetService("GuiService")
 local TextChatService = game:GetService("TextChatService")
 local player = Players.LocalPlayer
 local Shared = ReplicatedStorage:WaitForChild("HalfDraw")
@@ -141,6 +142,11 @@ function app.render()
 	root:ClearAllChildren()
 	app.w = math.floor(v.X)
 	app.h = math.floor(v.Y)
+	-- The stretch of the Roblox top bar that holds no system buttons, in page coordinates.
+	local inset, left = GuiService.TopbarInset, root.AbsolutePosition.X
+	app.free = if inset.Height > 0
+		then { left = inset.Min.X - left, right = math.min(inset.Max.X - left, app.w), height = inset.Height }
+		else nil
 	local phase = app.state.state
 	Sound.enabled = app.settings.sound
 	local relaxed = phase == "Lobby" or phase == "Queued"
@@ -292,6 +298,9 @@ end)
 
 local resize = false
 root:GetPropertyChangedSignal("AbsoluteSize"):Connect(function()
+	resize = true
+end)
+GuiService:GetPropertyChangedSignal("TopbarInset"):Connect(function()
 	resize = true
 end)
 RunService.RenderStepped:Connect(function()
