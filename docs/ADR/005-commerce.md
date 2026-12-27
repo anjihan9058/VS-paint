@@ -2,10 +2,10 @@
 
 ## 설정과 판매
 
-서버 설정은 src/server/ServerConfig.luau에만 둔다. 다운로드 도구에 ID를 넣어도 같은 파일이 생성된다. 값은 사용자 브라우저에서 처리한다. 인증 쿠키, API 키 또는 판매자 비밀번호는 넣지 않는다.
+서버 설정은 [ServerConfig.luau](../../src/server/ServerConfig.luau)에서 관리한다. 기본값은 모든 상품 ID가 0이고 실판매가 꺼져 있다. 인증 쿠키, API 키 또는 판매자 비밀번호는 넣지 않는다.
 
 1. 소유자가 Studio에서 테스트 경험을 비공개로 게시하고 [Creator Dashboard](https://create.roblox.com/dashboard/creations)에서 Universe ID를 확인한다. Place ID나 그룹 ID와 구분한다.
-2. 해당 경험의 Monetization → Passes에서 상품을 만든다. dist/passes의 자체 제작 512×512 PNG를 대응하는 아이콘으로 사용한다. 판매를 켜고 기본 가격을 설정한 뒤 패스의 Copy Asset ID를 복사한다.
+2. 해당 경험의 Monetization → Passes에서 상품을 만든다. 저장소 루트에서 `node tools/PassIcons.mjs`를 실행하면 `dist/passes`에 자체 제작 512×512 PNG가 생성된다. 각 상품에 맞는 아이콘을 올리고 판매와 기본 가격을 설정한 뒤 패스의 Copy Asset ID를 복사한다.
 3. 아래 키에 ID를 연결한다. 필요하지 않은 패스는 0으로 둔다. 같은 ID를 여러 키에 재사용하지 않는다. 아티스트 팩 전용 칭호는 같은 artist 키를 내부에서 공유한다.
 4. 실험용 경험의 UniverseId와 패스 소유 경험이 일치하는지 대시보드에서 확인한다. 실제 권한을 검증할 때만 LiveCommerce를 켠다. 매칭을 여는 FreeFormReviewed 설정은 독립적이다. 그룹 경험은 운영자 개인 UserId를 AdminUserIds에 명시한다.
 5. Studio 또는 검증된 비공개 환경에서 미보유, 취소, 보유, 재접속, 갱신 실패를 확인한다. 실제 통화가 쓰이는 구매는 소유자 승인 아래 별도 진행한다. 테스트 전후 설정 스냅샷을 보관한다.

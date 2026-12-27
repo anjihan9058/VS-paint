@@ -6,6 +6,10 @@
 
 [브라우저 체험판](docs/Preview.html)을 내려받아 열면 혼자 그려 볼 수 있습니다. 고양이 그림에서 내 영역을 그리면 나머지는 예시 그림으로 채워집니다.
 
+![HALF DRAW 브라우저 체험판의 연필 포털과 두 가지 플레이 모드](docs/images/plaza.png)
+
+[PC·모바일 체험판 캡처 보기](docs/QA.md#체험판-화면)
+
 Roblox에서 함께 그리려면 아래 개발 절차로 장소 파일을 빌드합니다. Git에는 소스와 아이콘 생성기를 보관합니다.
 
 1. `dist/HalfDraw.rbxlx`를 Roblox Studio로 엽니다. 광장, 카메라와 화면은 플레이 시작 시 생성됩니다.
@@ -54,4 +58,8 @@ src/server/ServerConfig.luau의 UniverseId, AdminUserIds, PassIds를 설정합�
 - [안전 운영](docs/ADR/003-safety.md) · [개인 작품 저장](docs/ADR/004-storage.md)
 - [QA 기록](docs/QA.md) · [비공개 운영 및 롤백](docs/RELEASE.md)
 
-브랜치 보호, 1명 이상 승인, CI 필수, squash merge를 저장소 소유자가 원격에서 설정해야 합니다. 스크립트는 Git을 원본으로 유지합니다. 비밀번호·쿠키·인증키를 프로젝트에 저장하지 않습니다.
+## 검토와 CI
+
+[CI 템플릿](.github/ci.yml)은 현재 비활성 상태입니다. GitHub Actions 워크플로를 등록할 권한이 있는 계정으로 파일을 `.github/workflows/ci.yml`로 이동하면 PR과 main 푸시에서 검사와 빌드가 실행됩니다. 성공한 실행의 HalfDraw 아티팩트에 장소 파일과 7개 패스 아이콘이 포함됩니다.
+
+검토 원칙은 승인 1명 이상, CI 통과 후 squash merge입니다. 브랜치 보호와 필수 검사 지정은 저장소에서 별도로 설정합니다. 스크립트는 Git을 원본으로 유지합니다. 비밀번호·쿠키·인증키를 프로젝트에 저장하지 않습니다.
