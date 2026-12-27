@@ -28,6 +28,7 @@ local Costume = require(script.Parent.CostumeController)
 local Plate = require(script.Parent.PlateController)
 local Trail = require(script.Parent.TrailController)
 local Peek = require(script.Parent.PeekController)
+local Arrival = require(script.Parent.ArrivalController)
 
 for _, name in ipairs({
 	"ChatWindowConfiguration",
@@ -71,7 +72,7 @@ local app: any = {
 	page = "lobby",
 	two = 0,
 	four = 0,
-	settings = { reduce = false, fallback = false, sound = true, music = true },
+	settings = { reduce = GuiService.ReducedMotionEnabled, fallback = false, sound = true, music = true },
 	category = "outfit",
 	adminTab = 1,
 	hidden = {},
@@ -392,7 +393,7 @@ Costume.start(app)
 Plate.start(app, player:WaitForChild("PlayerGui"))
 Trail.start(app)
 Peek.start(app)
-task.defer(Lock.spawnView)
+task.spawn(Arrival.start, app)
 task.spawn(function()
 	repeat
 		app.send("Hello")

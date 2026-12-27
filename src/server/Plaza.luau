@@ -278,6 +278,8 @@ function Plaza.build(join: (Player, number) -> (), menu: (Player, string, string
 	skyline()
 	Coast.build()
 	spawnPoint()
+	-- Clients keep their loading cover until most of these have arrived.
+	Build.root:SetAttribute("Pieces", #Build.root:GetDescendants())
 	Build.root.Parent = workspace
 end
 
