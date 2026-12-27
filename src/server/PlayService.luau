@@ -1,0 +1,401 @@
+--!strict
+local Players = game:GetService("Players")
+local HttpService = game:GetService("HttpService")
+local RunService = game:GetService("RunService")
+local Shared = game:GetService("ReplicatedStorage"):WaitForChild("HalfDraw")
+local Config = require(Shared.Config)
+local Math = require(Shared.CanvasMath)
+local Codec = require(Shared.ArtworkCodec)
+local Topics = require(Shared.Topics)
+local Queue = require(script.Parent.QueueService)
+local Match = require(script.Parent.MatchService)
+local Canvas = require(script.Parent.CanvasService)
+local Artist = require(Shared.BotArtist)
+local Honor = require(script.Parent.HonorRules)
+local Net = require(script.Parent.Network)
+-- Profile and commerce adapters are attached at startup. Match timing never waits on persistent I/O.
+local hooks: any = nil
+local Plaza = require(script.Parent.Plaza)
+local log = require(script.Parent.Analytics)
+
+local Play = {}
+local queue = Queue.new()
+local matches: { [string]: any } = {}
+local byId: { [number]: any } = {}
+local joining: { [Player]: number } = {}
+local recent: { [number]: { number } } = {}
+local tokens = 0
+local rng = Random.new()
+local anchored: { [BasePart]: boolean } = setmetatable({}, { __mode = "k" }) :: any
+local function now(): number
+	return workspace:GetServerTimeNow()
+end
+
+local function get(id: number): Player?
+	return Players:GetPlayerByUserId(id)
+end
+
+local function lock(player: Player?, on: boolean)
+	local char = player and player.Character
+	local root = char and char:FindFirstChild("HumanoidRootPart")
+	if root and root:IsA("BasePart") then
+		if on and anchored[root] == nil then
+			anchored[root] = root.Anchored
+			root.Anchored = true
+		elseif not on and anchored[root] ~= nil then
+			root.Anchored = anchored[root]
+			anchored[root] = nil
+		end
+	end
+end
+
+local function forEach(m: any, callback: (Player, number) -> ())
+	for _, id in ipairs(m.participants) do
+		local p = get(id)
+		if p and not m.left[id] and byId[id] == m then
+			callback(p, id)
+		end
+	end
+end
+
+local function counts()
+	local two, four = #queue.lines[2], #queue.lines[4]
+	Plaza.setCounts(two, four)
+	for _, player in ipairs(Players:GetPlayers()) do
+		Net.send(player, "Queues", two, four)
+	end
+end
+
+local function state(m: any)
+	forEach(m, function(player, id)
+		Net.send(player, "MatchState", Match.view(m, id))
+	end)
+end
+
+local function lobby(player: Player, mode: number?, cancelled: boolean?)
+	Net.send(player, "MatchState", { state = "Lobby", mode = mode, cancelled = cancelled == true })
+end
+
+local function close(m: any, cancelled: boolean)
+	m.state = "Closed"
+	forEach(m, function(p, id)
+		byId[id] = nil
+		lock(p, false)
+		lobby(p, m.mode, cancelled)
+	end)
+	matches[m.id] = nil
+	if m.votes and next(m.votes) then
+		task.spawn(hooks.honor, m, Play.inLobby)
+	end
+end
+
+local function roll(n: number): number
+	return rng:NextInteger(1, n)
+end
+
+local function start(ids: { number }, botMode: number?)
+	local stamp = now()
+	local key = HttpService:GenerateGUID(false)
+	local topic = Match.topic(ids, recent, #Topics, roll)
+	local m = if botMode
+		then Match.withBots(ids[1], botMode, key, topic, stamp, roll)
+		else Match.new(ids, key, topic, stamp, roll)
+	matches[m.id] = m
+	for _, id in ipairs(ids) do
+		local player = assert(get(id))
+		byId[id] = m
+		m.boards[id] = Canvas.new(m.mode, hooks.rights(player), stamp)
+		lock(player, true)
+		if not botMode then
+			log(player, "match_start")
+		end
+	end
+	state(m)
+end
+
+local function tryMatch(mode: number)
+	while #queue.lines[mode] >= mode do
+		local ids = Queue.take(queue, mode, hooks.compatible)
+		if not ids then
+			break
+		end
+		start(ids)
+	end
+	counts()
+end
+
+local function join(player: Player, mode: any)
+	if mode ~= 2 and mode ~= 4 then
+		return
+	end
+	local id = player.UserId
+	if byId[id] or joining[player] or queue.byId[id] then
+		return
+	end
+	if not hooks.canPlay(player) then
+		Net.notice(player, "매칭 준비 중이에요. 프로필과 공개 설정을 확인해 주세요.")
+		return
+	end
+	tokens += 1
+	local token = tokens
+	joining[player] = token
+	Net.send(player, "MatchState", { state = "Queued", mode = mode, since = now() })
+	hooks.refresh(player)
+	if joining[player] ~= token or player.Parent ~= Players then
+		return
+	end
+	joining[player] = nil
+	if Queue.join(queue, id, mode, now()) then
+		log(player, "queue_join")
+		hooks.profile(player)
+		tryMatch(mode)
+	end
+end
+
+-- One player, no waiting. Bots sketch the remaining regions when the round is revealed.
+local function botJoin(player: Player, mode: any)
+	if mode ~= 2 and mode ~= 4 then
+		return
+	end
+	local id = player.UserId
+	if byId[id] or joining[player] then
+		return
+	end
+	if not hooks.canPlay(player) then
+		Net.notice(player, "아직 시작할 수 없어요. 프로필과 공개 설정을 확인해 주세요.")
+		return
+	end
+	if Queue.leave(queue, id) then
+		counts()
+	end
+	tokens += 1
+	local token = tokens
+	joining[player] = token
+	hooks.refresh(player)
+	if joining[player] ~= token or player.Parent ~= Players then
+		return
+	end
+	joining[player] = nil
+	start({ id }, mode)
+end
+
+local function leaveQueue(player: Player)
+	local pending = joining[player]
+	joining[player] = nil
+	if Queue.leave(queue, player.UserId) or pending then
+		lobby(player)
+		counts()
+	end
+end
+
+function Play.current(player: Player, key: any): any
+	local m = byId[player.UserId]
+	if m and key == m.id and not m.left[player.UserId] then
+		return m
+	end
+	return nil
+end
+
+function Play.inLobby(player: Player): boolean
+	return not byId[player.UserId] and not queue.byId[player.UserId] and not joining[player]
+end
+
+local function leaveMatch(player: Player, m: any, replay: boolean)
+	local id = player.UserId
+	local wasReveal = m.state == "Reveal"
+	Match.leave(m, id)
+	byId[id] = nil
+	lock(player, false)
+	if m.state == "Closed" then
+		close(m, not wasReveal)
+	elseif not wasReveal then
+		local remaining, ready = Match.count(m)
+		if m.state == "Drawing" and remaining == ready then
+			m.deadline = now()
+		end
+		state(m)
+	end
+	if replay and wasReveal then
+		log(player, "replay")
+		if m.bots then
+			botJoin(player, m.mode)
+		else
+			join(player, m.mode)
+		end
+	else
+		lobby(player)
+	end
+end
+
+local function reveal(m: any)
+	local pieces, participants, labels = {}, {}, {}
+	for slot, id in ipairs(m.participants) do
+		local p = get(id)
+		if p and not m.left[id] then
+			pieces[slot] = m.boards[id].board.pixels
+			participants[slot] = id
+			labels[slot] = p.DisplayName
+		else
+			participants[slot] = 0
+			labels[slot] = "빈 자리"
+		end
+	end
+	if m.bots then
+		local bot = 0
+		for slot, id in ipairs(m.participants) do
+			if id == 0 then
+				bot += 1
+				labels[slot] = Artist.names[bot]
+				pieces[slot] = Artist.draw(m.topicId, m.mode, slot, function()
+					return rng:NextNumber()
+				end)
+			end
+		end
+	end
+	local pixels = Math.compose(m.mode, pieces)
+	m.art = {
+		id = m.id,
+		topicId = m.topicId,
+		mode = m.mode,
+		participants = participants,
+		created = os.time(),
+		pixels = Codec.encode(pixels),
+		review = "private",
+		bots = if m.bots then true else nil,
+	}
+	m.totals = { 0, 0, 0 }
+	m.votes = {}
+	-- A single complete buffer is sent to this match only. No per-region partial reveals.
+	forEach(m, function(player, id)
+		Net.send(player, "RevealResult", {
+			state = "Reveal",
+			id = m.id,
+			mode = m.mode,
+			deadline = m.deadline,
+			topicId = m.topicId,
+			pixels = pixels,
+			participants = participants,
+			labels = labels,
+			bots = m.bots == true,
+		})
+		if m.bots then
+			return
+		end
+		log(player, "match_complete")
+		if Canvas.eligible(m.boards[id]) then
+			task.defer(hooks.reward, player, m.id, m.mode)
+		end
+	end)
+end
+
+local function step()
+	local stamp = now()
+	for _, m in pairs(matches) do
+		if Match.advance(m, stamp) then
+			if m.state == "Closed" then
+				close(m, false)
+			elseif m.state == "Reveal" then
+				reveal(m)
+			else
+				state(m)
+			end
+		end
+	end
+end
+
+function Play.track(player: Player)
+	player.CharacterAdded:Connect(function(character)
+		local root = character:WaitForChild("HumanoidRootPart", 10)
+		if root and player.Character == character and byId[player.UserId] then
+			lock(player, true)
+		end
+	end)
+end
+
+function Play.remove(player: Player)
+	leaveQueue(player)
+	local m = byId[player.UserId]
+	if m then
+		leaveMatch(player, m, false)
+	end
+	recent[player.UserId] = nil
+end
+
+function Play.start(adapters: any)
+	hooks = adapters
+	Plaza.build(join, function(player, menu, item)
+		if Play.inLobby(player) then
+			Net.send(player, "Menu", menu, item)
+		end
+	end, botJoin)
+	Net.listen("Hello", function(player)
+		hooks.profile(player)
+		Net.send(player, "Queues", #queue.lines[2], #queue.lines[4])
+	end)
+	Net.listen("QueueJoin", join)
+	Net.listen("QueueLeave", leaveQueue)
+	Net.listen("BotJoin", botJoin)
+	Net.listen("ExitMatch", function(player, key, replay)
+		local m = Play.current(player, key)
+		if m then
+			leaveMatch(player, m, replay == true)
+		end
+	end)
+	Net.listen("StrokeBatch", function(player, key, seq, batch)
+		local m = Play.current(player, key)
+		local id, stamp = player.UserId, now()
+		if not m or not Match.canDraw(m, id, stamp) then
+			return
+		end
+		local slot = m.boards[id]
+		local reason = Canvas.receive(slot, stamp, m.deadline, seq, batch)
+		Net.send(player, "StrokeAck", m.id, slot.seq, reason)
+	end)
+	Net.listen("SetReady", function(player, key, on, after)
+		local m = Play.current(player, key)
+		local id = player.UserId
+		if not m or not Match.canDraw(m, id, now()) then
+			return
+		end
+		Canvas.setReady(m.boards[id], on, after)
+		local n, ready = Match.count(m)
+		if (m.missing or m.bots) and n == ready then
+			m.deadline = now()
+		end
+		state(m)
+	end)
+	Net.listen("React", function(player, key, index)
+		local m = Play.current(player, key)
+		local id = player.UserId
+		if not m or m.state ~= "Reveal" or now() >= m.deadline or m.hidden[id] then
+			return
+		end
+		if type(index) ~= "number" or not Config.Reactions[index] then
+			return
+		end
+		m.reactions[id] = m.reactions[id] or {}
+		if m.reactions[id][index] then
+			return
+		end
+		m.reactions[id][index] = true
+		m.totals[index] += 1
+		forEach(m, function(other, otherId)
+			Net.send(other, "Reactions", m.id, m.totals, m.reactions[otherId] or {})
+		end)
+	end)
+	Net.listen("Recommend", function(player, key, slot)
+		local m = Play.current(player, key)
+		local id = player.UserId
+		if not m or m.hidden[id] or now() >= m.deadline or not Honor.vote(m, id, slot) then
+			return
+		end
+		log(player, "recommend")
+		local totals = Honor.count(m)
+		forEach(m, function(other, otherId)
+			Net.send(other, "Votes", m.id, totals, m.votes[otherId])
+		end)
+	end)
+	RunService.Heartbeat:Connect(step)
+end
+
+return Play

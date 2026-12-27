@@ -1,0 +1,33 @@
+name: Half Draw
+on:
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: CompeyDev/setup-rokit@1d9390883f7ebce19d48f5b8d006e11d387c92ab # v0.2.1
+      - name: Check formatting and the Luau syntax tree
+        run: stylua --check --verify src tests
+      - name: Lint
+        run: selene src tests
+      - name: Unit and integration tests
+        run: lune run tests/run.luau
+      - name: Build place and pass icons
+        run: |
+          mkdir -p dist
+          rojo build default.project.json -o dist/HalfDraw.rbxlx
+          if test -f tools/PassIcons.mjs; then node tools/PassIcons.mjs; fi
+      - uses: actions/upload-artifact@v5
+        with:
+          name: HalfDraw
+          path: dist/
+          if-no-files-found: error
+          retention-days: 7

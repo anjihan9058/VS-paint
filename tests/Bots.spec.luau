@@ -1,0 +1,74 @@
+--!strict
+local Artist = require("../src/shared/BotArtist")
+local Canvas = require("../src/shared/Canvas")
+local Match = require("../src/server/MatchService")
+local Sketches = require("../src/shared/BotSketches")
+local Topics = require("../src/shared/Topics")
+local Validate = require("../src/shared/StrokeValidation")
+
+return function()
+	assert(#Sketches == #Topics, "Every topic needs a bot sketch")
+	local seed = 7
+	local function random(): number
+		seed = (seed * 16807) % 2147483647
+		return seed / 2147483647
+	end
+	for topic = 1, #Topics do
+		for _, mode in ipairs({ 2, 4 }) do
+			for slot = 1, mode do
+				local h = if mode == 2 then 128 else 64
+				local piece = Artist.draw(topic, mode, slot, random)
+				assert(buffer.len(piece) == 64 * h)
+				local ink = 0
+				for y = 0, h - 1 do
+					for x = 0, 63 do
+						local color = buffer.readu8(piece, y * 64 + x)
+						assert(color >= 1 and color <= 24, "Bots use the free palette")
+						assert(color == buffer.readu8(piece, (y - y % 2) * 64 + x - x % 2), "Bots use 2x2 pixels")
+						if color ~= 1 then
+							ink += 1
+						end
+					end
+				end
+				assert(ink > 40, "Empty bot sketch " .. topic)
+			end
+		end
+	end
+
+	for _, mode in ipairs({ 2, 4 }) do
+		local match = Match.withBots(77, mode, "bots", 1, 0, function(n)
+			return n
+		end)
+		match.boards[77] = { ready = false, rights = {} }
+		assert(match.mode == mode and #match.participants == mode)
+		local packet = Match.view(match, 77)
+		assert(packet.bots and not packet.missing and packet.remaining == 1)
+		match.boards[77].ready = true
+		local active, ready = Match.count(match)
+		assert(active == 1 and ready == 1)
+		Match.leave(match, 77)
+		assert(match.state == "Closed")
+	end
+
+	local recent = {}
+	local last = 0
+	for _ = 1, 40 do
+		local topic = Match.topic({ 1, 2 }, recent, 12, function(_n)
+			return 1
+		end)
+		assert(topic ~= last)
+		last = topic
+	end
+	assert(Match.topic({ 3 }, { [3] = { 1 } }, 1, function(_n)
+		return 1
+	end) == 1)
+
+	local board = Canvas.new(64)
+	Canvas.apply(board, { kind = "fill", color = 8, points = { 0 } }, 2)
+	assert(Validate.batch(board, {}, { { kind = "clear" } }))
+	assert(not Validate.batch(board, {}, { { kind = "clear", color = 3 } }))
+	Canvas.apply(board, { kind = "clear" }, 2)
+	assert(buffer.readu8(board.pixels, 99) == 1 and #board.undo == 2)
+	Canvas.apply(board, { kind = "undo" }, 2)
+	assert(buffer.readu8(board.pixels, 99) == 8)
+end
