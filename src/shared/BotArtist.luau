@@ -1,8 +1,7 @@
 --!strict
 -- A bot that draws like a hurried person: shaky outlines, colour outside the lines, forgotten details.
 -- It writes the same 2x2 free-tool pixels as a player and never looks at anyone's board.
-local shared = if script then game:GetService("ReplicatedStorage"):WaitForChild("HalfDraw") else nil
-local Math = if shared then require(shared.CanvasMath) else require("../shared/CanvasMath")
+local Math = if script then require(script.Parent.CanvasMath) else require("./CanvasMath")
 local Sketches = if script then require(script.Parent.BotSketches) else require("./BotSketches")
 
 local Artist = {}

@@ -191,14 +191,7 @@ local function credit(parent: Instance, art: any, slot: number, x: number, y: nu
 	local face = h - 4
 	local hasFace = id ~= 0
 	if hasFace then
-		local photo = Instance.new("ImageLabel")
-		photo.Name = "Portrait"
-		photo.BackgroundColor3 = UI.white
-		photo.BorderSizePixel = 0
-		photo.Image = string.format("rbxthumb://type=AvatarHeadShot&id=%d&w=48&h=48", id)
-		UI.place(photo, 2, 2, face, face)
-		UI.corner(photo, face / 2)
-		photo.Parent = chip
+		UI.portrait(chip, id, 2, 2, face)
 	elseif art.bots then
 		UI.mark(chip, "bot", 5, (h - math.min(18, face)) / 2, math.min(18, face), UI.muted)
 	end
@@ -211,34 +204,43 @@ function Result.mount(app: any): any
 	local w, h = app.w, app.h
 	local live = app.state.state == "Reveal"
 	local art = if live then app.state else app.art
-	local root = UI.box(app.root, 0, 0, w, h, UI.paper)
-	root.Active = true
+	UI.backdrop(app, if not live then UI.lilac elseif art.mode == 2 then UI.coral else UI.mint)
+	local root = UI.box(app.root, 0, 0, w, h, nil)
 	local wide = w >= 534 and w > h * 1.17
 	local detailW = math.min(if wide then math.min(w * 0.46, 358) else w - 22, 466)
-	local detailH = if live then 218 else 166
-	local marginTop = if wide then 16 else 57
-	local available = if wide then h - 36 else h - marginTop - detailH - 26
-	local size = math.floor(math.max(58, math.min(available, if wide then w - detailW - 55 else w - 44, 640)))
-	local groupX = (w - detailW - size - 32) / 2
+	local chipsH = if art.mode == 2 then 42 else 64
+	local detailH = chipsH + (if live then 168 else 116)
+	local marginTop = if wide then 16 else 60
+	local available = if wide then h - 40 else h - marginTop - detailH - 40
+	local size = math.floor(math.max(58, math.min(available, if wide then w - detailW - 74 else w - 44, 640)))
+	local groupX = (w - detailW - size - 46) / 2
 	local sheetX = if wide then groupX else (w - size) / 2
 	local sheetY = if wide then (h - size) / 2 else marginTop + math.max(0, (available - size) / 2)
-	local dx = if wide then groupX + size + 32 else (w - detailW) / 2
-	local dy = if wide then math.max(0, (h - detailH - 42) / 2) else sheetY + size + 12
+	local dx = if wide then groupX + size + 46 else (w - detailW) / 2
+	local dy = if wide then math.max(8, (h - detailH - 52) / 2) else sheetY + size + 26
 	local label = if live then "완성!" elseif art.review then "신고 검토" else "내 작품"
-	local titleX = if wide then dx else 8
-	local titleY = if wide then dy else 3
-	local titleW = if wide then detailW else w - 16
-	UI.text(root, label .. "  ·  " .. Topics[art.topicId], titleX + 4, titleY, titleW - 78, 40, 23, nil, true)
-	local timer = UI.text(root, "", titleX + titleW - 72, titleY, 68, 40, 19, UI.red)
+	local titleX = if wide then dx else 14
+	local titleY = if wide then dy else 5
+	local titleW = if wide then detailW else w - 28
+	if wide then
+		UI.card(root, dx - 16, dy - 9, detailW + 30, math.min(h - dy, detailH + 62), UI.paper, 22)
+	else
+		UI.box(root, -100, -100, w + 200, 150, UI.paper)
+		UI.box(root, -100, 48, w + 200, 3, UI.ink)
+		UI.box(root, -100, dy - 11, w + 200, h - dy + 120, UI.paper)
+		UI.box(root, -100, dy - 11, w + 200, 3, UI.ink)
+	end
+	UI.text(root, label .. "  ·  " .. Topics[art.topicId], titleX + 4, titleY, titleW - 78, 40, 25, nil, true)
+	local timer = UI.text(root, "", titleX + titleW - 72, titleY, 68, 40, 20, UI.red)
 	renderImage(app, root, art, sheetX, sheetY, size)
 	local baseY = if wide then dy + 42 else dy
 	local panel = UI.scroll(root, dx - 3, baseY, detailW + 10, math.min(h - baseY - 3, detailH + 5), detailH)
 	for i = 1, art.mode do
-		local y = 2 + math.floor((i - 1) / 2) * 22
-		credit(panel, art, i, 4 + (i - 1) % 2 * detailW / 2, y, detailW / 2 - 7, if art.mode == 2 then 41 else 20)
+		local y = 2 + math.floor((i - 1) / 2) * 32
+		credit(panel, art, i, 4 + (i - 1) % 2 * detailW / 2, y, detailW / 2 - 7, if art.mode == 2 then 40 else 29)
 	end
 	local reactions = {}
-	local y = 51
+	local y = chipsH + 6
 	if live then
 		for i, labelText in ipairs({ "😂", "❤️", "👏" }) do
 			local bw = detailW / 3 - 7
@@ -247,7 +249,7 @@ function Result.mount(app: any): any
 					app.send("React", art.id, i)
 				end
 			end)
-			reactions[i] = { button = b, label = UI.text(b, labelText, 2, 0, bw - 4, 46, 18), emoji = labelText }
+			reactions[i] = { button = b, label = UI.text(b, labelText, 2, 0, bw - 4, 42, 20), emoji = labelText }
 		end
 		y += 53
 	end

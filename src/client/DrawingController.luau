@@ -162,11 +162,27 @@ function Drawing.mount(app: any): any
 	local layout = Layout.compute(w, h, mode)
 	local rect = Math.region(mode, slot)
 	local sheetRect = layout.sheet
-	local bg = app.tint("paper", Color3.fromHex("F4EBD8"))
-	local root = UI.box(app.root, 0, 0, w, h, bg)
-	root.Active = true
-	UI.box(root, 0, 0, w, 49, UI.paper)
-	UI.box(root, 0, 49, w, 5, UI.ink)
+	UI.backdrop(app, app.tint("paper", Color3.fromHex("A9D6F0")))
+	local root = UI.box(app.root, 0, 0, w, h, nil)
+	UI.box(root, -100, -100, w + 200, 149, UI.paper)
+	UI.box(root, -100, 49, w + 200, 5, UI.ink)
+	-- Trays group the controls and separate them from the page.
+	local function tray(rects: { any }, pad: number)
+		local x, y, right, bottom = math.huge, math.huge, 0, 0
+		for _, r in ipairs(rects) do
+			x, y = math.min(x, r.x), math.min(y, r.y)
+			right, bottom = math.max(right, r.x + r.w), math.max(bottom, r.y + r.h)
+		end
+		UI.card(root, x - pad, y - pad, right - x + pad * 2, bottom - y + pad * 2, UI.paper, 20)
+	end
+	if layout.wide and w >= 950 then
+		tray({ layout.tools[1], layout.tools[#layout.tools], layout.minus, layout.plus }, 11)
+		tray({ layout.swatches[1], layout.swatches[#layout.swatches], layout.done }, 11)
+	elseif not layout.wide then
+		local y = layout.tools[1].y - 9
+		UI.box(root, -100, y, w + 200, h - y + 100, UI.paper)
+		UI.box(root, -100, y, w + 200, 3, UI.ink)
+	end
 	local bar = UI.box(root, 0, 50, w, 3, UI.mint)
 	local abort, wipe = false, false
 	local exit = UI.button(root, "", 4, 2, 44, 44, UI.paper, function()
@@ -181,15 +197,24 @@ function Drawing.mount(app: any): any
 		end
 	end, "home")
 	exit.Name = "Leave"
-	UI.text(root, Topics[packet.topicId], 56, 4, w / 2 - 100, 40, 22, nil, true)
+	local topicW = w / 2 - 104
+	local roomy = w >= 700
+	if roomy then
+		UI.text(root, "주제", 58, 4, 40, 40, 16, UI.muted, true)
+	end
+	local topicX = if roomy then 98 else 56
+	UI.text(root, Topics[packet.topicId], topicX, 3, topicW - topicX + 56, 41, 26, nil, true)
 	local timer = UI.box(root, (w - 78) / 2, 5, 78, 38, UI.ink, 12)
 	timer.AnchorPoint = Vector2.new(0.5, 0.5)
 	timer.Position += UDim2.fromOffset(39, 19)
 	local clock = UI.text(timer, "", 2, 0, 74, 38, 22, UI.white)
-	UI.text(root, rect.label, w / 2 + 44, 5, w / 2 - 96, 38, 16)
+	local seat =
+		UI.text(root, if roomy then "내 자리는 " .. rect.label else rect.label, w / 2 + 44, 4, w / 2 - 102, 40, 18)
+	seat.TextXAlignment = Enum.TextXAlignment.Right
 	UI.minimap(root, w - 48, 3, 42, mode, slot, packet.bots)
+	UI.box(root, sheetRect.x + 4, sheetRect.y + 6, sheetRect.w, sheetRect.h, UI.ink).BackgroundTransparency = 0.72
 	local sheet = UI.box(root, sheetRect.x, sheetRect.y, sheetRect.w, sheetRect.h, UI.white)
-	UI.outline(sheet, 2, UI.ink)
+	UI.outline(sheet, 3, UI.ink)
 	local image = Renderer.new(sheet, 64, rect.h, app.settings.fallback)
 	local grid = guides(sheet, sheetRect, mode, slot)
 	grid.Visible = doc.grid
@@ -287,10 +312,24 @@ function Drawing.mount(app: any): any
 		size(-1)
 	end)
 	local disconnect = connectInput(layer, doc, cursor, size)
-	local weight = UI.text(minus, "", 2, 0, layout.minus.w - 4, layout.minus.h, 15)
-	button(layout.plus, "＋", UI.paper, function()
+	local plus = button(layout.plus, "", UI.paper, function()
 		size(1)
 	end)
+	-- Bars instead of glyphs, so the signs look the same in every font.
+	local function sign(parent: TextButton, r: any, center: number, cross: boolean)
+		local long = math.floor(math.clamp(r.h * 0.3, 12, 20))
+		UI.box(parent, center - long / 2, r.h / 2 - 4, long, 4, UI.ink, 2)
+		if cross then
+			UI.box(parent, center - 2, r.h / 2 - 2 - long / 2, 4, long, UI.ink, 2)
+		end
+	end
+	local pillW = math.floor(math.clamp(layout.minus.w * 0.72, 36, 50))
+	sign(minus, layout.minus, (layout.minus.w - pillW / 2) / 2 + 1, false)
+	sign(plus, layout.plus, layout.plus.w - (layout.plus.w - pillW / 2) / 2 - 1, true)
+	local middle = (layout.minus.x + layout.minus.w + layout.plus.x) / 2
+	local readout = UI.box(root, middle - pillW / 2, layout.minus.y + layout.minus.h / 2 - 15, pillW, 27, UI.ink, 14)
+	readout.ZIndex = 4
+	local weight = UI.text(readout, "", 3, 0, pillW - 6, 27, 14, UI.gold)
 	local function recolor()
 		for i, b in ipairs(paletteButtons) do
 			local index = (doc.page - 1) * perPage + i
@@ -321,7 +360,7 @@ function Drawing.mount(app: any): any
 		if tint then
 			tint:Destroy()
 		end
-		UI.text(b, "✓", 0, 0, r.w, r.h, 23).Name = "Tick"
+		UI.text(b, "✓", 0, 0, r.w, r.h, 26).Name = "Tick"
 		paletteButtons[i] = b
 	end
 	recolor()
@@ -329,9 +368,13 @@ function Drawing.mount(app: any): any
 		doc.page = doc.page % pages + 1
 		recolor()
 	end)
-	local page = UI.text(pager, "", 3, 0, layout.page.w - 6, layout.page.h, 15)
+	pager.Active = pages > 1
+	local chip = math.min(28, layout.page.h - 16)
+	local ink = UI.box(pager, 9, (layout.page.h - chip) / 2 - 2, chip, chip, UI.ink, 8)
+	UI.outline(ink, 2)
+	local page = UI.text(pager, "", chip + 14, 0, layout.page.w - chip - 20, layout.page.h - 5, 16)
 	local done = button(layout.done, "", UI.mint, doc.complete)
-	local doneText = UI.text(done, "", 3, 0, layout.done.w - 6, layout.done.h, 17)
+	local doneText = UI.text(done, "", 3, 0, layout.done.w - 6, layout.done.h - 5, 20)
 	local keys: { [Enum.KeyCode]: () -> () } = {
 		[Enum.KeyCode.LeftBracket] = function()
 			size(-1)
@@ -392,8 +435,11 @@ function Drawing.mount(app: any): any
 		end
 		toolButtons.undo.BackgroundColor3 = if #doc.board.undo > 0 then UI.paper else UI.faint
 		toolButtons.redo.BackgroundColor3 = if #doc.board.redo > 0 then UI.paper else UI.faint
-		weight.Text = "− " .. tostring(doc.size) .. "px"
-		page.Text = if pages > 1 then string.format("색 %d/%d ›", doc.page, pages) else "색상"
+		weight.Text = tostring(doc.size) .. "px"
+		page.Text = if pages > 1
+			then string.format(if layout.page.w < 120 then "%d/%d" else "색 %d/%d ›", doc.page, pages)
+			else "지금 색"
+		ink.BackgroundColor3 = if doc.tool == "eraser" then UI.white else Color3.fromHex(Palette[doc.color])
 		doc.step(os.clock(), packet.deadline - workspace:GetServerTimeNow())
 		if doc.dirty and (image.native() or os.clock() - lastRender > 0.05) then
 			local step = image.write(doc.board.pixels)

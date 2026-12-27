@@ -1,8 +1,8 @@
 --!strict
-local Artist = require("../src/server/BotArtist")
+local Artist = require("../src/shared/BotArtist")
 local Canvas = require("../src/shared/Canvas")
 local Match = require("../src/server/MatchService")
-local Sketches = require("../src/server/BotSketches")
+local Sketches = require("../src/shared/BotSketches")
 local Topics = require("../src/shared/Topics")
 local Validate = require("../src/shared/StrokeValidation")
 

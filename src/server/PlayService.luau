@@ -10,7 +10,7 @@ local Topics = require(Shared.Topics)
 local Queue = require(script.Parent.QueueService)
 local Match = require(script.Parent.MatchService)
 local Canvas = require(script.Parent.CanvasService)
-local Artist = require(script.Parent.BotArtist)
+local Artist = require(Shared.BotArtist)
 local Net = require(script.Parent.Network)
 -- Profile and commerce adapters are attached at startup. Match timing never waits on persistent I/O.
 local hooks: any = nil

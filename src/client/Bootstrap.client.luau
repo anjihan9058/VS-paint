@@ -3,6 +3,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
+local StarterGui = game:GetService("StarterGui")
 local TextChatService = game:GetService("TextChatService")
 local player = Players.LocalPlayer
 local Shared = ReplicatedStorage:WaitForChild("HalfDraw")
@@ -19,6 +20,7 @@ local Admin = require(script.Parent.AdminController)
 local Lock = require(script.Parent.InputLock)
 local Sound = require(script.Parent.Sound)
 local Scenery = require(script.Parent.SceneryController)
+local Gallery = require(script.Parent.GalleryController)
 
 for _, name in ipairs({
 	"ChatWindowConfiguration",
@@ -32,10 +34,17 @@ for _, name in ipairs({
 	end
 end
 
+-- The chat window and player list cover the HUD. Players stay reachable from the Roblox menu.
+for _, kind in ipairs({ Enum.CoreGuiType.Chat, Enum.CoreGuiType.PlayerList, Enum.CoreGuiType.Backpack }) do
+	StarterGui:SetCoreGuiEnabled(kind, false)
+end
+
 local gui = Instance.new("ScreenGui")
 gui.Name = "HalfDraw"
 gui.ScreenInsets = Enum.ScreenInsets.CoreUISafeInsets
 gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+-- Page backgrounds should reach the screen edge behind a notch.
+gui.ClipToDeviceSafeArea = false
 gui.ResetOnSpawn = false
 gui.DisplayOrder = 15
 gui.Parent = player:WaitForChild("PlayerGui")
@@ -55,7 +64,7 @@ local app: any = {
 	page = "lobby",
 	two = 0,
 	four = 0,
-	settings = { reduce = false, fallback = false, sound = true },
+	settings = { reduce = false, fallback = false, sound = true, music = true },
 	category = "tools",
 	adminTab = 1,
 	hidden = {},
@@ -97,17 +106,18 @@ function app.toast(text: string)
 end
 
 function app.confirm(title: string, action: () -> ())
-	local cover = UI.box(root, 0, 0, app.w, app.h, UI.ink)
-	cover.BackgroundTransparency = 0.25
-	cover.Active = true
+	local cover = UI.backdrop(app, UI.ink, true)
+	cover.BackgroundTransparency = 0.35
 	cover.ZIndex = 40
-	local w = math.min(380, app.w - 30)
-	local panel = UI.card(cover, (app.w - w) / 2, (app.h - 142) / 2, w, 142)
-	UI.text(panel, title, 10, 10, w - 20, 56, 18)
-	UI.button(panel, "취소", 12, 79, w / 2 - 18, 48, UI.white, function()
+	local w = math.min(400, app.w - 30)
+	-- The cover bleeds past the safe area, so centre on the cover itself.
+	local x, y = (cover.Size.X.Offset - w) / 2, (cover.Size.Y.Offset - 158) / 2
+	local panel = UI.card(cover, x, y, w, 158, UI.paper, 22)
+	UI.text(panel, title, 14, 14, w - 28, 62, 21)
+	UI.button(panel, "취소", 16, 90, w / 2 - 22, 50, UI.white, function()
 		cover:Destroy()
 	end)
-	UI.button(panel, "확인", w / 2 + 5, 79, w / 2 - 18, 48, UI.gold, function()
+	UI.button(panel, "확인", w / 2 + 6, 90, w / 2 - 22, 50, UI.mint, function()
 		cover:Destroy()
 		action()
 	end)
@@ -133,6 +143,8 @@ function app.render()
 	app.h = math.floor(v.Y)
 	local phase = app.state.state
 	Sound.enabled = app.settings.sound
+	local relaxed = phase == "Lobby" or phase == "Queued"
+	Sound.music(if not app.settings.music then nil elseif relaxed then "plaza" else "drawing")
 	if app.page == "lobby" and not app.report then
 		app.modal = nil
 	end
@@ -298,6 +310,7 @@ gui.Destroying:Connect(function()
 end)
 app.render()
 Scenery.start(app)
+Gallery.start(app, player:WaitForChild("PlayerGui"))
 task.defer(Lock.spawnView)
 task.spawn(function()
 	repeat

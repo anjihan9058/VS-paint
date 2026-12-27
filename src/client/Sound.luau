@@ -1,6 +1,8 @@
 --!strict
 -- Short cues from the sound files that ship with the Roblox client. A missing file stays silent.
+-- Music comes from the APM library that Roblox licenses for every experience.
 local SoundService = game:GetService("SoundService")
+local TweenService = game:GetService("TweenService")
 local Sound = { enabled = true }
 
 local cues: { [string]: { file: string, volume: number, speed: number } } = {
@@ -33,6 +35,45 @@ function Sound.play(name: string, pitch: number?)
 	sound.PlaybackSpeed = cue.speed * (pitch or 1)
 	sound.TimePosition = 0
 	sound:Play()
+end
+
+local tracks: { [string]: { id: string, volume: number } } = {
+	plaza = { id = "rbxassetid://9038622067", volume = 0.16 },
+	drawing = { id = "rbxassetid://9047837288", volume = 0.12 },
+}
+local playing: { [string]: Sound } = {}
+local current: string? = nil
+
+-- Fade to a track, or to silence with nil.
+function Sound.music(name: string?)
+	if name == current then
+		return
+	end
+	current = name
+	for key, sound in pairs(playing) do
+		if key ~= name then
+			TweenService:Create(sound, TweenInfo.new(0.8), { Volume = 0 }):Play()
+		end
+	end
+	if not name then
+		return
+	end
+	local track = tracks[name]
+	local sound = playing[name]
+	if not sound then
+		sound = Instance.new("Sound")
+		sound.Name = "HalfDrawMusic_" .. name
+		sound.SoundId = track.id
+		sound.Looped = true
+		sound.Volume = 0
+		sound.Parent = SoundService
+		playing[name] = sound
+	end
+	if name == "drawing" then
+		sound.TimePosition = 0
+	end
+	sound:Play()
+	TweenService:Create(sound, TweenInfo.new(1.2), { Volume = track.volume }):Play()
 end
 
 return Sound

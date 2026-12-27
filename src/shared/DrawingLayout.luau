@@ -19,24 +19,26 @@ function Layout.compute(w: number, h: number, mode: number): any
 		local columns = if h >= 272 then 2 else 3
 		local toolCount = if h >= 318 then 8 else 6
 		local rowCount = toolCount / columns
-		local pitch = math.clamp(math.floor((h - top - 8) / (rowCount + 1)), 48, if w >= 800 then 72 else 52)
+		local pitch = math.clamp(math.floor((h - top - 26) / (rowCount + 1)), 48, if w >= 800 then 78 else 52)
 		local leftWidth = pitch * columns
-		local rightCols = math.clamp(math.floor(w / 175), 3, 6)
-		local rightPitch = if w >= 950 and h >= 500 then 54 else 48
-		local rightRows = math.clamp(math.floor((h - top - 104) / rightPitch), 1, 6)
+		local rightCols = if w >= 950 then 6 else math.clamp(math.floor(w / 175), 3, 5)
+		local rightPitch = if w >= 950 then math.clamp(math.floor((h - top - 140) / 4), 48, 58) else 48
+		local gap = if pitch >= 56 then 9 else 4
+		local rightGap = if rightPitch > 50 then 6 else 3
+		local rightRows = math.clamp(math.floor((h - top - 104) / rightPitch), 1, math.ceil(24 / rightCols))
 		local rightWidth = rightCols * rightPitch
-		local leftX = math.max(8, math.floor((w - 1180) / 2))
-		local rightX = w - leftX - rightWidth
+		local leftX = math.max(if w >= 950 then 22 else 8, math.floor((w - 1240) / 2))
+		local rightX = w - leftX - rightWidth + rightGap
 		local leftY = math.max(top, math.floor((h + top - (rowCount + 1) * pitch) / 2))
 		for i = 0, toolCount - 1 do
 			table.insert(
 				r.tools,
-				rect(leftX + i % columns * pitch, leftY + math.floor(i / columns) * pitch, pitch - 4, pitch - 4)
+				rect(leftX + i % columns * pitch, leftY + math.floor(i / columns) * pitch, pitch - gap, pitch - gap)
 			)
 		end
 		local sy = leftY + rowCount * pitch
-		r.minus = rect(leftX, sy, leftWidth / 2 - 4, pitch - 4)
-		r.plus = rect(leftX + leftWidth / 2, sy, leftWidth / 2 - 4, pitch - 4)
+		r.minus = rect(leftX, sy, leftWidth / 2 - gap, pitch - gap)
+		r.plus = rect(leftX + leftWidth / 2, sy, leftWidth / 2 - gap, pitch - gap)
 		local rightY = math.max(top, math.floor((h + top - rightRows * rightPitch - 100) / 2))
 		for i = 0, rightCols * rightRows - 1 do
 			table.insert(
@@ -44,16 +46,16 @@ function Layout.compute(w: number, h: number, mode: number): any
 				rect(
 					rightX + i % rightCols * rightPitch,
 					rightY + math.floor(i / rightCols) * rightPitch,
-					rightPitch - 4,
-					rightPitch - 4
+					rightPitch - rightGap,
+					rightPitch - rightGap
 				)
 			)
 		end
 		local y = rightY + rightRows * rightPitch
-		r.page = rect(rightX, y, rightWidth - 52, 44)
-		r.brush = rect(rightX + rightWidth - 48, y, 44, 44)
-		r.done = rect(rightX, y + 50, rightWidth - 4, 46)
-		fit(leftX + leftWidth + 14, top + 10, rightX - leftX - leftWidth - 32, h - top - 28)
+		r.page = rect(rightX, y, rightWidth - rightGap - 52, 44)
+		r.brush = rect(rightX + rightWidth - rightGap - 45, y, 45, 44)
+		r.done = rect(rightX, y + 51, rightWidth - rightGap, 47)
+		fit(leftX + leftWidth + 24, top + 10, rightX - leftX - leftWidth - 52, h - top - 30)
 	else
 		local span = math.min(620, w - 12)
 		local x = (w - span) / 2

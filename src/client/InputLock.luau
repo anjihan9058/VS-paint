@@ -70,9 +70,16 @@ function Lock.spawnView()
 	if saved or not camera then
 		return
 	end
+	-- Narrow screens need a longer lens distance to fit both portals.
 	local v = camera.ViewportSize
-	local z = 12 + math.clamp(16 / math.max(0.4, v.X / math.max(1, v.Y)), 11, 33)
-	camera.CFrame = CFrame.lookAt(Vector3.new(0, 10.5, z), Vector3.new(0, 3.7, -6))
+	local far = math.clamp(22 / math.max(0.4, v.X / math.max(1, v.Y)), 17, 40)
+	camera.CFrame = CFrame.lookAt(Vector3.new(0, 13, 27 + far), Vector3.new(0, 9.5, 0))
+	-- Raising the minimum for a moment is the supported way to set the starting zoom.
+	localPlayer.CameraMaxZoomDistance = 60
+	localPlayer.CameraMinZoomDistance = far
+	task.delay(0.3, function()
+		localPlayer.CameraMinZoomDistance = 4
+	end)
 end
 
 return Lock
