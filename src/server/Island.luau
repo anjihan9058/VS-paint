@@ -73,6 +73,8 @@ function Island.height(x: number, z: number): number
 	local dz = z + 46
 	local angle = math.atan2(dz, x)
 	local wobble = 11 * math.sin(angle * 3 + 0.8) + 7 * math.sin(angle * 5 + 2.1) + 16 * math.noise(x / 60, z / 60, 3)
+	-- A cape in the north-east puts solid ground under the last letter of DRAW.
+	wobble += 34 * math.exp(-((angle + 0.76) / 0.3) ^ 2)
 	local out = math.sqrt(x * x + dz * dz) - 208 - wobble
 	-- Lawn, then a broad beach, then a shelf that drops into deep water.
 	local h = -0.6 - 4.6 * smooth(-38, 4, out) - 10 * smooth(4, 34, out)
