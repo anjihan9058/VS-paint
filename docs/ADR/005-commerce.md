@@ -5,20 +5,30 @@
 서버 설정은 [ServerConfig.luau](../../src/server/ServerConfig.luau)에서 관리한다. 기본값은 모든 상품 ID가 0이고 실판매가 꺼져 있다. 인증 쿠키, API 키 또는 판매자 비밀번호는 넣지 않는다.
 
 1. 소유자가 Studio에서 테스트 경험을 비공개로 게시하고 [Creator Dashboard](https://create.roblox.com/dashboard/creations)에서 Universe ID를 확인한다. Place ID나 그룹 ID와 구분한다.
-2. 해당 경험의 Monetization → Passes에서 상품을 만든다. 저장소 루트에서 `node tools/PassIcons.mjs`를 실행하면 `dist/passes`에 자체 제작 512×512 PNG가 생성된다. 각 상품에 맞는 아이콘을 올리고 판매와 기본 가격을 설정한 뒤 패스의 Copy Asset ID를 복사한다.
+2. 해당 경험의 Monetization → Passes에서 상품을 만든다. 저장소 루트에서 `node tools/PassIcons.mjs`를 실행하면 `dist/passes`에 도구·그림판 등 7종의 512×512 PNG가 생성된다. 의상·화구·발자국·칭호 6종은 [docs/images/passes](../images/passes)에 있다. 모두 자체 제작이다. 각 상품에 맞는 아이콘을 올리고 판매와 기본 가격을 설정한 뒤 패스의 Copy Asset ID를 복사한다.
 3. 아래 키에 ID를 연결한다. 필요하지 않은 패스는 0으로 둔다. 같은 ID를 여러 키에 재사용하지 않는다. 아티스트 팩 전용 칭호는 같은 artist 키를 내부에서 공유한다.
 4. 실험용 경험의 UniverseId와 패스 소유 경험이 일치하는지 대시보드에서 확인한다. 실제 권한을 검증할 때만 LiveCommerce를 켠다. 매칭을 여는 FreeFormReviewed 설정은 독립적이다. 그룹 경험은 운영자 개인 UserId를 AdminUserIds에 명시한다.
 5. Studio 또는 검증된 비공개 환경에서 미보유, 취소, 보유, 재접속, 갱신 실패를 확인한다. 실제 통화가 쓰이는 구매는 소유자 승인 아래 별도 진행한다. 테스트 전후 설정 스냅샷을 보관한다.
 
-| 서버 키와 PNG 파일명 | 상품 | 초기 실험가 |
+| 서버 키와 PNG 파일명 | 상품 | 제안가 (Robux) |
 |---|---|---|
-| fine | 정밀 픽셀 · 1px 펜과 지우개 | 49 |
-| paint | 프리미엄 페인트 · 12색과 마름모 펜 | 79 |
+| outfitCubist | 입체파 화가 의상과 칭호 "모든 각도의 화가" | 299 |
+| outfitHalfcat | 반반 고양이 의상과 칭호 "반쪽 고양이" | 249 |
+| gearWings | 연필 날개 | 249 |
+| gearJet | 물감 제트팩 | 199 |
+| trailRainbow | 무지개 붓자국 | 149 |
 | artist | 두 도구 및 아티스트 칭호 | 149 |
-| titleComet | 별을 찍는 손 칭호 | 39 제안 |
-| paperPeach | 복숭아 우유 그림판 | 49 제안 |
-| nameLagoon | 푸른 산호 광장 이름표 | 59 제안 |
-| frameStar | 별사탕 개인 액자 | 39 제안 |
+| titleRainbow | 무지개를 그린 사람 칭호 | 99 |
+| paint | 프리미엄 페인트 · 12색과 마름모 펜 | 79 |
+| titleComet | 별을 찍는 손 칭호 | 59 |
+| nameLagoon | 푸른 산호 광장 이름표 | 59 |
+| fine | 정밀 픽셀 · 1px 펜과 지우개 | 49 |
+| paperPeach | 복숭아 우유 그림판 | 49 |
+| frameStar | 별사탕 개인 액자 | 39 |
+
+멀리서도 보이는 상품일수록 비싸게, 혼자 보는 상품일수록 싸게 제안했다. 확정가는 소유자가 정한다.
+
+코인 상품은 의상 1종, 화구 2종, 발자국 2종, 칭호 2종과 그림판·이름표·액자다. 추천 수, 최고의 조각 횟수와 순위로 얻는 상품에는 코인 가격도 패스도 두지 않는다. Catalog의 상품은 얻는 방법이 하나뿐이며 테스트가 이를 검사한다.
 
 ## 권한과 결제
 
@@ -26,7 +36,13 @@
 
 [MarketplaceService](https://create.roblox.com/docs/reference/engine/classes/MarketplaceService)의 GetProductInfoAsync로 클라이언트가 개인별 가격과 판매 상태를 읽는다. 서버는 카탈로그에 등록된 상품 키만 받고 진열 여부, 소유권과 판매 상태를 검사한 뒤 PromptGamePassPurchase를 호출한다. ID 미지정, 중복 ID, 잘못된 UniverseId 또는 꺼진 판매에서는 새 결제 창을 열지 않는다. 실제 가격은 결제 창이 기준이다.
 
-PromptGamePassPurchaseFinished는 재조회 계기다. 서버의 UserOwnsGamePassAsync 결과로 사용 가능 여부를 결정한다. 무료 체험도 일시적으로 true일 수 있으므로 프로필에 패스 권한을 영구 저장하지 않는다. 재접속, 캐릭터 생성, 큐 참가, 상점 열기, 구매 후와 착용 시 다시 읽는다. 한 매치에는 참가 시 확인한 권한을 고정한다. 장시간 큐 또는 체험 종료 시점의 변경은 다음 조회까지 지연될 수 있다. 구매 분석 이벤트는 GetPassOwnershipAsync의 Owned가 확인될 때만 기록한다. 이 API가 없는 환경에서는 구매 분석이 누락될 수 있다. 환불, 기간 만료와 가격 최적화는 실제 경험에서 확인한다.
+PromptGamePassPurchaseFinished는 재조회 계기다. 서버의 UserOwnsGamePassAsync 결과로 사용 가능 여부를 결정한다. [패스 무료 체험](https://devforum.roblox.com/t/introducing-pass-free-trials/4995943) 중에도 true이므로 프로필에 패스 권한을 영구 저장하지 않는다. 재접속, 캐릭터 생성, 큐 참가, 상점 열기, 구매 후와 착용 시 다시 읽는다. 한 매치에는 참가 시 확인한 권한을 고정한다. 장시간 큐 또는 체험 종료 시점의 변경은 다음 조회까지 지연될 수 있다. 체험이 끝나도 알림이 오지 않으므로 다음 조회 때 착용이 풀린다. 구매 분석 이벤트는 GetPassOwnershipAsync의 Owned가 확인될 때만 기록한다. 체험이면 체험을 시작했다고 안내한다. 이 API가 없는 환경에서는 구매 분석이 누락될 수 있다. 환불, 기간 만료와 가격 최적화는 실제 경험에서 확인한다.
+
+## 입어보기와 진열
+
+코인 또는 패스 상품 중 광장에서 보이는 종류는 25초 동안 입어볼 수 있다. 상점, 오늘의 꾸미기 무대와 구경하기 카드에서 시작한다. 진열을 끈 상품은 입어볼 수 없다. Roblox의 패스 무료 체험과는 별개다. 무료 체험은 Creator Hub의 Monetization → Shop → Free Trials에서 상품별로 켜고, 한 번 접속해 있는 동안 유지된다.
+
+상점은 의상과 화구가 이 게임 안에서만 보인다고 알린다. try_on, coin_buy, purchase 이벤트에는 상품 키를 붙여 무엇이 관심을 받는지 비교한다.
 
 ## 운영자 동선
 

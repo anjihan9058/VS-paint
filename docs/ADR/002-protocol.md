@@ -14,17 +14,20 @@ start 명령에 도구, 크기, 색상 ID와 점 배열이 있다. drag는 점�
 | C→S | QueueJoin, QueueLeave | 2 또는 4, 취소 시 인수 없음 |
 | C→S | BotJoin | 2 또는 4. 대기 없이 봇과 시작 |
 | C→S | ExitMatch | 매치 ID와 같은 모드 재시도 여부 |
-| S→C | Queues, Menu | 공개 대기 인원과 근접 상호작용 |
+| S→C | Queues, Menu | 공개 대기 인원 / 근접 상호작용으로 열 화면과 상품 ID. 화면이 try면 그 상품을 바로 입어본다 |
 | S→C | MatchState | 상태, 매치 ID, 내 슬롯, 주제, 기한, 준비 인원, 내 권한 |
 | C→S | StrokeBatch | 매치 ID, 묶음 순번, 명령 배열 |
 | S→C | StrokeAck | 매치 ID, 마지막 승인 순번, 오류 코드 |
 | C→S | SetReady | 매치 ID, 완료 여부, 마지막 승인 순번 |
 | S→C | RevealResult | 합성 완료된 단일 픽셀 buffer, 참여자, 이름, 주제와 기한 |
 | C→S / S→C | React / Reactions | 매치 ID와 종류 / 총합과 내 사용 여부 |
+| C→S / S→C | Recommend / Votes | 매치 ID와 추천할 슬롯 / 매치 ID, 슬롯별 추천 수와 내가 고른 슬롯 |
+| S→C | Hall | 주간·누적 상위 10명의 사용자 ID, 이름과 추천 수. Studio 예시 여부 |
 | C→S | Report, Block | 작품 ID와 슬롯·사유 / 대상 ID와 차단 여부 |
 | C→S | SaveArtwork, DeleteArtwork, OpenArtwork | 본인 결과 또는 보관한 작품 ID |
 | S→C | Profile, Artwork, Notice | 본인 목록과 착용, 선택한 작품, 처리 안내 |
 | C→S | Shop | open, buy, prompt, equip |
+| C→S / S→C | TryOn / Trial | 상품 ID / 상품 ID와 끝나는 서버 시각. 0이면 끝났다는 뜻 |
 | C→S / S→C | Admin / AdminState | 진열, 코인 가격, 지급·회수, 증거 검토 / 승인된 관리자용 상태 |
 
 정확한 이름과 발신 한도는 src/shared/NetContracts.luau를 따른다. 서버 전용 이벤트는 클라이언트 발신 핸들러를 갖지 않는다. 플랫폼의 [RemoteEvent](https://create.roblox.com/docs/scripting/events/remote) 계약을 사용한다.
@@ -34,6 +37,16 @@ clear는 활성 획이 없을 때 내 영역 전체를 배경으로 되돌린다
 ## 봇 매치
 
 봇은 빈 자리와 같은 참여자 ID 0을 쓰고 그림판을 갖지 않는다. 결과 공개 시점에 서버가 BotArtist로 BotSketches의 밑그림을 무료 24색과 2×2 픽셀로 다시 그린다. 선 떨림, 위치와 크기 오차, 덜 칠한 면, 다른 색, 빠진 부분을 무작위로 넣어 서툰 손그림처럼 보이게 한다. 사람이 완료하면 바로 결과로 넘어간다. 반복 획득을 막기 위해 코인과 완성 통계는 지급하지 않는다. 주제를 추가할 때는 Topics와 BotSketches의 같은 순번에 함께 추가한다.
+
+## 추천
+
+추천은 결과 공개 중에만 받는다. 한 사람이 판마다 한 표이고 바꿀 수 없다. 자기 슬롯, 빈자리와 봇 판은 거부한다. 표가 들어올 때마다 슬롯별 합계를 참여자에게 보낸다. 판이 닫힐 때 한 번만 정산하므로 결과 화면을 먼저 나가도 추천은 남는다. 신고된 슬롯에는 추천을 주지 않는다.
+
+같은 사람이 같은 상대에게 준 추천은 한국 시간 하루에 3개까지만 센다. 추천 1개는 3코인이다. 4인 판에서 두 표 이상이고 동점이 없는 슬롯이 최고의 조각이 된다. 날짜와 주는 한국 시간 0시와 월요일에 바뀐다. 새 주에 추천이 하나도 없으면 시상대와 주간 1등 보상은 지난주 순위를 유지한다.
+
+## 착용 상태
+
+서버는 착용한 상품 ID를 플레이어 속성 Outfit, Gear, Trail, Title, Plate와 Rank에 쓴다. 속성은 모든 클라이언트에 복제되고 모양은 각자 만든다. 입어보기는 이 속성만 25초 동안 바꾸며 프로필과 소유권을 건드리지 않는다. 광장에 있을 때만 시작하고, 그 사이 같은 종류를 실제로 바꾸면 바로 끝난다.
 
 ## 전송과 상태
 
