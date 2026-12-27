@@ -1,0 +1,292 @@
+--!strict
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+local TextChatService = game:GetService("TextChatService")
+local player = Players.LocalPlayer
+local Shared = ReplicatedStorage:WaitForChild("HalfDraw")
+local Catalog = require(Shared:WaitForChild("Catalog"))
+local events = ReplicatedStorage:WaitForChild("HalfDrawEvents")
+local UI = require(script.Parent.UI)
+local Lobby = require(script.Parent.LobbyController)
+local Session = require(script.Parent.DrawingSession)
+local Drawing = require(script.Parent.DrawingController)
+local Result = require(script.Parent.ResultController)
+local Shop = require(script.Parent.ShopController)
+local Collection = require(script.Parent.CollectionController)
+local Admin = require(script.Parent.AdminController)
+local Lock = require(script.Parent.InputLock)
+
+for _, name in ipairs({
+	"ChatWindowConfiguration",
+	"ChatInputBarConfiguration",
+	"BubbleChatConfiguration",
+	"ChannelTabsConfiguration",
+}) do
+	local config = TextChatService:FindFirstChildOfClass(name)
+	if config then
+		(config :: any).Enabled = false
+	end
+end
+
+local gui = Instance.new("ScreenGui")
+gui.Name = "HalfDraw"
+gui.ScreenInsets = Enum.ScreenInsets.CoreUISafeInsets
+gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+gui.ResetOnSpawn = false
+gui.DisplayOrder = 15
+gui.Parent = player:WaitForChild("PlayerGui")
+local root = Instance.new("Frame")
+root.Size = UDim2.fromScale(1, 1)
+root.BackgroundTransparency = 1
+root.Name = "SafeArea"
+root.Parent = gui
+local banner = UI.box(gui, 0, 0, 300, 45, UI.ink, 13)
+banner.ZIndex = 100
+banner.Visible = false
+local message = UI.text(banner, "", 9, 2, 282, 41, 16, UI.white)
+local noticeNumber = 0
+local app: any = {
+	root = root,
+	state = { state = "Lobby" },
+	page = "lobby",
+	two = 0,
+	four = 0,
+	settings = { reduce = false, fallback = false },
+	category = "tools",
+	adminTab = 1,
+	hidden = {},
+	saved = {},
+	played = {},
+	totals = {},
+	reacted = {},
+}
+local view: any = nil
+
+local function event(name: string): RemoteEvent
+	return events:WaitForChild(name) :: RemoteEvent
+end
+
+function app.send(name: string, ...: any)
+	event(name):FireServer(...)
+end
+
+function app.toast(text: string)
+	noticeNumber += 1
+	local id = noticeNumber
+	local width = math.min(480, root.AbsoluteSize.X - 16)
+	UI.place(banner, (root.AbsoluteSize.X - width) / 2, 55, width, 45)
+	UI.place(message, 9, 2, width - 18, 41)
+	message.Text = text
+	banner.Visible = true
+	task.delay(2.6, function()
+		if id == noticeNumber then
+			banner.Visible = false
+		end
+	end)
+end
+
+function app.confirm(title: string, action: () -> ())
+	local cover = UI.box(root, 0, 0, app.w, app.h, UI.ink)
+	cover.BackgroundTransparency = 0.25
+	cover.Active = true
+	cover.ZIndex = 40
+	local w = math.min(380, app.w - 30)
+	local panel = UI.card(cover, (app.w - w) / 2, (app.h - 142) / 2, w, 142)
+	UI.text(panel, title, 10, 10, w - 20, 56, 18)
+	UI.button(panel, "취소", 12, 79, w / 2 - 18, 48, UI.white, function()
+		cover:Destroy()
+	end)
+	UI.button(panel, "확인", w / 2 + 5, 79, w / 2 - 18, 48, UI.gold, function()
+		cover:Destroy()
+		action()
+	end)
+end
+
+function app.tint(kind: string, fallback: Color3): Color3
+	local id = app.profile and app.profile.shop.equipped[kind]
+	local item = id and Catalog.byId[id]
+	return if item then Color3.fromHex(item.tint) else fallback
+end
+
+function app.render()
+	local v = root.AbsoluteSize
+	if v.X < 1 or v.Y < 1 then
+		return
+	end
+	if view and view.cleanup then
+		view.cleanup()
+	end
+	view = nil
+	root:ClearAllChildren()
+	app.w = math.floor(v.X)
+	app.h = math.floor(v.Y)
+	local phase = app.state.state
+	Lock.set((phase ~= "Lobby" and phase ~= "Queued") or app.page ~= "lobby")
+	if phase == "Drawing" then
+		view = Drawing.mount(app)
+	elseif phase == "Preparing" or phase == "Finalizing" then
+		view = Lobby.intermission(app)
+	elseif phase == "Reveal" or app.page == "art" then
+		view = Result.mount(app)
+	elseif app.page == "shop" then
+		view = Shop.mount(app)
+	elseif app.page == "works" then
+		Collection.works(app)
+	elseif app.page == "settings" then
+		Collection.settings(app)
+	elseif app.page == "admin" then
+		Admin.mount(app)
+	else
+		view = Lobby.mount(app)
+	end
+end
+
+function app.open(page: string)
+	if app.state.state ~= "Lobby" or not app.profile then
+		return
+	end
+	if page == "shop" then
+		app.send("Shop", "open")
+	elseif page == "admin" then
+		if not app.profile.admin then
+			return
+		end
+		if app.adminTab == 3 then
+			app.send("Admin", "inbox", "", false)
+		else
+			app.send("Admin", "open")
+		end
+	end
+	app.page = page
+	app.report = nil
+	app.render()
+end
+
+function app.close()
+	app.open("lobby")
+end
+
+event("Profile").OnClientEvent:Connect(function(packet)
+	app.profile = packet
+	if app.state.state == "Lobby" and app.page ~= "art" and app.page ~= "admin" then
+		app.render()
+	end
+end)
+event("Queues").OnClientEvent:Connect(function(two, four)
+	app.two = two
+	app.four = four
+end)
+event("Menu").OnClientEvent:Connect(app.open)
+event("Notice").OnClientEvent:Connect(function(text, code)
+	app.toast(text)
+	if code == "saved" and app.state.state == "Reveal" then
+		app.saved[app.state.id] = true
+		app.render()
+	elseif code == "deleted" and app.page == "art" then
+		app.open("works")
+	elseif code == "reviewed" and app.page == "art" then
+		app.open("admin")
+	end
+end)
+event("MatchState").OnClientEvent:Connect(function(packet)
+	local wasMissing = app.state.missing
+	app.state = packet
+	app.page = "lobby"
+	app.art = nil
+	app.report = nil
+	if packet.state == "Drawing" then
+		if packet.missing and not wasMissing then
+			app.toast("빈 자리가 생겼어요. 결과 보기 또는 나가기를 선택하세요.")
+		end
+		if app.doc and app.doc.id == packet.id then
+			app.doc.update(packet)
+			return
+		end
+		app.doc = Session.new(packet, app.send, app.toast)
+	elseif packet.state == "Lobby" and app.switchTo then
+		local mode = app.switchTo
+		app.switchTo = nil
+		app.send("QueueJoin", mode)
+	elseif packet.state == "Preparing" then
+		app.switchTo = nil
+		app.saved = {}
+		app.played = {}
+	end
+	app.render()
+	if packet.state ~= "Drawing" then
+		app.doc = nil
+	end
+end)
+event("StrokeAck").OnClientEvent:Connect(function(id, seq, reason)
+	if app.doc and app.doc.id == id then
+		app.doc.ack(seq, reason)
+	end
+end)
+event("RevealResult").OnClientEvent:Connect(function(packet)
+	if app.state.id ~= packet.id or (app.state.state ~= "Finalizing" and app.state.state ~= "Drawing") then
+		return
+	end
+	app.state = packet
+	app.page = "lobby"
+	app.reacted = {}
+	app.totals = {}
+	app.render()
+	app.doc = nil
+end)
+event("Reactions").OnClientEvent:Connect(function(id, totals, reacted)
+	if app.state.id == id then
+		app.totals = totals
+		app.reacted = reacted
+	end
+end)
+event("Artwork").OnClientEvent:Connect(function(art)
+	if
+		app.state.state == "Lobby"
+		and ((app.page == "works" and not art.review) or (app.page == "admin" and art.review))
+	then
+		app.art = art
+		app.open("art")
+	end
+end)
+event("AdminState").OnClientEvent:Connect(function(kind, value, ids)
+	if not app.profile or not app.profile.admin then
+		return
+	end
+	if kind == "catalog" then
+		app.catalog = value
+		app.passIds = ids
+	elseif kind == "inbox" then
+		app.inbox = value
+	end
+	if app.page == "admin" then
+		app.render()
+	end
+end)
+
+local resize = false
+root:GetPropertyChangedSignal("AbsoluteSize"):Connect(function()
+	resize = true
+end)
+RunService.RenderStepped:Connect(function()
+	if resize then
+		resize = false
+		app.render()
+	elseif view and view.tick then
+		view.tick()
+	end
+end)
+gui.Destroying:Connect(function()
+	Lock.set(false)
+	if view and view.cleanup then
+		view.cleanup()
+	end
+end)
+app.render()
+task.defer(Lock.spawnView)
+task.spawn(function()
+	repeat
+		app.send("Hello")
+		task.wait(5)
+	until app.profile ~= nil
+end)
