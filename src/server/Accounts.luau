@@ -106,7 +106,7 @@ end
 
 Commerce.listen(function(player, confirmed, message, pass)
 	if confirmed then
-		log(player, "purchase")
+		log(player, "purchase", pass)
 	end
 	local rights = Accounts.refreshRights(player)
 	-- Put new things on straight away. That is the moment the buyer wants to be seen.

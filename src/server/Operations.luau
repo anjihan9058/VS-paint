@@ -198,9 +198,12 @@ local function shop(player: Player, action: any, id: any, value: any)
 		return
 	end
 	local rights = Accounts.refreshRights(player)
+	local spent = false
 	local ok, msg = Profile.update(player.UserId, function(p)
 		if action == "buy" then
+			local before = p.coins
 			local bought = Economy.buy(p, item, rights, Admin.settings(), value)
+			spent = p.coins < before
 			return if bought == "ok" then Economy.equip(p, item, rights, true) else bought
 		end
 		return Economy.equip(p, item, rights, value)
@@ -209,6 +212,9 @@ local function shop(player: Player, action: any, id: any, value: any)
 	if not ok then
 		Net.notice(player, msg)
 	elseif action == "buy" then
+		if spent then
+			log(player, "coin_buy", item.id)
+		end
 		Net.notice(player, item.label .. " 획득! 바로 착용했어요.")
 	end
 end
@@ -223,7 +229,7 @@ local function try(player: Player, id: any)
 	end
 	local message = Look.try(player, item)
 	if message == "ok" then
-		log(player, "try_on")
+		log(player, "try_on", item.id)
 	else
 		Net.notice(player, message)
 	end

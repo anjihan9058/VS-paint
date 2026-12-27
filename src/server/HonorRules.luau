@@ -101,6 +101,14 @@ function Rules.apply(p: any, key: string, voters: { number }, win: boolean, now:
 	return "ok"
 end
 
+-- Nobody has votes yet on a Monday morning, so last week's winners keep the podium until somebody does.
+function Rules.winners(week: { any }, last: { any }): ({ any }, boolean)
+	if #week > 0 or #last == 0 then
+		return week, false
+	end
+	return last, true
+end
+
 -- This week's total, or zero when the saved number is from an earlier week.
 function Rules.weekly(p: any, now: number): number
 	local fame = p.fame

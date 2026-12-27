@@ -272,7 +272,9 @@ function Shop.mount(app: any): any
 		local left = if mark then 25 else 6
 		UI.text(chip, text, left, 0, span - left - 6, 21, 14, if row.own then UI.ink else UI.white)
 	end
-	local notice = "결제 전 Roblox 창에서 최종 가격을 확인하세요."
+	local notice = if (Catalog.worn :: any)[app.category]
+		then "꾸미기는 HALF DRAW 안에서만 보여요. 최종 가격은 Roblox 결제 창에서 확인하세요."
+		else "최종 가격은 Roblox 결제 창에서 확인하세요."
 	UI.text(panel, notice, gridX, h - 28, gridW, 22, 13, UI.muted)
 
 	-- Open on the requested item, then on what is worn, then on the first card.

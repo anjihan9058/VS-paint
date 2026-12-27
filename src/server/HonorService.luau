@@ -97,14 +97,14 @@ local function statue(rank: number, id: number): Model?
 	return model
 end
 
-local function podium(rows: { Row }, sample: boolean)
+local function podium(rows: { Row }, tag: string)
 	for rank = 1, 3 do
 		local row = rows[rank]
-		local key = if row then row.id .. "/" .. row.value else ""
+		local key = if row then row.id .. "/" .. row.value .. tag else ""
 		if onPodium[rank] ~= key then
 			onPodium[rank] = key
 			if row then
-				Hall.setPodium(rank, row.name .. (if sample then " (예시)" else ""), row.value, statue(rank, row.id))
+				Hall.setPodium(rank, row.name .. tag, row.value, statue(rank, row.id))
 			else
 				Hall.setPodium(rank, nil, 0, nil)
 			end
@@ -139,9 +139,11 @@ local function samples(): { Row }
 end
 
 local function refresh()
-	local week: any = list("week-" .. Rules.week(os.time()))
+	local number = Rules.week(os.time())
+	local week: any = list("week-" .. number)
 	local all: any = list("all")
-	if not week or not all then
+	local last: any = if week and #week == 0 then list("week-" .. number - 1) else {}
+	if not week or not all or not last then
 		return
 	end
 	local sample = Store.isMemory() and #all == 0
@@ -152,11 +154,12 @@ local function refresh()
 		end
 	end
 	packet = { week = week, all = all, sample = sample }
+	local winners, past = Rules.winners(week, last)
 	local before = ranks
 	ranks = {}
 	if not sample then
-		if week[1] then
-			ranks[week[1].id] = { champion = true }
+		if winners[1] then
+			ranks[winners[1].id] = { champion = true }
 		end
 		for _, row in ipairs(all) do
 			local entry = ranks[row.id] or {}
@@ -165,12 +168,12 @@ local function refresh()
 		end
 	end
 	local statues = {}
-	for _, row in ipairs(week) do
+	for _, row in ipairs(winners) do
 		if row.id ~= 0 then
 			table.insert(statues, row)
 		end
 	end
-	podium(statues, sample)
+	podium(statues, if sample then " (예시)" elseif past then " (지난주)" else "")
 	for _, player in ipairs(Players:GetPlayers()) do
 		Net.send(player, "Hall", packet)
 		local old, new = before[player.UserId] or {}, ranks[player.UserId] or {}

@@ -48,6 +48,15 @@ return function()
 	Honor.apply(p, "c", { 5 }, false, sunday + 1)
 	assert(p.stats.likes == 5 and Honor.weekly(p, sunday + 1) == 1 and Honor.weekly(p, sunday) == 0)
 
+	-- An empty Monday keeps last week's winners on the podium. The first new vote replaces them.
+	local fresh, past = { { id = 1, value = 1 } }, { { id = 2, value = 40 } }
+	local shown, old = Honor.winners({}, past)
+	assert(shown == past and old)
+	shown, old = Honor.winners(fresh, past)
+	assert(shown == fresh and not old)
+	shown, old = Honor.winners({}, {})
+	assert(#shown == 0 and not old)
+
 	-- Earned titles follow the counters and the board. No coins or passes can buy them.
 	local items = Catalog.byId
 	assert(Economy.owns(p, items.liked1, {}) and not Economy.owns(p, items.liked30, {}))

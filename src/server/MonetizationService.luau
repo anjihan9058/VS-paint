@@ -98,15 +98,21 @@ function Commerce.listen(refresh: (Player, boolean, string, string?) -> ())
 			end
 			task.wait(i)
 		end
-		-- A trial may grant access. Count only confirmed ownership as a purchase.
+		-- A free trial grants access too. Count only confirmed ownership as a purchase.
 		local ok, ownership = pcall(function()
 			return (Market :: any):GetPassOwnershipAsync(who, passId)
 		end)
-		local permanent = ok and ownership ~= nil and ownership.Owned == true and not RunService:IsStudio()
-		local message = if access
-			then "사용 권한을 확인했어요."
-			else "소유권 확인이 늦어지고 있어요. 상점을 다시 열어 주세요."
-		refresh(who, access and permanent, message, if access then inverse[passId] else nil)
+		local known = ok and ownership ~= nil
+		local owned = known and ownership.Owned == true
+		local message = "소유권 확인이 늦어지고 있어요. 상점을 다시 열어 주세요."
+		if access and owned then
+			message = "구매를 확인했어요. 고마워요!"
+		elseif access and known then
+			message = "무료 체험을 시작했어요. 이번 접속 동안 마음껏 써 보세요."
+		elseif access then
+			message = "사용 권한을 확인했어요."
+		end
+		refresh(who, access and owned and not RunService:IsStudio(), message, if access then inverse[passId] else nil)
 	end)
 	Players.PlayerRemoving:Connect(function(player)
 		prompts[player.UserId] = nil
