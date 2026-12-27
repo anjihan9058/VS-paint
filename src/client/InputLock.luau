@@ -1,0 +1,78 @@
+--!strict
+local Players = game:GetService("Players")
+local Actions = game:GetService("ContextActionService")
+local Prompts = game:GetService("ProximityPromptService")
+local Input = game:GetService("UserInputService")
+local localPlayer = Players.LocalPlayer
+local Lock = {}
+local saved: any = nil
+local controls: any = nil
+local name = "HalfDrawMovement"
+
+-- Roblox camera and player control scripts can load after the GUI.
+task.spawn(function()
+	local module = localPlayer:WaitForChild("PlayerScripts"):WaitForChild("PlayerModule", 8)
+	if module and module:IsA("ModuleScript") then
+		local ok, result = pcall(function()
+			return require(module):GetControls()
+		end)
+		if ok then
+			controls = result
+			if saved then
+				controls:Disable()
+			end
+		end
+	end
+end)
+
+function Lock.set(on: boolean)
+	local camera = workspace.CurrentCamera
+	if on and not saved and camera then
+		saved = {
+			kind = camera.CameraType,
+			cframe = camera.CFrame,
+			subject = camera.CameraSubject,
+			mouse = Input.MouseBehavior,
+			prompts = Prompts.Enabled,
+		}
+		camera.CameraType = Enum.CameraType.Scriptable
+		Input.MouseBehavior = Enum.MouseBehavior.Default
+		Prompts.Enabled = false
+		Actions:BindActionAtPriority(name, function()
+			return Enum.ContextActionResult.Sink
+		end, false, 3500, unpack(Enum.PlayerActions:GetEnumItems()))
+		if controls then
+			controls:Disable()
+		end
+	elseif not on and saved then
+		Actions:UnbindAction(name)
+		if controls then
+			controls:Enable()
+		end
+		if camera then
+			camera.CFrame = saved.cframe
+			local subject = saved.subject
+			if subject and subject.Parent then
+				camera.CameraSubject = subject
+			elseif localPlayer.Character then
+				camera.CameraSubject = localPlayer.Character:FindFirstChildOfClass("Humanoid")
+			end
+			camera.CameraType = saved.kind
+		end
+		Input.MouseBehavior = saved.mouse
+		Prompts.Enabled = saved.prompts
+		saved = nil
+	end
+end
+
+function Lock.spawnView()
+	local camera = workspace.CurrentCamera
+	if saved or not camera then
+		return
+	end
+	local v = camera.ViewportSize
+	local z = 12 + math.clamp(16 / math.max(0.4, v.X / math.max(1, v.Y)), 11, 33)
+	camera.CFrame = CFrame.lookAt(Vector3.new(0, 10.5, z), Vector3.new(0, 3.7, -6))
+end
+
+return Lock
