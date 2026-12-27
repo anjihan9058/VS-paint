@@ -73,43 +73,29 @@ local function theatre()
 		local tint = if i % 2 == 0 then "7A5AD6" else "9474EA"
 		local fold = if i % 2 == 0 then 0 else 0.35
 		local spot = origin * turn
-		part("Curtain", V(2, 12.4, 0.7), spot * C(0, 7, 9.5 + fold), tint, true, Material.Fabric)
+		part("Curtain", V(2, 14.4, 0.7), spot * C(0, 8, 9.5 + fold), tint, true, Material.Fabric)
 		part("CurtainHem", V(2.04, 0.6, 0.9), spot * C(0, 1.4, 9.5 + fold), gold, false, Material.Fabric)
 		-- Scalloped valance.
-		part("Valance", V(2.06, 2, 1.3), spot * C(0, 12.9, 9.35), "5F43B4", false, Material.Fabric)
-		disc("ValanceDrop", spot * C(0, 11.9, 9.35) * CFrame.Angles(rad(90), 0, 0), 2, 1.3, "5F43B4")
-		part("ValanceTrim", V(2.08, 0.4, 1.5), spot * C(0, 14, 9.35), gold, false, Material.Metal)
+		part("Valance", V(2.06, 2, 1.3), spot * C(0, 14.9, 9.35), "5F43B4", false, Material.Fabric)
+		disc("ValanceDrop", spot * C(0, 13.9, 9.35) * CFrame.Angles(rad(90), 0, 0), 2, 1.3, "5F43B4")
+		part("ValanceTrim", V(2.08, 0.4, 1.5), spot * C(0, 16, 9.35), gold, false, Material.Metal)
 	end
 	for _, side in ipairs({ -1, 1 }) do
 		local post = origin * CFrame.Angles(0, math.pi + side * rad(97), 0) * C(0, 0.9, 9.4)
-		Build.pencil(post, gold, 1.5, 14.6)
+		Build.pencil(post, gold, 1.6, 17.4)
 	end
-	-- Marquee with running bulbs.
-	local sign = origin * C(0, 17.4, -8.4)
-	part("ShowSignEdge", V(18, 5, 1.6), sign, ink)
-	local face = part("ShowSign", V(16.6, 3.7, 0.3), sign * C(0, 0, 0.8), "7A5AD6")
-	Build.label(face, Build.back, "오늘의 꾸미기", "FFFFFF", 0.08)
-	local rear = part("ShowSign", V(16.6, 3.7, 0.3), sign * C(0, 0, -0.8), "7A5AD6")
-	Build.label(rear, Enum.NormalId.Front, "오늘의 꾸미기", "FFFFFF", 0.08)
-	for i = 0, 12 do
+	-- Marquee with running bulbs, held by the two pencils.
+	local sign = origin * C(0, 16.6, 1.15)
+	part("ShowSignEdge", V(17, 5, 1.6), sign, ink)
+	local face = part("ShowSign", V(15.8, 3.7, 0.3), sign * C(0, 0, 0.8), "7A5AD6")
+	Build.label(face, Build.back, "오늘의 꾸미기", "FFFFFF", 0.06)
+	local rear = part("ShowSign", V(15.8, 3.7, 0.3), sign * C(0, 0, -0.8), "7A5AD6")
+	Build.label(rear, Enum.NormalId.Front, "오늘의 꾸미기", "FFFFFF", 0.06)
+	for i = 0, 11 do
 		for _, y in ipairs({ -1, 1 }) do
-			local bulb = ball("ShowBulb", sign * C(-8.4 + i * 1.4, y * 2.16, 0.9), 0.5, bulbs[i % 2 + 1], Material.Neon)
+			local bulb = ball("ShowBulb", sign * C(-7.7 + i * 1.4, y * 2.16, 0.9), 0.5, bulbs[i % 2 + 1], Material.Neon)
 			bulb.CastShadow = false
 		end
-	end
-	for _, side in ipairs({ -1, 1 }) do
-		Build.animate(
-			part(
-				"ShowStar",
-				V(1.9, 1.9, 0.6),
-				sign * C(side * 10.4, 0.4, 0) * CFrame.Angles(0, 0, rad(45)),
-				gold,
-				false,
-				Material.Neon
-			),
-			"sway",
-			side * 2
-		)
 	end
 	local glow = Instance.new("PointLight")
 	glow.Color = Color3.fromHex("FFE7C2")

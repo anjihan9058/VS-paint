@@ -292,7 +292,8 @@ local font: { [string]: { string } } = {
 	W = { "#...#", "#...#", "#...#", "#.#.#", "#.#.#", "##.##", "#...#" },
 }
 
-function Props.letters(cf: CFrame, word: string, unit: number, hexes: { string })
+-- Giant letters on wooden posts. `ground` gives the height of the hill below each post.
+function Props.letters(cf: CFrame, word: string, unit: number, hexes: { string }, ground: (number, number) -> number)
 	for i = 1, #word do
 		local spot = cf * C((i - (#word + 1) / 2) * unit * 6.1, 0, 0)
 		local rows = font[string.sub(word, i, i)]
@@ -305,6 +306,17 @@ function Props.letters(cf: CFrame, word: string, unit: number, hexes: { string }
 		}, function()
 			return unit * 1.2
 		end)
+		local last = rows[#rows]
+		local left, right = string.find(last, "#") or 1, #last
+		while string.sub(last, right, right) ~= "#" do
+			right -= 1
+		end
+		for _, column in ipairs(if left == right then { left } else { left, right }) do
+			local top = (spot * C((column - 3) * unit, unit * 0.5, -unit * 0.3)).Position
+			local low = ground(top.X, top.Z) - 2
+			local middle = C(top.X, (top.Y + low) / 2, top.Z)
+			disc("LetterPost", middle, unit * 0.6, top.Y - low, "8D5B3A", false, Material.Wood)
+		end
 	end
 end
 

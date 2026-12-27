@@ -178,10 +178,12 @@ local function garden()
 		Props.bed(at(side * 22, 36.5), 3.6, pink, "FFFFFF")
 		Props.bed(at(side * 14, -39), 3.2, gold, if side < 0 then coral else sky)
 		Props.bed(at(side * 45, -26), 3, lilac, pink)
-		Props.bench(at(side * 50, 14, -side * 104), if side < 0 then "8FA8F0" else "F2BD4B")
 		Town.smallEasel(at(side * 31, 52, 180 - side * 30))
+		-- Front seats for the winners' podium.
+		Props.bench(at(side * 28, -34, -side * 140), if side < 0 then "F28C6C" else "4FCFAE")
 	end
-	Props.bench(at(-36, 22, 122), "F28C6C")
+	Props.bench(at(-50, 14, 104), "8FA8F0")
+	Props.bench(at(46, 38, 182), "F2BD4B")
 	for _, spot in ipairs({ { -43, 33 }, { -34, 43 }, { -47, 44 } }) do
 		local odd = spot[1] == -34
 		Props.parasol(at(spot[1], spot[2], spot[1] * 7), if odd then sky else coral, "FFFFFF")
@@ -193,15 +195,17 @@ local function garden()
 	Props.splat(at(-8, -36), mint, 4.6)
 	Props.splat(at(8, -41), pink, 4)
 	Props.bucket(at(-44, 20), pink, 3.4, true)
-	Props.bucket(at(54, 20), lilac, 3.4, true)
+	Props.bucket(at(40, 39), lilac, 3.4, true)
 end
 
 -- HALF and DRAW stand on two hills. One painted rainbow joins them behind the hall.
 local function skyline()
-	Props.letters(C(-98, 62, -176) * CFrame.Angles(0, rad(10), 0), "HALF", 3.1, { "FF7A59", "FF9152" })
-	Props.letters(C(98, 62, -176) * CFrame.Angles(0, rad(-10), 0), "DRAW", 3.1, { "5AA9F7", "4FBFE8" })
+	-- High enough to clear the hilltops and the roof of the hall from the arrival mat.
+	local left, right = C(-98, 71, -176) * CFrame.Angles(0, rad(10), 0), C(98, 71, -176) * CFrame.Angles(0, rad(-10), 0)
+	Props.letters(left, "HALF", 3.1, { "FF7A59", "FF9152" }, Island.height)
+	Props.letters(right, "DRAW", 3.1, { "5AA9F7", "4FBFE8" }, Island.height)
 	for i, hex in ipairs({ "FF7A6B", "FFB457", "FFE169", "7FD88F", "6FB6F7", "B493F3" }) do
-		local bow = Build.arc("Rainbow", C(0, -88, -206), 200 - i * 3.2, 3.2, 2, -45, 45, 24, { hex })
+		local bow = Build.arc("Rainbow", C(0, -88, -206), 206 - i * 3.2, 3.2, 2, -66, 66, 28, { hex })
 		for _, p in ipairs(bow) do
 			p.Transparency = 0.25
 			p.CastShadow = false
@@ -235,8 +239,7 @@ function Plaza.build(join: (Player, number) -> (), menu: (Player, string, string
 	Hall.build()
 	Town.portal(2, at(-32, -6, 20), { hex = coral, dark = "E8503A", light = "FFD0A8" }, join)
 	Town.portal(4, at(32, -6, -20), { hex = mint, dark = "1FA98A", light = "C4FFE9" }, join)
-	Town.robot(2, at(-50, 2, 44), coral, bots)
-	Town.robot(4, at(50, 2, -44), mint, bots)
+	Town.robot(at(-50, 2, 44), bots)
 	Town.house(
 		at(-72, -5, 74),
 		{
@@ -267,8 +270,8 @@ function Plaza.build(join: (Player, number) -> (), menu: (Player, string, string
 	)
 	Town.easel(at(-62, -38, 44), coral)
 	Town.easel(at(62, -38, -44), sky)
-	-- Beside the footprints to the four-player portal, turned towards arriving players.
-	Showcase.build(at(39, 28, -58), function(player, id)
+	-- Between the four-player portal and the shop, whole in the view of arriving players.
+	Showcase.build(at(45.4, 15.8, -64), function(player, id)
 		menu(player, "try", id)
 	end)
 	garden()

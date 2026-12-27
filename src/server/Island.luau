@@ -11,8 +11,8 @@ Island.sea = -4
 
 -- Centre, reach and height of each hill. The two tall ones carry the HALF and DRAW letters.
 local hills = {
-	{ -98, -178, 92, 62 },
-	{ 98, -178, 92, 62 },
+	{ -98, -178, 94, 69 },
+	{ 98, -178, 94, 69 },
 	{ 0, -206, 74, 40 },
 	{ -172, -104, 66, 34 },
 	{ 172, -104, 66, 34 },

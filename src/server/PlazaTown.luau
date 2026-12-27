@@ -94,14 +94,16 @@ function Town.portal(mode: number, base: CFrame, look: Look, join: (Player, numb
 	end)
 end
 
-function Town.robot(mode: number, base: CFrame, hex: string, bots: (Player, number) -> ())
+-- The practice robot offers both sizes of game: E for two players, R for four.
+function Town.robot(base: CFrame, bots: (Player, number) -> ())
 	local u = 1.3
 	local function at(x: number, y: number, z: number): CFrame
 		return base * C(x * u, y * u, z * u)
 	end
 	disc("BotPad", at(0, 0.1, 0), 9.6 * u, 0.9, ink, true)
 	disc("BotPadTop", at(0, 0.4, 0), 8.6 * u, 0.7, lilac, true)
-	for _, side in ipairs({ -1, 1 }) do
+	for i, side in ipairs({ -1, 1 }) do
+		local hex = if i == 1 then coral else mint
 		part("BotFoot", V(1.6, 0.9, 2.3) * u, at(side * 1.15, 1.1, 0.2), ink, true)
 		disc("BotLeg", at(side * 1.15, 1.9, 0), 0.8 * u, 1.2 * u, "C9CFDD", false, Material.Metal)
 		ball("BotShoulder", at(side * 2.55, 4.5, 0), 1.4 * u, ink)
@@ -109,22 +111,33 @@ function Town.robot(mode: number, base: CFrame, hex: string, bots: (Player, numb
 		local eye = blob("BotEye", at(side * 1.1, 8.05, 2.05), V(0.9, 1.15, 0.2) * u, "7CF3D6")
 		eye.Material = Material.Neon
 		disc("BotEar", at(side * 2.9, 7.8, 0) * CFrame.Angles(0, 0, rad(90)), 1.7 * u, 0.7 * u, hex)
+		part("BotHeadCap", V(2.3, 0.5, 3) * u, at(side * 1.15, 9.85, 0), hex)
+		-- One tag for each size of game hangs under the sign.
+		local mode = i * 2
+		disc("BotTagCord", at(side * 2, 3.02, 2.5), 0.2 * u, 0.7 * u, ink)
+		part("BotTagEdge", V(3.7, 1.7, 0.3) * u, at(side * 2, 2.05, 2.5), ink)
+		local tag = part("BotTag", V(3.3, 1.3, 0.12) * u, at(side * 2, 2.05, 2.7), hex)
+		Build.label(tag, Back, mode .. "인", "FFFFFF", 0.06)
+		local prompt = Build.prompt(tag, "봇이랑 " .. mode .. "인 시작", 11, function(player)
+			bots(player, mode)
+		end)
+		if i == 2 then
+			prompt.KeyboardKeyCode = Enum.KeyCode.R
+			prompt.GamepadKeyCode = Enum.KeyCode.ButtonY
+		end
+		prompt.UIOffset = Vector2.new(0, if i == 1 then 40 else -40)
 	end
 	part("BotBody", V(4.2, 3.2, 3) * u, at(0, 3.9, 0), "EEF1F8", true)
 	disc("BotNeck", at(0, 5.7, 0), 1.6 * u, 0.6 * u, ink)
 	part("BotHead", V(5.4, 3.7, 3.8) * u, at(0, 7.8, 0), "EEF1F8", true)
-	part("BotHeadCap", V(4.6, 0.5, 3) * u, at(0, 9.85, 0), hex)
 	part("BotVisor", V(4.6, 2.7, 0.2) * u, at(0, 7.8, 1.95), ink)
 	part("BotSmile", V(1.3, 0.24, 0.12) * u, at(0, 7.05, 2.08), "7CF3D6", false, Material.Neon)
 	disc("BotAntenna", at(0, 10.7, 0), 0.25 * u, 1.4 * u, ink)
-	animate(ball("BotBulb", at(0, 11.7, 0), 1.1 * u, hex, Material.Neon), "bounce", mode)
+	animate(ball("BotBulb", at(0, 11.7, 0), 1.1 * u, gold, Material.Neon), "bounce", 2)
 	-- It holds its own sign.
-	part("BotSignEdge", V(7.8, 2.8, 0.35) * u, at(0, 3.5, 2.5), ink)
-	local sign = part("BotSign", V(7.3, 2.3, 0.15) * u, at(0, 3.5, 2.72), paper)
-	Build.label(sign, Back, "봇이랑 " .. mode .. "인", ink, 0.08)
-	Build.prompt(sign, "봇이랑 " .. mode .. "인 시작", 11, function(player)
-		bots(player, mode)
-	end)
+	part("BotSignEdge", V(8.4, 2.5, 0.35) * u, at(0, 4.45, 2.5), ink)
+	local sign = part("BotSign", V(7.9, 2, 0.15) * u, at(0, 4.45, 2.72), paper)
+	Build.label(sign, Back, "봇이랑 하기", ink, 0.08)
 end
 
 local function window(spot: CFrame, frame: string)
@@ -166,11 +179,19 @@ function Town.house(base: CFrame, look: House, stock: (CFrame) -> (), open: (Pla
 	local eave = base * C(0, 22, -1.4)
 	Build.gable("Gable", eave, 30, 11, 19, look.wall, Material.Plaster)
 	Build.roof(eave, 34, 12.4, 22, 1, look.roof, look.roof, look.roofDark)
-	disc("AtticFrame", base * C(0, 26.4, 8.2) * CFrame.Angles(rad(90), 0, 0), 5, 0.6, "FFFFFF")
-	local attic = disc("Attic", base * C(0, 26.4, 8.5) * CFrame.Angles(rad(90), 0, 0), 4, 0.4, "A9DCF7")
-	attic.Reflectance = 0.15
-	part("AtticBar", V(0.4, 4, 0.4), base * C(0, 26.4, 8.65), "FFFFFF")
-	part("AtticBar", V(4, 0.4, 0.4), base * C(0, 26.4, 8.65), "FFFFFF")
+	-- Round sign on the gable. It reads from the arrival mat, above everything in front of the house.
+	local badge = base * C(0, 26.2, 8.2)
+	for i, rim in ipairs({ { 9.2, ink }, { 8.6, "FFFFFF" }, { 7.8, look.awning } }) do
+		disc(
+			"GableSign",
+			badge * C(0, 0, i * 0.12) * CFrame.Angles(rad(90), 0, 0),
+			rim[1] :: number,
+			0.6,
+			rim[2] :: string
+		)
+	end
+	local plaque = part("GableText", V(7, 2.9, 0.1), badge * C(0, 0, 0.66), look.awning)
+	Build.label(plaque, Back, look.caption, ink, 0.02)
 	-- A crayon does duty as the chimney.
 	Props.crayon(base * C(9.5, 32, -4), look.awning, 8)
 	-- Counter and striped awning.
