@@ -8,6 +8,8 @@ local Topics = require(Shared.Topics)
 local Config = require(Shared.Config)
 local UI = require(script.Parent.UI)
 local Renderer = require(script.Parent.CanvasRenderer)
+local Effects = require(script.Parent.Effects)
+local Sound = require(script.Parent.Sound)
 local Result = {}
 
 local function name(art: any, index: number): string
@@ -16,7 +18,7 @@ local function name(art: any, index: number): string
 	end
 	local id = art.participants[index]
 	if id == 0 then
-		return "빈 자리"
+		return if art.bots then "봇" else "빈 자리"
 	end
 	local player = Players:GetPlayerByUserId(id)
 	return if player then player.DisplayName else "#" .. tostring(id)
@@ -115,70 +117,192 @@ local function renderImage(app: any, root: Frame, art: any, x: number, y: number
 	if step > 1 then
 		app.toast("축소 미리보기예요. 원본은 유지돼요.")
 	end
-	if not app.settings.reduce and not app.played[art.id] and art.state == "Reveal" then
-		app.played[art.id] = true
-		for slot = 1, art.mode do
-			local region = Math.region(art.mode, slot)
-			local xx, yy = size * region.x / 128, size * region.y / 128
-			local cover =
-				UI.box(inset, xx, yy, size / 2, size * region.h / 128, if slot % 2 == 1 then UI.coral else UI.mint)
-			cover.ZIndex = 3
-			local goal = UDim2.fromOffset(if slot % 2 == 1 then 0 else size, yy)
-			local tween =
-				TweenService:Create(cover, TweenInfo.new(0.32, Enum.EasingStyle.Quint, Enum.EasingDirection.Out), {
-					Size = UDim2.fromOffset(0, size * region.h / 128),
-					Position = goal,
-				})
-			tween.Completed:Connect(function()
-				cover:Destroy()
-			end)
-			tween:Play()
+	if app.played[art.id] or art.state ~= "Reveal" then
+		return
+	end
+	app.played[art.id] = true
+	if app.settings.reduce then
+		Sound.play("win")
+		return
+	end
+	-- Hold the torn pieces apart for a beat, then slam them together.
+	image.label.Visible = false
+	local pieces = {}
+	for slot = 1, art.mode do
+		local region = Math.region(art.mode, slot)
+		local px, py = size * region.x / 128, size * region.y / 128
+		local pw, ph = size / 2, size * region.h / 128
+		local sx = if slot % 2 == 1 then -1 else 1
+		local sy = if art.mode == 2 then 0 elseif slot <= 2 then -1 else 1
+		local center = Vector2.new(px + pw / 2, py + ph / 2)
+		local apart = UDim2.fromOffset(center.X + sx * size * 0.1, center.Y + sy * size * 0.1)
+		local piece = UI.box(inset, 0, 0, pw, ph, UI.white)
+		piece.Name = "Piece"
+		piece.ZIndex = 5
+		piece.AnchorPoint = Vector2.new(0.5, 0.5)
+		piece.Position = UDim2.fromOffset(center.X + sx * size * 0.75, center.Y + sy * size * 0.4)
+		piece.Rotation = sx * 16
+		UI.outline(piece, 2)
+		local part = Renderer.new(piece, region.w, region.h, not image.native())
+		part.write(Math.crop(art.pixels, art.mode, slot))
+		TweenService:Create(piece, TweenInfo.new(0.45, Enum.EasingStyle.Back, Enum.EasingDirection.Out), {
+			Position = apart,
+			Rotation = sx * 4,
+		}):Play()
+		pieces[slot] = { frame = piece, goal = UDim2.fromOffset(center.X, center.Y) }
+	end
+	Sound.play("slide")
+	task.delay(0.95, function()
+		if not inset:IsDescendantOf(game) then
+			return
+		end
+		for _, piece in ipairs(pieces) do
+			TweenService:Create(piece.frame, TweenInfo.new(0.2, Enum.EasingStyle.Quad, Enum.EasingDirection.In), {
+				Position = piece.goal,
+				Rotation = 0,
+			}):Play()
+		end
+		task.wait(0.21)
+		if not inset:IsDescendantOf(game) then
+			return
+		end
+		image.label.Visible = true
+		for _, piece in ipairs(pieces) do
+			piece.frame:Destroy()
+		end
+		Sound.play("snap")
+		Sound.play("win")
+		local flash = UI.box(inset, 0, 0, size, size, UI.white)
+		flash.ZIndex = 8
+		local fade = TweenService:Create(flash, TweenInfo.new(0.35), { BackgroundTransparency = 1 })
+		fade.Completed:Connect(function()
+			flash:Destroy()
+		end)
+		fade:Play()
+		Effects.confetti(root, x + size / 2, y + size * 0.45, size * 0.8)
+	end)
+end
+
+-- Portrait, name and region. While the result is open, other people's pieces can be recommended.
+-- Returns a painter that shows the votes, or nil when this seat has none.
+local function credit(
+	app: any,
+	parent: Instance,
+	art: any,
+	slot: number,
+	x: number,
+	y: number,
+	w: number,
+	h: number,
+	live: boolean
+): ((number, boolean, boolean) -> ())?
+	local id = art.participants[slot]
+	local mine = id == Players.LocalPlayer.UserId
+	local chip = UI.box(parent, x, y, w, h, if mine then UI.gold else UI.warm, 12)
+	local roomy = w >= 205
+	local face = if roomy then h - 8 else 30
+	if id ~= 0 then
+		UI.portrait(chip, id, 5, (h - face) / 2, face)
+	elseif art.bots then
+		UI.mark(chip, "bot", 9, (h - 22) / 2, 22, UI.muted)
+	end
+	local votes = live and not art.bots and id ~= 0
+	local left = if id ~= 0 or art.bots then face + 11 else 10
+	local side = if not votes then 0 elseif roomy then 80 else 54
+	local room = w - left - side - 8
+	UI.text(chip, name(art, slot), left, 4, room, 23, 16, UI.ink, true)
+	UI.text(chip, Math.region(art.mode, slot).label, left, 25, room, h - 29, 13, UI.ink2, true)
+	if not votes then
+		return nil
+	end
+	local box: GuiObject = if mine
+		then UI.box(chip, w - side - 3, 5, side, h - 10, UI.ink, 13)
+		else UI.button(chip, "", w - side - 4, 4, side, h - 8, UI.white, function()
+			if app.voted then
+				app.toast("추천은 한 판에 한 번이에요.")
+			elseif app.hidden[art.id] then
+				app.toast("숨긴 작품은 추천할 수 없어요.")
+			else
+				app.send("Recommend", art.id, slot)
+			end
+		end)
+	box.Name = "Recommend"
+	local tall = box.Size.Y.Offset
+	local ink = if mine then UI.gold else UI.ink
+	UI.mark(box, "thumb", 9, (tall - 18) / 2 - (if mine then 0 else 2), 18, ink)
+	local count =
+		UI.text(box, "", 30, 0, side - 36, tall - (if mine then 0 else 4), 17, if mine then UI.white else UI.ink)
+	-- The leading piece of four wears a crown.
+	local badge = UI.box(chip, -3, -7, 24, 24, UI.ink, 12)
+	badge.ZIndex = 3
+	badge.Visible = false
+	UI.mark(badge, "crown", 5, 5, 14, UI.gold)
+	return function(total: number, voted: boolean, best: boolean)
+		count.Text = if total == 0 and roomy and not mine then "추천" else tostring(total)
+		badge.Visible = best
+		if not mine then
+			box.BackgroundColor3 = if voted then UI.gold else UI.white
+			UI.selected(box, voted)
 		end
 	end
+end
+
+-- Mirrors the server rule: at least two votes and no tie, in a round of four.
+local function leader(totals: { number }, mode: number): number?
+	local top, slot = 1, nil
+	for i = 1, mode do
+		local n = totals[i] or 0
+		if n > top then
+			top, slot = n, i
+		elseif n == top then
+			slot = nil
+		end
+	end
+	return if mode == 4 then slot else nil
 end
 
 function Result.mount(app: any): any
 	local w, h = app.w, app.h
 	local live = app.state.state == "Reveal"
 	local art = if live then app.state else app.art
-	local root = UI.box(app.root, 0, 0, w, h, UI.paper)
-	root.Active = true
+	UI.backdrop(app, if not live then UI.lilac elseif art.mode == 2 then UI.coral else UI.mint)
+	local root = UI.box(app.root, 0, 0, w, h, nil)
 	local wide = w >= 534 and w > h * 1.17
-	local detailW = math.min(if wide then math.min(w * 0.46, 358) else w - 22, 466)
-	local detailH = if live then 218 else 166
-	local marginTop = if wide then 16 else 57
-	local available = if wide then h - 36 else h - marginTop - detailH - 26
-	local size = math.floor(math.max(58, math.min(available, if wide then w - detailW - 55 else w - 44, 640)))
-	local groupX = (w - detailW - size - 32) / 2
+	local detailW = math.min(if wide then math.min(w * 0.46, 440) else w - 22, 466)
+	local chipsH = if art.mode == 2 then 60 else 114
+	local detailH = chipsH + (if live then 168 else 116)
+	local marginTop = if wide then 16 else 60
+	local available = if wide then h - 40 else h - marginTop - detailH - 40
+	local size = math.floor(math.max(58, math.min(available, if wide then w - detailW - 74 else w - 44, 640)))
+	local groupX = (w - detailW - size - 46) / 2
 	local sheetX = if wide then groupX else (w - size) / 2
 	local sheetY = if wide then (h - size) / 2 else marginTop + math.max(0, (available - size) / 2)
-	local dx = if wide then groupX + size + 32 else (w - detailW) / 2
-	local dy = if wide then math.max(0, (h - detailH - 42) / 2) else sheetY + size + 12
+	local dx = if wide then groupX + size + 46 else (w - detailW) / 2
+	local dy = if wide then math.max(8, (h - detailH - 52) / 2) else sheetY + size + 26
 	local label = if live then "완성!" elseif art.review then "신고 검토" else "내 작품"
-	local titleX = if wide then dx else 8
-	local titleY = if wide then dy else 3
-	local titleW = if wide then detailW else w - 16
-	UI.text(root, label .. "  ·  " .. Topics[art.topicId], titleX + 4, titleY, titleW - 78, 40, 23, nil, true)
-	local timer = UI.text(root, "", titleX + titleW - 72, titleY, 68, 40, 19, UI.red)
+	local titleX = if wide then dx else 14
+	local titleY = if wide then dy else 5
+	local titleW = if wide then detailW else w - 28
+	if wide then
+		UI.card(root, dx - 16, dy - 9, detailW + 30, math.min(h - dy, detailH + 62), UI.paper, 22)
+	else
+		UI.box(root, -100, -100, w + 200, 150, UI.paper)
+		UI.box(root, -100, 48, w + 200, 3, UI.ink)
+		UI.box(root, -100, dy - 11, w + 200, h - dy + 120, UI.paper)
+		UI.box(root, -100, dy - 11, w + 200, 3, UI.ink)
+	end
+	UI.text(root, label .. "  ·  " .. Topics[art.topicId], titleX + 4, titleY, titleW - 78, 40, 25, nil, true)
+	local timer = UI.text(root, "", titleX + titleW - 72, titleY, 68, 40, 20, UI.red)
 	renderImage(app, root, art, sheetX, sheetY, size)
 	local baseY = if wide then dy + 42 else dy
 	local panel = UI.scroll(root, dx - 3, baseY, detailW + 10, math.min(h - baseY - 3, detailH + 5), detailH)
+	local chips = {}
 	for i = 1, art.mode do
-		local y = 2 + math.floor((i - 1) / 2) * 22
-		local text = Math.region(art.mode, i).label .. " · " .. name(art, i)
-		UI.text(
-			panel,
-			text,
-			4 + (i - 1) % 2 * detailW / 2,
-			y,
-			detailW / 2 - 4,
-			if art.mode == 2 then 41 else 20,
-			14,
-			UI.muted
-		)
+		local y = 8 + math.floor((i - 1) / 2) * 54
+		chips[i] = credit(app, panel, art, i, 4 + (i - 1) % 2 * detailW / 2, y, detailW / 2 - 7, 48, live)
 	end
 	local reactions = {}
-	local y = 51
+	local y = chipsH + 6
 	if live then
 		for i, labelText in ipairs({ "😂", "❤️", "👏" }) do
 			local bw = detailW / 3 - 7
@@ -187,7 +311,7 @@ function Result.mount(app: any): any
 					app.send("React", art.id, i)
 				end
 			end)
-			reactions[i] = { button = b, label = UI.text(b, labelText, 2, 0, bw - 4, 46, 18), emoji = labelText }
+			reactions[i] = { button = b, label = UI.text(b, labelText, 2, 0, bw - 4, 42, 20), emoji = labelText }
 		end
 		y += 53
 	end
@@ -219,7 +343,7 @@ function Result.mount(app: any): any
 					else "내 작품에 저장",
 				4,
 				y,
-				half,
+				if art.bots then detailW - 2 else half,
 				46,
 				if saved then UI.faint else UI.gold,
 				function()
@@ -236,10 +360,13 @@ function Result.mount(app: any): any
 				end)
 			end, "close")
 		end
-		UI.button(panel, "신고 · 차단", half + 11, y, half, 46, UI.white, function()
-			app.report = {}
-			app.render()
-		end, "report")
+		-- Bot rounds contain nobody else's drawing, so there is nobody to report.
+		if not art.bots then
+			UI.button(panel, "신고 · 차단", half + 11, y, half, 46, UI.white, function()
+				app.report = {}
+				app.render()
+			end, "report")
+		end
 	end
 	y += 54
 	if live then
@@ -257,6 +384,8 @@ function Result.mount(app: any): any
 	if app.report and not art.review then
 		report(app, art)
 	end
+	local seen = table.clone(app.totals)
+	local liked = table.clone(app.votes)
 	local function tick()
 		if not live then
 			return
@@ -264,9 +393,31 @@ function Result.mount(app: any): any
 		timer.Text = UI.time(art.deadline)
 		for i, row in ipairs(reactions) do
 			row.label.Text = row.emoji .. "  " .. tostring(app.totals[i] or 0)
+			local total = app.totals[i] or 0
+			if total > (seen[i] or 0) then
+				Sound.play("pop")
+				if not app.settings.reduce then
+					Effects.emoji(root, row.emoji, sheetX + size * (i * 2 - 1) / 6, sheetY + size - 50)
+				end
+			end
+			seen[i] = total
 			local hit = app.reacted[i] == true
 			row.button.BackgroundColor3 = if hit then UI.gold else UI.white
 			UI.selected(row.button, hit)
+		end
+		local best = leader(app.votes, art.mode)
+		for i, paint in pairs(chips) do
+			local total = app.votes[i] or 0
+			paint(total, app.voted == i, best == i)
+			if total > (liked[i] or 0) then
+				Sound.play("pop")
+				if not app.settings.reduce then
+					local spot = Math.region(art.mode, i)
+					local px, py = (spot.x + spot.w / 2) / 128, (spot.y + spot.h / 2) / 128
+					Effects.emoji(root, "👍", sheetX + size * px, sheetY + size * py)
+				end
+			end
+			liked[i] = total
 		end
 	end
 	tick()

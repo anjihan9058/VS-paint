@@ -15,7 +15,7 @@ local function field(parent: ScrollingFrame, x: number, y: number, w: number, hi
 	input.BackgroundColor3 = UI.white
 	input.TextColor3 = UI.ink
 	input.TextSize = 16
-	input.Font = Enum.Font.GothamBold
+	input.FontFace = UI.font
 	input.MultiLine = false
 	UI.corner(input, 9)
 	UI.outline(input, 1.5)

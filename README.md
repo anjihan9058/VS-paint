@@ -2,18 +2,29 @@
 
 같은 주제를 서로 보지 않고 나눠 그린 다음 한 장으로 공개하는 Roblox 협동 그림 게임입니다. 2인은 35초, 4인은 45초입니다. 그림은 128×128, 무료 기본 단위는 2×2입니다. 상점의 장식은 원본 픽셀을 바꾸지 않습니다.
 
+![섬 위에서 본 광장](docs/images/island.jpg)
+
+- **섬 광장**: 2인·4인 포털, 봇, 분수와 상점이 있고 풍차, 등대와 선착장까지 걸어갈 수 있습니다.
+- **명예의 전당**: 결과 화면에서 받은 추천으로 주간·누적 순위를 매깁니다. 주간 1~3등은 시상대에 서고, 추천을 많이 받으면 살 수 없는 칭호와 의상을 얻습니다.
+- **꾸미기**: 칭호, 의상, 화구, 발자국을 광장의 모두가 봅니다. 상점, 오늘의 꾸미기 무대, 다른 사람의 구경하기 카드에서 25초 동안 입어볼 수 있습니다.
+
+위 그림과 아래 두 장은 게임 모듈을 그대로 실행해 그린 미리보기이며 Roblox 화면이 아닙니다.
+
+| 입장 화면 | 상점 |
+|---|---|
+| ![광장 입장 화면](docs/images/arrival.jpg) | ![상점에서 입체파 화가 의상을 고른 화면](docs/images/shop.jpg) |
+
 ## 시작하기
 
-[브라우저 체험판](docs/Preview.html)을 내려받아 열면 혼자 그려 볼 수 있습니다. 고양이 그림에서 내 영역을 그리면 나머지는 예시 그림으로 채워집니다.
+[브라우저 체험판](docs/Preview.html)을 내려받아 열면 혼자 그려 볼 수 있습니다. 고양이 그림에서 내 영역을 그리면 나머지는 예시 그림으로 채워집니다. 체험판의 광장은 예전 모습입니다.
 
-![HALF DRAW 브라우저 체험판의 연필 포털과 두 가지 플레이 모드](docs/images/plaza.png)
-
-[PC·모바일 체험판 캡처 보기](docs/QA.md#체험판-화면)
+[체험판의 광장](docs/images/plaza.png) · [PC·모바일 체험판 캡처 보기](docs/QA.md#체험판-화면)
 
 Roblox에서 함께 그리려면 아래 개발 절차로 장소 파일을 빌드합니다. Git에는 소스와 아이콘 생성기를 보관합니다.
 
 1. `dist/HalfDraw.rbxlx`를 Roblox Studio로 엽니다. 광장, 카메라와 화면은 플레이 시작 시 생성됩니다.
-2. Studio의 서버 및 클라이언트 테스트에서 2명 또는 4명을 선택해 시작합니다. 개인 플레이 테스트 한 명만으로는 매칭이 성립하지 않습니다.
+2. 혼자 확인할 때는 플레이를 누르고 화면 아래의 `봇이랑 하기`를 누르거나 광장의 로봇에게 갑니다. 사람끼리의 매칭은 서버 및 클라이언트 테스트에서 2명 또는 4명으로 시작합니다.
+   PC 단축키: B 펜, E 지우개, G 채우기, C 색 집기, Z 취소, Y 다시, H 격자, [ ] 또는 휠로 굵기, 우클릭으로 색 집기
 3. 각 화면에서 같은 인원 버튼을 누릅니다. 결과 화면에서 작품 저장, 차단, 신고와 재매칭을 확인하세요.
 4. Studio 첫 가상 사용자(-1)로 설정 → 관리자 모드를 엽니다. 칭호 또는 스킨을 선택해 대상 가상 UserId에 지급·회수하세요. 저장소는 기본적으로 현재 Studio 서버에서만 유지됩니다.
 
@@ -41,13 +52,13 @@ rojo serve default.project.json
 | src/server | ServerScriptService/HalfDraw |
 | src/client | StarterPlayer/StarterPlayerScripts/HalfDraw |
 | tests | Lune 전용 테스트. 플레이어에게 복제하지 않음 |
-| tools/PassIcons.mjs | 자체 제작 상품 아이콘. node tools/PassIcons.mjs로 PNG 재생성 |
+| tools/PassIcons.mjs | 도구·그림판 상품 아이콘 7개. node tools/PassIcons.mjs로 PNG 재생성 |
 
 ## 판매·관리
 
 src/server/ServerConfig.luau의 UniverseId, AdminUserIds, PassIds를 설정합니다. 같은 경험의 패스만 연결합니다. 운영자 ID는 Roblox 개인 UserId입니다. 그룹 ID와 Place ID는 각각 다릅니다. LiveCommerce는 기본 false입니다. 실험 가격은 문서 값이며 실제 표시가는 Roblox 조회값입니다.
 
-[상품별 연결 가이드](docs/ADR/005-commerce.md)에서 7개 키와 아이콘, 지급 회수, 판매 중지 방법을 확인할 수 있습니다. 운영자 계정만 진열, 코인 가격, 수동 칭호·스킨 지급 및 신고 검토를 할 수 있습니다. 결제 성공 알림만으로 아이템을 지급하지 않습니다.
+[상품별 연결 가이드](docs/ADR/005-commerce.md)에서 13개 키와 아이콘, 지급 회수, 판매 중지 방법을 확인할 수 있습니다. 운영자 계정만 진열, 코인 가격, 수동 칭호·스킨 지급 및 신고 검토를 할 수 있습니다. 결제 성공 알림만으로 아이템을 지급하지 않습니다.
 
 ## 공개 전
 
@@ -60,6 +71,6 @@ src/server/ServerConfig.luau의 UniverseId, AdminUserIds, PassIds를 설정합�
 
 ## 검토와 CI
 
-[CI 템플릿](.github/ci.yml)은 현재 비활성 상태입니다. GitHub Actions 워크플로를 등록할 권한이 있는 계정으로 파일을 `.github/workflows/ci.yml`로 이동하면 PR과 main 푸시에서 검사와 빌드가 실행됩니다. 성공한 실행의 HalfDraw 아티팩트에 장소 파일과 7개 패스 아이콘이 포함됩니다.
+[CI 템플릿](.github/ci.yml)은 현재 비활성 상태입니다. GitHub Actions 워크플로를 등록할 권한이 있는 계정으로 파일을 `.github/workflows/ci.yml`로 이동하면 PR과 main 푸시에서 검사와 빌드가 실행됩니다. 성공한 실행의 HalfDraw 아티팩트에 장소 파일과 `tools/PassIcons.mjs`로 만든 아이콘 7개가 포함됩니다. 나머지 6개는 `docs/images/passes`에 있습니다.
 
 검토 원칙은 승인 1명 이상, CI 통과 후 squash merge입니다. 브랜치 보호와 필수 검사 지정은 저장소에서 별도로 설정합니다. 스크립트는 Git을 원본으로 유지합니다. 비밀번호·쿠키·인증키를 프로젝트에 저장하지 않습니다.

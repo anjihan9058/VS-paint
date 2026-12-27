@@ -31,6 +31,7 @@ local fields: { [string]: { [string]: boolean } } = {
 	fill = { kind = true, color = true, points = true },
 	undo = { kind = true },
 	redo = { kind = true },
+	clear = { kind = true },
 }
 
 -- The server validates the full batch before applying even its first command.
@@ -80,6 +81,8 @@ function Validate.batch(board: any, rights: any, commands: any): (boolean, strin
 			if fills > 2 then
 				return false, "fills", 0
 			end
+			work += 8192
+		elseif kind == "clear" then
 			work += 8192
 		else
 			if kind ~= "drag" then

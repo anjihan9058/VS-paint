@@ -1,81 +1,146 @@
 --!strict
 -- Pixel-valued safe-area geometry. The document stays in logical coordinates on rotation.
+-- y = 0 is the lower edge of the Roblox top bar. `free` is the stretch of that bar without system
+-- buttons. The sheet (wide screens) or the header (tall screens) rises into it, so the paper is as
+-- large as the screen allows.
 local Layout = {}
 
-function Layout.compute(w: number, h: number, mode: number): any
-	local wide = w >= 520 and w > h * 1.17
-	local r: any = { wide = wide, tools = {}, swatches = {} }
-	local function rect(x: number, y: number, width: number, height: number)
-		return { x = math.round(x), y = math.round(y), w = math.floor(width), h = math.floor(height) }
+export type Free = { left: number, right: number, height: number }
+
+local function rect(x: number, y: number, width: number, height: number)
+	return { x = math.round(x), y = math.round(y), w = math.floor(width), h = math.floor(height) }
+end
+
+local function wide(r: any, w: number, h: number, ratio: number, free: Free?)
+	local trays = w >= 950
+	local edge = if trays then 19 else 6
+	local side = if trays then 22 else 8
+	local gutter = if trays then 22 else 15
+	local head = 54
+	local room = h - edge * 2 - head
+	-- The picker and clear buttons need a fourth row, so very short screens keep the six core tools.
+	local columns = if h >= 272 then 2 else 3
+	local toolCount = if h >= 318 then 8 else 6
+	local rowCount = toolCount / columns
+	local cols = if trays then 6 else math.clamp(math.floor(w / 175), 3, 5)
+	local pitch = math.clamp(math.floor(room / (rowCount + 1)), 48, if w >= 800 then 78 else 52)
+	local swatch = if trays then math.clamp(math.floor((room - 98) / 4), 48, 58) else 48
+	local lift = if free then free.height else 0
+	local goal = math.floor((h + lift - 16) / ratio)
+	local function span(): number
+		return w - side * 2 - pitch * columns - swatch * cols - gutter * 2
 	end
-	local function fit(x: number, y: number, width: number, height: number)
-		local ratio = if mode == 2 then 2 else 1
-		local u = math.max(1, math.floor(math.min(width, height / ratio)))
-		r.sheet = rect(x + (width - u) / 2, y + (height - u * ratio) / 2, u, u * ratio)
+	-- The trays give up width before the paper does.
+	while trays and span() < goal and (pitch > 60 or swatch > 50) do
+		pitch = math.max(math.min(pitch, 60), pitch - 2)
+		swatch = math.max(math.min(swatch, 50), swatch - 1)
 	end
-	local top = 58
-	if wide then
-		local columns = if h >= 272 then 2 else 3
-		local rowCount = 6 / columns
-		local pitch = math.clamp(math.floor((h - top - 8) / (rowCount + 1)), 48, if w >= 800 then 72 else 52)
-		local leftWidth = pitch * columns
-		local rightCols = math.clamp(math.floor(w / 175), 3, 6)
-		local rightPitch = if w >= 950 and h >= 500 then 54 else 48
-		local rightRows = math.clamp(math.floor((h - top - 104) / rightPitch), 1, 6)
-		local rightWidth = rightCols * rightPitch
-		local leftX = math.max(8, math.floor((w - 1180) / 2))
-		local rightX = w - leftX - rightWidth
-		local leftY = math.max(top, math.floor((h + top - (rowCount + 1) * pitch) / 2))
-		for i = 0, 5 do
-			table.insert(
-				r.tools,
-				rect(leftX + i % columns * pitch, leftY + math.floor(i / columns) * pitch, pitch - 4, pitch - 4)
-			)
+	local gap = if pitch >= 56 then 9 else 4
+	local swatchGap = if swatch > 50 then 6 else 4
+	local leftWidth = pitch * columns - gap
+	local rightWidth = swatch * cols - swatchGap
+	local rows = math.clamp(math.floor((room - 98) / swatch), 1, math.ceil(24 / cols))
+	-- Very wide windows keep the trays beside the paper instead of at the far edges.
+	local group = leftWidth + rightWidth + gutter * 2 + math.min(goal, span())
+	local leftX = math.max(side, math.floor((w - group) / 2))
+	local rightX = w - leftX - rightWidth
+
+	local leftY = math.max(edge, math.floor((h - head - pitch * (rowCount + 1) + gap) / 2))
+	r.home = rect(leftX, leftY, 44, 44)
+	r.topic = rect(leftX + 50, leftY, leftWidth - 50, 44)
+	for i = 0, toolCount - 1 do
+		local x = leftX + i % columns * pitch
+		local y = leftY + head + math.floor(i / columns) * pitch
+		table.insert(r.tools, rect(x, y, pitch - gap, pitch - gap))
+	end
+	local sizeY = leftY + head + rowCount * pitch
+	local half = (leftWidth + gap) / 2
+	r.minus = rect(leftX, sizeY, half - gap, pitch - gap)
+	r.plus = rect(leftX + half, sizeY, half - gap, pitch - gap)
+
+	local rightY = math.max(edge, math.floor((h - head - rows * swatch - 98) / 2))
+	r.clock = rect(rightX, rightY + 2, 78, 38)
+	r.map = rect(rightX + rightWidth - 42, rightY, 42, 42)
+	if rightWidth >= 200 then
+		r.seat = rect(rightX + 84, rightY + 2, rightWidth - 134, 38)
+	end
+	r.bar = rect(rightX, rightY + 45, rightWidth, 5)
+	for i = 0, cols * rows - 1 do
+		local x = rightX + i % cols * swatch
+		local y = rightY + head + math.floor(i / cols) * swatch
+		table.insert(r.swatches, rect(x, y, swatch - swatchGap, swatch - swatchGap))
+	end
+	local y = rightY + head + rows * swatch
+	r.page = rect(rightX, y, rightWidth - 52, 44)
+	r.brush = rect(rightX + rightWidth - 45, y, 45, 44)
+	r.done = rect(rightX, y + 51, rightWidth, 47)
+
+	local a, b = leftX + leftWidth + gutter, rightX - gutter
+	local top, u = 8, math.floor(math.min(b - a, (h - 16) / ratio))
+	if free then
+		local from, to = math.max(a, free.left + 10), math.min(b, free.right - 10)
+		local raised = math.floor(math.min(to - from, (h + lift - 16) / ratio))
+		if raised > u then
+			a, b, u, top = from, to, raised, 8 - lift
 		end
-		local sy = leftY + rowCount * pitch
-		r.minus = rect(leftX, sy, leftWidth / 2 - 4, pitch - 4)
-		r.plus = rect(leftX + leftWidth / 2, sy, leftWidth / 2 - 4, pitch - 4)
-		local rightY = math.max(top, math.floor((h + top - rightRows * rightPitch - 100) / 2))
-		for i = 0, rightCols * rightRows - 1 do
-			table.insert(
-				r.swatches,
-				rect(
-					rightX + i % rightCols * rightPitch,
-					rightY + math.floor(i / rightCols) * rightPitch,
-					rightPitch - 4,
-					rightPitch - 4
-				)
-			)
-		end
-		local y = rightY + rightRows * rightPitch
-		r.page = rect(rightX, y, rightWidth - 52, 44)
-		r.brush = rect(rightX + rightWidth - 48, y, 44, 44)
-		r.done = rect(rightX, y + 50, rightWidth - 4, 46)
-		fit(leftX + leftWidth + 14, top + 10, rightX - leftX - leftWidth - 32, h - top - 28)
+	end
+	r.sheet = rect((a + b - u) / 2, top + (h - 8 - top - u * ratio) / 2, u, u * ratio)
+end
+
+local function tall(r: any, w: number, h: number, ratio: number, free: Free?)
+	local span = math.min(620, w - 12)
+	local x = (w - span) / 2
+	local cols = math.max(6, math.floor(span / 49))
+	local raised = free ~= nil and free.height >= 44 and math.min(free.right, w) - free.left >= 258
+	local top = if raised then 4 else 58
+	-- A square sheet leaves height over on tall phones. More colour rows use it.
+	local rows = if h >= 495 then 2 else 1
+	while ratio == 1 and rows < math.ceil(24 / cols) and h - 129 - (rows + 1) * 48 - top - w >= 0 do
+		rows += 1
+	end
+	local bottomY = h - 49
+	local swatchY = bottomY - rows * 48 - 2
+	local toolY = swatchY - 50
+	local toolCount = math.clamp(math.floor(span / 49), 6, 8)
+	for i = 0, toolCount - 1 do
+		table.insert(r.tools, rect(x + i * span / toolCount, toolY, span / toolCount - 5, 46))
+	end
+	local sw = span / cols
+	for i = 0, cols * rows - 1 do
+		table.insert(r.swatches, rect(x + i % cols * sw, swatchY + math.floor(i / cols) * 48, sw - 5, 44))
+	end
+	local pitch = math.min(65, math.floor(span * 0.16))
+	r.minus = rect(x, bottomY, pitch - 5, 44)
+	r.plus = rect(x + pitch, bottomY, pitch - 5, 44)
+	r.brush = rect(x + pitch * 2, bottomY, pitch - 5, 44)
+	r.page = rect(x + pitch * 3, bottomY, (span - pitch * 3) * 0.45 - 5, 44)
+	local doneX = pitch * 3 + (span - pitch * 3) * 0.45
+	r.done = rect(x + doneX, bottomY, span - doneX - 5, 44)
+
+	-- The header sits in the top bar when there is room for it.
+	local left, right, y = 4, w - 6, 2
+	if raised and free then
+		left, right = free.left + 4, math.min(free.right, w) - 6
+		y = -math.floor(free.height / 2) - 22
+		r.bar = rect(0, 0, w, 4)
 	else
-		local span = math.min(620, w - 12)
-		local x = (w - span) / 2
-		local cols = math.max(6, math.floor(span / 49))
-		local rows = if h >= 495 then 2 else 1
-		local bottomY = h - 52
-		local sy = bottomY - rows * 49 - 4
-		local toolY = sy - 52
-		for i = 0, 5 do
-			table.insert(r.tools, rect(x + i * span / 6, toolY, span / 6 - 5, 46))
-		end
-		local sw = span / cols
-		for i = 0, cols * rows - 1 do
-			table.insert(r.swatches, rect(x + i % cols * sw, sy + math.floor(i / cols) * 49, sw - 5, 44))
-		end
-		local pitch = math.min(65, math.floor(span * 0.16))
-		r.minus = rect(x, bottomY, pitch - 5, 44)
-		r.plus = rect(x + pitch, bottomY, pitch - 5, 44)
-		r.brush = rect(x + pitch * 2, bottomY, pitch - 5, 44)
-		r.page = rect(x + pitch * 3, bottomY, (span - pitch * 3) * 0.45 - 5, 44)
-		local doneX = pitch * 3 + (span - pitch * 3) * 0.45
-		r.done = rect(x + doneX, bottomY, span - doneX - 5, 44)
-		fit(18, top + 9, w - 36, toolY - top - 25)
+		r.strip = true
+		r.bar = rect(0, 50, w, 3)
 	end
+	r.home = rect(left, y, 44, 44)
+	r.map = rect(right - 42, y + 1, 42, 42)
+	r.clock = rect(right - 118, y + 3, 70, 38)
+	r.topic = rect(left + 50, y + 2, right - 174 - left, 40)
+
+	local roomH = toolY - 21 - top - 8
+	local u = math.floor(math.min(w - 22, roomH / ratio))
+	r.sheet = rect((w - u) / 2, top + 8 + (roomH - u * ratio) / 2, u, u * ratio)
+end
+
+function Layout.compute(w: number, h: number, mode: number, free: Free?): any
+	local r: any = { wide = w >= 520 and w > h * 1.17, tools = {}, swatches = {} }
+	local build = if r.wide then wide else tall
+	build(r, w, h, if mode == 2 then 2 else 1, free)
 	return r
 end
 

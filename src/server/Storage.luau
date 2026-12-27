@@ -8,6 +8,7 @@ local studio = RunService:IsStudio()
 local memory = studio and not Config.StudioDataStore
 local db: any = nil
 local cache: { [string]: any } = {}
+local boards: { [string]: { [number]: number } } = {}
 local pending = 0
 local closing = false
 
@@ -109,6 +110,50 @@ function Storage.scan(prefix: string, pages: any): (boolean, any)
 			table.insert(names, item.KeyName)
 		end
 		return { names = names, nextPage = if pages.IsFinished then nil else pages }
+	end)
+end
+
+-- Ordered boards hold one whole number per user. Profiles stay the source of truth.
+local function ordered(board: string): OrderedDataStore
+	return DataStoreService:GetOrderedDataStore(if studio then "HalfDraw_Board_Studio" else "HalfDraw_Board", board)
+end
+
+function Storage.rank(board: string, id: number, value: number): boolean
+	local ok = attempt(function()
+		if memory then
+			boards[board] = boards[board] or {}
+			boards[board][id] = value
+		else
+			ordered(board):SetAsync(tostring(id), value)
+		end
+		return true
+	end)
+	return ok
+end
+
+-- Highest first: { { id, value } }.
+function Storage.top(board: string, count: number): (boolean, any)
+	return attempt(function()
+		local rows = {}
+		if memory then
+			for id, value in pairs(boards[board] or {}) do
+				table.insert(rows, { id = id, value = value })
+			end
+			table.sort(rows, function(a, b)
+				return a.value > b.value
+			end)
+			while #rows > count do
+				table.remove(rows)
+			end
+			return rows
+		end
+		for _, entry in ipairs(ordered(board):GetSortedAsync(false, count):GetCurrentPage()) do
+			local id = tonumber(entry.key)
+			if id and entry.value > 0 then
+				table.insert(rows, { id = id, value = entry.value })
+			end
+		end
+		return rows
 	end)
 end
 

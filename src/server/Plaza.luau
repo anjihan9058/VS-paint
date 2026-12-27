@@ -1,243 +1,286 @@
 --!strict
--- All geometry is built from Roblox primitives. No downloaded meshes, decals or packages.
-local Lighting = game:GetService("Lighting")
+-- Sketchbook island. The paving is y = 0 and players arrive at the south edge looking north (-Z).
+local Build = require(script.Parent.Build)
+local Island = require(script.Parent.Island)
+local Props = require(script.Parent.PlazaProps)
+local Hall = require(script.Parent.PlazaHall)
+local Town = require(script.Parent.PlazaTown)
+local Coast = require(script.Parent.PlazaCoast)
+local Showcase = require(script.Parent.PlazaShowcase)
 local Plaza = {}
 local V = Vector3.new
 local C = CFrame.new
-local deg = math.rad
-local ink, paper, gold, coral, mint = "302D48", "FFF6DB", "FFD052", "FE7955", "50D2BF"
-local root = Instance.new("Model")
-root.Name = "HalfDrawPlaza"
-local counts: { [number]: TextLabel } = {}
+local rad = math.rad
+local Material = Enum.Material
+local part, disc, blob, at = Build.part, Build.disc, Build.blob, Build.at
+local ink, paper, gold, coral, mint = "34304F", "FFF4DA", "FFC845", "FF7A59", "4FCFAE"
+local sky, lilac, pink = "5AA9F7", "B48CF2", "FF8FB8"
 
-local function part(name: string, size: Vector3, cf: CFrame, hex: string, solid: boolean?, shape: Enum.PartType?): Part
-	local p = Instance.new("Part")
-	p.Name = name
-	p.Size = size
-	p.CFrame = cf
-	p.Color = Color3.fromHex(hex)
-	p.Material = Enum.Material.SmoothPlastic
-	p.Shape = shape or Enum.PartType.Block
-	p.TopSurface = Enum.SurfaceType.Smooth
-	p.BottomSurface = Enum.SurfaceType.Smooth
-	p.Anchored = true
-	p.CanTouch = false
-	p.CanCollide = solid == true
-	p.CanQuery = true
-	p.Parent = root
-	return p
-end
+-- Twelve hues of the colour wheel around the fountain.
+local wheel = {
+	"FF7A6B",
+	"FF9A5C",
+	"FFB84F",
+	"FFD95A",
+	"C6E26B",
+	"86D68A",
+	"5FD0B8",
+	"5FC3EA",
+	"6FA3F5",
+	"9C8DF2",
+	"CC8CEB",
+	"FF8DB8",
+}
 
-local function disc(name: string, x: number, y: number, z: number, d: number, h: number, color: string, solid: boolean?)
-	return part(name, V(h, d, d), C(x, y, z) * CFrame.Angles(0, 0, deg(90)), color, solid, Enum.PartType.Cylinder)
-end
-
-local function title(p: Part, value: string, tint: string): TextLabel
-	local surface = Instance.new("SurfaceGui")
-	surface.Face = Enum.NormalId.Back
-	surface.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
-	surface.PixelsPerStud = 52
-	surface.LightInfluence = 0
-	surface.Parent = p
-	local text = Instance.new("TextLabel")
-	text.Position = UDim2.fromScale(0.035, 0.08)
-	text.Size = UDim2.fromScale(0.93, 0.84)
-	text.BackgroundTransparency = 1
-	text.Font = Enum.Font.GothamBlack
-	text.TextColor3 = Color3.fromHex(tint)
-	text.Text = value
-	text.TextScaled = true
-	text.Parent = surface
-	return text
-end
-
-local function pencil(cf: CFrame, color: string, h: number)
-	part("Lacquer", V(1.2, h, 1.2), cf * C(0, h / 2, 0), color)
-	part("Shine", V(0.18, h - 0.5, 0.04), cf * C(-0.3, h / 2, 0.61), paper)
-	part("Ferrule", V(1.28, 0.58, 1.28), cf * C(0, h, 0), ink)
-	part("Rubber", V(1.2, 0.85, 1.2), cf * C(0, h + 0.62, 0), "FFB0A6")
-end
-
-local function gate(mode: number, x: number, color: string, join: (Player, number) -> ())
-	local z = -8
-	disc("InkOutline", x, 0.17, z, 11.9, 0.28, ink, true)
-	disc("Pad", x, 0.36, z, 11.45, 0.24, color, true)
-	disc("PaperInset", x, 0.51, z, 9.8, 0.12, paper, true)
-	for _, side in ipairs({ -1, 1 }) do
-		pencil(C(x + side * 4.4, 0.42, z) * CFrame.Angles(0, 0, deg(-side * 3)), color, 9)
+local function floor()
+	disc("Paving", C(0, -1, 0), 128, 2, "E3CFA8", true, Material.Pavement)
+	-- Kerb with openings for the footpaths.
+	Build.ring("Kerb", C(0, -0.8, 0), 63.6, 1.8, 1.4, 60, { "FFF4DA", "F0DDB8" }, true, Material.Limestone)
+	Build.ring("Band", C(0, -0.1, 0), 52, 2.4, 0.16, 48, { "C99A6B", "B98455" }, false, Material.Brick)
+	Build.ring("Band", C(0, -0.1, 0), 31.5, 1.6, 0.16, 36, { "C99A6B", "B98455" }, false, Material.Brick)
+	-- Pale rays between the two bands.
+	for i = 0, 23 do
+		local turn = CFrame.Angles(0, (i + 0.5) * math.pi / 12, 0)
+		part("Ray", V(1, 0.1, 18.6), turn * C(0, 0.01, 41.9), "F6E9CB", false, Material.Limestone)
 	end
-	local backing = part("Sign", V(10.9, 3.6, 0.8), C(x, 7.65, z), ink)
-	local sign = part("Caption", V(10.45, 3.15, 0.2), C(x, 7.65, z + 0.45), color)
-	title(sign, tostring(mode) .. "인  플레이", ink)
-	local label = part("Count", V(4.65, 1.3, 0.32), C(x, 5.65, z + 0.5), ink)
-	counts[mode] = title(label, "0 / " .. mode, paper)
-	local handle = part("Join", V(1, 1, 1), C(x, 2.6, z + 1.4), paper)
-	handle.Transparency = 1
-	local prompt = Instance.new("ProximityPrompt")
-	prompt.ObjectText = "HALF DRAW"
-	prompt.ActionText = tostring(mode) .. "인 참가"
-	prompt.MaxActivationDistance = 7
-	prompt.RequiresLineOfSight = false
-	prompt.HoldDuration = 0.12
-	prompt.Parent = handle
-	prompt.Triggered:Connect(function(player)
-		local body = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
-		if body and body:IsA("BasePart") and (body.Position - handle.Position).Magnitude <= 10 then
-			join(player, mode)
+	for i = 0, 11 do
+		local turn = CFrame.Angles(0, (i + 0.5) * math.pi / 6, 0)
+		Build.slice("Wheel", C(0, -0.42, 0) * turn, 14.8, 30, math.pi / 6 - 0.03, 1, wheel[i + 1])
+	end
+	Build.ring("WheelEdge", C(0, -0.1, 0), 30.2, 0.7, 0.24, 36, { "FFFFFF" }, false)
+	disc("WheelHeart", C(0, -0.4, 0), 30.4, 1.1, "FFF8E8", true)
+end
+
+-- Two paints, one basin: the left half is orange and the right half is blue.
+local function fountain()
+	Build.ring("Basin", C(0, 0, 0), 12, 1.9, 2.3, 26, { "FFF8E8", "F3E3C2" }, true, Material.Limestone)
+	Build.ring("BasinCap", C(0, 2.2, 0), 11.7, 2.5, 0.4, 26, { "FFFFFF" }, true)
+	for i = 0, 11 do
+		local turn = CFrame.Angles(0, (i + 0.5) * math.pi / 6, 0)
+		Build.slice("Paint", turn, 0, 12.2, math.pi / 6, 1.5 + 0.02 * (i % 2), if i < 6 then sky else coral)
+	end
+	disc("Stem", C(0, 2.4, 0), 5, 4.8, paper, true, Material.Limestone)
+	for i = 0, 1 do
+		local y, wide = 4.9 + i * 2.6, 11.4 - i * 5
+		disc("Bowl", C(0, y - 0.55, 0), wide * 0.72, 0.6, "F3E3C2", true, Material.Limestone)
+		disc("Bowl", C(0, y, 0), wide, 0.7, "FFF8E8", true, Material.Limestone)
+		for k = 0, 11 do
+			local tint = if k < 6 then sky else coral
+			local turn = CFrame.Angles(0, (k + 0.5) * math.pi / 6, 0)
+			Build.slice("Paint", C(0, y + 0.4, 0) * turn, 0, wide / 2 - 0.35, math.pi / 6, 0.3, tint)
+			-- Thick drips over the lip.
+			local drop = (1.3 + (k * 7 % 5) * 0.42) * (1 - i * 0.3)
+			local lip = C(0, y + 0.35 - drop / 2, 0) * turn * C(0, 0, wide / 2 + 0.05)
+			blob("PaintDrip", lip, V(1.25 - i * 0.4, drop + 0.7, 0.55), tint)
 		end
-	end)
-	backing.CastShadow = false
-	for i = 0, mode - 1 do
-		local h = if mode == 2 then 4.4 else 2.1
-		local dy = if mode == 2 then 0 else (math.floor(i / 2) - 0.5) * 2.3
-		part("Tile", V(2.1, 0.06, h), C(x + (i % 2 - 0.5) * 2.3, 0.59, z + dy), if i == 0 then color else "E6D8BE")
 	end
-end
-
-local function tree(x: number, z: number, h: number, tint: string)
-	local t = C(x, 0, z)
-	part("Trunk", V(1.15, h, 1.15), t * C(0, h / 2, 0), "995F42")
-	for i = -1, 1 do
-		local crown = t * C(i * h * 0.32, h + (1 - math.abs(i)) * 2.2, i * 0.8)
-		part(
-			"Crown",
-			V(h * 0.8, h * 0.83, h * 0.75),
-			crown * CFrame.Angles(0, i, 0.18 * i),
-			if i == 1 then "8AC87A" else tint
-		)
-	end
-end
-
-local function easel(x: number, z: number, text: string, tint: string, open: (Player) -> ())
+	disc("Stem", C(0, 6.2, 0), 2.4, 2.4, paper, false, Material.Limestone)
 	for _, side in ipairs({ -1, 1 }) do
-		part("Tripod", V(0.53, 7.2, 0.6), C(x + side * 1.25, 3.45, z) * CFrame.Angles(0, 0, deg(side * 17)), "AF6845")
+		local tint = if side < 0 then coral else sky
+		local jet = Build.hidden("Jet", V(1.4, 0.2, 1.4), C(side * 0.8, 7.9, 0) * CFrame.Angles(0, 0, rad(-side * 16)))
+		Build.spray(jet, {
+			color = { "FFFFFF", tint, tint },
+			rate = 60,
+			life = { 0.8, 1.1 },
+			speed = { 8, 11 },
+			size = { 0.7, 0.35 },
+			pull = -34,
+			glow = 0.15,
+		})
+		for i = 0, 2 do
+			local turn = CFrame.Angles(0, side * (0.7 + i * 0.85), 0)
+			local spout = Build.hidden("Spout", V(0.6, 0.2, 0.6), turn * C(0, 2.3, 11) * CFrame.Angles(rad(-24), 0, 0))
+			Build.spray(spout, {
+				color = { "FFFFFF", tint },
+				rate = 34,
+				life = { 0.75, 0.95 },
+				speed = { 13, 15 },
+				size = { 0.55, 0.3 },
+				pull = -34,
+				spread = 3,
+				glow = 0.15,
+			})
+		end
 	end
-	part("Paper", V(6.5, 3.5, 0.45), C(x, 4.15, z + 0.4), paper)
-	part("Tape", V(1.85, 0.65, 0.1), C(x, 5.92, z + 0.7) * CFrame.Angles(0, 0, deg(-7)), tint)
-	local tag = part("Sign", V(5.6, 1.55, 0.12), C(x, 4.05, z + 0.68), paper)
-	title(tag, text, ink)
-	local prompt = Instance.new("ProximityPrompt")
-	prompt.ActionText = text
-	prompt.MaxActivationDistance = 7
-	prompt.RequiresLineOfSight = false
-	prompt.Parent = tag
-	prompt.Triggered:Connect(open)
 end
 
--- A two-tone sculpted cat marks the meeting point. The drawing is built as extruded runs.
-local function mascot()
-	local pixels = {
-		".........#........",
-		".......#####......",
-		"...##.##rrr##.##..",
-		"...#a##rrrrr##b#..",
-		"...#aa#######bb#..",
-		"...#aaaaabbbbbb#..",
-		"..#aaaaaabbbbbbb#.",
-		"..#aa##aabbb##bb#.",
-		"..#aa##aabbb##bb#.",
-		"..#ccaa#ww#bbbcc#.",
-		"...#aaww##wwbbb#..",
-		"....##wwwwwww##...",
-		"....#aa#####bb#...",
-		"....#####yy####...",
-		"......#bb#bb#.....",
-		".....##bb#bb##....",
-		".....#www#www#....",
-		".....#########....",
-	}
-	local colors: { [string]: string } = {
-		["#"] = ink,
-		a = "FF954F",
-		b = "79B6FF",
-		r = "F35B54",
-		w = paper,
-		c = "FC7685",
-		y = gold,
-	}
-	disc("Plinth", 0, 0.32, -6.8, 4.15, 0.44, ink, true)
-	disc("Plinth", 0, 0.58, -6.8, 3.95, 0.2, gold, true)
-	local u = 0.226
-	for row, line in ipairs(pixels) do
-		local col = 1
-		while col <= #line do
-			local first = col
-			local symbol = string.sub(line, first, first)
-			repeat
-				col += 1
-			until col > #line or string.sub(line, col, col) ~= symbol
-			local tint = colors[symbol]
-			if tint then
-				local x = (first - 1 + (col - first) / 2 - #line / 2) * u
-				local y = 0.68 + (#pixels - row + 0.5) * u
-				local depth = if row >= 5 and row <= 11 then 1.4 else 1.08
-				part("Mascot", V((col - first) * u, u, depth), C(x, y, -6.8), tint)
+-- Cat paws lead from the arrival mat to each portal, and paint footprints to the hall.
+local function trails()
+	for _, side in ipairs({ -1, 1 }) do
+		local tint = if side < 0 then coral else mint
+		local a, b, c = V(side * 4, 0, 42), V(side * 27, 0, 38), V(side * 31, 0, 8)
+		for i = 0, 11 do
+			local t = i / 11
+			local spot = a:Lerp(b, t):Lerp(b:Lerp(c, t), t)
+			local ahead = a:Lerp(b, t + 0.02):Lerp(b:Lerp(c, t + 0.02), t + 0.02)
+			local base = CFrame.lookAt(spot, ahead) * C(if i % 2 == 0 then 0.9 else -0.9, 0.17, 0)
+			disc("Paw", base, 1.9, 0.1, tint)
+			for k = -1, 1 do
+				disc("Paw", base * C(k * 0.85, 0, -1.35 + math.abs(k) * 0.4), 0.78, 0.1, tint)
 			end
 		end
 	end
-end
-
-function Plaza.setCounts(two: number, four: number)
-	counts[2].Text = tostring(two) .. " / 2"
-	counts[4].Text = tostring(four) .. " / 4"
-end
-
-function Plaza.build(join: (Player, number) -> (), menu: (Player, string) -> ())
-	Lighting.ClockTime = 14.5
-	Lighting.Brightness = 2.45
-	Lighting.Ambient = Color3.fromHex("B9A9C6")
-	Lighting.OutdoorAmbient = Color3.fromHex("CEE2F8")
-	Lighting.GlobalShadows = true
-	disc("Island", 0, -3.2, 0, 86, 6, "C7925F", true)
-	disc("Green", 0, -0.35, 0, 87, 0.64, "8BD698", true)
-	disc("Plaza", 0, 0, 1, 55, 0.18, "EED9B8", true)
-	disc("Ring", 0, 0.1, 2, 40, 0.06, "FFF0CB", true)
-	for i = 0, 23 do
-		local a = i * math.pi / 12
-		local cf = C(0, 0.16, 2) * CFrame.Angles(0, a, 0) * C(0, 0, 21.4)
-		part("Chalk", V(3.4, 0.04, 0.3), cf, paper)
-		if i % 2 == 0 then
-			tree(35 * math.sin(a), 35 * math.cos(a), 6 + i % 5, if i % 3 == 0 then "54BD93" else "6AC5A8")
+	disc("ArrivalInk", C(0, -0.36, 50), 17, 1, ink, true)
+	disc("Arrival", C(0, -0.3, 50), 16, 1, gold, true)
+	disc("ArrivalPaper", C(0, -0.25, 50), 13.6, 1, paper, true)
+	Build.pixels(
+		"ArrivalMark",
+		C(0, 0.26, 54.6) * CFrame.Angles(rad(-90), 0, 0),
+		{
+			".##......##.",
+			".#a#....#b#.",
+			".#aa####bb#.",
+			"#aaaaabbbbb#",
+			"#a#aaabbb#b#",
+			"#a#aaabbb#b#",
+			"#caaawwbbbc#",
+			".#aaw##wbb#.",
+			"..########..",
+		},
+		0.86,
+		{ ["#"] = ink, a = "FF9A52", b = "76B4FF", w = "FFFFFF", c = "FF7F90" },
+		function()
+			return 0.04
 		end
+	)
+end
+
+local function garden()
+	-- Two arcs of lamps. The gaps leave the arrival view and the hall clear.
+	for _, side in ipairs({ -1, 1 }) do
+		local posts = {}
+		for i = 0, 6 do
+			local a = side * rad(42 + i * 17.5)
+			local hex = ({ coral, gold, mint, sky, lilac, pink })[i % 6 + 1]
+			posts[i + 1] = Props.lamp(at(math.sin(a) * 59.5, math.cos(a) * 59.5), hex)
+		end
+		Props.strings(posts, 2.4)
 	end
-	for i = -4, 4 do
-		local y = 11.4 + (i * i) * 0.17
-		part(
-			"Bunting",
-			V(1.4, 1.4, 0.16),
-			C(i * 3.2, y, -19) * CFrame.Angles(0, 0, deg(45)),
-			({ coral, gold, mint })[i % 3 + 1]
-		)
-		part("String", V(3.4, 0.09, 0.08), C(i * 3.2, y + 0.8, -19) * CFrame.Angles(0, 0, i * 0.103), ink)
+	for i = 0, 35 do
+		local degree = i * 10
+		-- Openings face the hall, the houses and the three footpaths.
+		local open = degree > 140 and degree < 220
+			or degree < 11
+			or degree > 349
+			or math.abs(degree - 60) < 9
+			or math.abs(degree - 300) < 9
+			or math.abs(degree - 90) < 19
+			or math.abs(degree - 270) < 19
+			or math.abs(degree - 120) < 9
+			or math.abs(degree - 240) < 9
+		if not open then
+			local a = rad(degree)
+			local spot = at(math.sin(a) * 66.6, math.cos(a) * 66.6, degree + 180)
+			Props.hedge(spot * C(0, -0.5, 0), 10.4, ({ pink, "FFFFFF", gold })[i % 3 + 1])
+		end
 	end
 	for _, side in ipairs({ -1, 1 }) do
-		pencil(C(side * 14.6, 0.1, -19), gold, 15)
-		for i = 1, 3 do
-			local x = side * (12 + i * 2.5)
-			disc("Tin", x, 1.1, -15.8, 2.6, 2, paper)
-			disc("Paint", x, 2.18, -15.8, 2.64, 0.24, ({ coral, mint, gold })[i])
+		Props.bed(at(side * 22, 36.5), 3.6, pink, "FFFFFF")
+		Props.bed(at(side * 14, -39), 3.2, gold, if side < 0 then coral else sky)
+		Props.bed(at(side * 45, -26), 3, lilac, pink)
+		Town.smallEasel(at(side * 31, 52, 180 - side * 30))
+		-- Front seats for the winners' podium.
+		Props.bench(at(side * 28, -34, -side * 140), if side < 0 then "F28C6C" else "4FCFAE")
+	end
+	Props.bench(at(-50, 14, 104), "8FA8F0")
+	Props.bench(at(46, 38, 182), "F2BD4B")
+	for _, spot in ipairs({ { -43, 33 }, { -34, 43 }, { -47, 44 } }) do
+		local odd = spot[1] == -34
+		Props.parasol(at(spot[1], spot[2], spot[1] * 7), if odd then sky else coral, "FFFFFF")
+	end
+	Props.splat(at(-40, 18), pink, 5)
+	Props.splat(at(42, 0), gold, 4.6)
+	Props.splat(at(-15, 57), sky, 4.4)
+	Props.splat(at(17, 56), lilac, 4.6)
+	Props.splat(at(-8, -36), mint, 4.6)
+	Props.splat(at(8, -41), pink, 4)
+	Props.bucket(at(-44, 20), pink, 3.4, true)
+	Props.bucket(at(40, 39), lilac, 3.4, true)
+end
+
+-- HALF and DRAW stand on two hills. One painted rainbow joins them behind the hall.
+local function skyline()
+	-- High enough to clear the hilltops and the roof of the hall from the arrival mat.
+	local left, right = C(-98, 71, -176) * CFrame.Angles(0, rad(10), 0), C(98, 71, -176) * CFrame.Angles(0, rad(-10), 0)
+	Props.letters(left, "HALF", 3.1, { "FF7A59", "FF9152" }, Island.height)
+	Props.letters(right, "DRAW", 3.1, { "5AA9F7", "4FBFE8" }, Island.height)
+	for i, hex in ipairs({ "FF7A6B", "FFB457", "FFE169", "7FD88F", "6FB6F7", "B493F3" }) do
+		local bow = Build.arc("Rainbow", C(0, -88, -206), 206 - i * 3.2, 3.2, 2, -66, 66, 28, { hex })
+		for _, p in ipairs(bow) do
+			p.Transparency = 0.25
+			p.CastShadow = false
+			p.CanQuery = false
 		end
 	end
-	local spawnPoint = Instance.new("SpawnLocation")
-	spawnPoint.Name = "Sketchbook"
-	spawnPoint.Anchored = true
-	spawnPoint.Transparency = 1
-	spawnPoint.CanCollide = false
-	spawnPoint.Size = V(6, 1, 5)
-	spawnPoint.CFrame = C(0, 0.75, 12)
-	spawnPoint.Neutral = true
-	spawnPoint.Duration = 0
-	spawnPoint.Parent = root
-	mascot()
-	gate(2, -8, coral, join)
-	gate(4, 8, mint, join)
-	easel(-21, -1, "내 작품", coral, function(p)
-		menu(p, "works")
+end
+
+local function spawnPoint()
+	local spot = Instance.new("SpawnLocation")
+	spot.Name = "Sketchbook"
+	spot.Anchored = true
+	spot.Transparency = 1
+	spot.CanCollide = false
+	spot.Size = V(10, 1, 10)
+	spot.CFrame = C(0, 0.6, 50)
+	spot.Neutral = true
+	spot.Duration = 0
+	spot.Parent = Build.root
+end
+
+Plaza.setCounts = Town.setCounts
+
+function Plaza.build(join: (Player, number) -> (), menu: (Player, string, string?) -> (), bots: (Player, number) -> ())
+	Props.light()
+	Island.build()
+	Props.landscape()
+	floor()
+	fountain()
+	trails()
+	Hall.build()
+	Town.portal(2, at(-32, -6, 20), { hex = coral, dark = "E8503A", light = "FFD0A8" }, join)
+	Town.portal(4, at(32, -6, -20), { hex = mint, dark = "1FA98A", light = "C4FFE9" }, join)
+	Town.robot(at(-50, 2, 44), bots)
+	Town.house(
+		at(-72, -5, 74),
+		{
+			wall = "FFE3EA",
+			roof = "E9708F",
+			roofDark = "C9506F",
+			awning = pink,
+			caption = "내 작품",
+		},
+		Town.pictures,
+		function(player)
+			menu(player, "works")
+		end
+	)
+	Town.house(
+		at(72, -5, -74),
+		{
+			wall = "FFF0CC",
+			roof = "F08A4B",
+			roofDark = "CC6A30",
+			awning = gold,
+			caption = "상점",
+		},
+		Town.paints,
+		function(player)
+			menu(player, "shop")
+		end
+	)
+	Town.easel(at(-62, -38, 44), coral)
+	Town.easel(at(62, -38, -44), sky)
+	-- Between the four-player portal and the shop, whole in the view of arriving players.
+	Showcase.build(at(45.4, 15.8, -64), function(player, id)
+		menu(player, "try", id)
 	end)
-	easel(21, -1, "상점", mint, function(p)
-		menu(p, "shop")
-	end)
-	root.Parent = workspace
+	garden()
+	skyline()
+	Coast.build()
+	spawnPoint()
+	-- Clients keep their loading cover until most of these have arrived.
+	Build.root:SetAttribute("Pieces", #Build.root:GetDescendants())
+	Build.root.Parent = workspace
 end
 
 return Plaza

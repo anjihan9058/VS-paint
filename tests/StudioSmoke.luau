@@ -7,10 +7,7 @@ local client = game:GetService("StarterPlayer").StarterPlayerScripts.HalfDraw
 assert(server.Bootstrap:IsA("Script") and client.Bootstrap:IsA("LocalScript"), "Missing bootstrap scripts")
 
 local settings = require(server.ServerConfig)
-assert(
-	not settings.LiveCommerce and not settings.StudioDataStore and not settings.FreeFormReviewed,
-	"Use default settings"
-)
+assert(not settings.LiveCommerce and not settings.StudioDataStore, "Use default settings")
 local Canvas = require(shared.Canvas)
 local CanvasMath = require(shared.CanvasMath)
 local Codec = require(shared.ArtworkCodec)

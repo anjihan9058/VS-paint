@@ -10,6 +10,8 @@ local Profile = require(script.Parent.ProfileService)
 local Admin = require(script.Parent.AdminService)
 local Economy = require(script.Parent.Economy)
 local Commerce = require(script.Parent.MonetizationService)
+local Honor = require(script.Parent.HonorService)
+local Look = require(script.Parent.LookService)
 local Net = require(script.Parent.Network)
 local log = require(script.Parent.Analytics)
 
@@ -20,45 +22,6 @@ local generation: { [Player]: number } = {}
 local playOpen = RunService:IsStudio()
 	or (Server.FreeFormReviewed and Server.UniverseId > 0 and game.GameId == Server.UniverseId)
 
-local function nameplate(player: Player, equipped: any)
-	local char = player.Character
-	local head = char and char:FindFirstChild("Head")
-	if not head then
-		return
-	end
-	local old = head:FindFirstChild("ArtistName")
-	if old then
-		old:Destroy()
-	end
-	local title = Catalog.byId[equipped.title]
-	local badge = Catalog.byId[equipped.plaza]
-	if not title and not badge then
-		return
-	end
-	local plate = Instance.new("BillboardGui")
-	plate.Name = "ArtistName"
-	plate.Size = UDim2.fromOffset(150, 28)
-	plate.StudsOffsetWorldSpace = Vector3.new(0, 2.9, 0)
-	plate.MaxDistance = 45
-	plate.Parent = head
-	local tag = Instance.new("TextLabel")
-	tag.Size = UDim2.fromScale(1, 1)
-	tag.BackgroundColor3 = Color3.fromHex(if badge then badge.tint else "FFF9E9")
-	tag.TextColor3 = Color3.fromHex("25233D")
-	tag.TextSize = 15
-	tag.Font = Enum.Font.GothamBold
-	tag.Text = if title then title.label else player.DisplayName
-	tag.Parent = plate
-	local corner = Instance.new("UICorner")
-	corner.CornerRadius = UDim.new(0, 10)
-	corner.Parent = tag
-	local stroke = Instance.new("UIStroke")
-	stroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
-	stroke.Color = tag.TextColor3
-	stroke.Thickness = 2
-	stroke.Parent = tag
-end
-
 function Accounts.live(player: Player): any
 	return passes[player] or {}
 end
@@ -67,6 +30,9 @@ function Accounts.refreshRights(player: Player): any
 	local version = (generation[player] or 0) + 1
 	generation[player] = version
 	local owned = Commerce.read(player)
+	for flag in pairs(Honor.flags(player.UserId)) do
+		owned[flag] = true
+	end
 	if player.Parent == Players and version == generation[player] then
 		passes[player] = owned
 	end
@@ -80,7 +46,7 @@ function Accounts.send(player: Player)
 	end
 	local ids = if Admin.ready() then Commerce.ids else {}
 	local shop = Economy.snapshot(profile, Catalog, Admin.settings(), Accounts.live(player), ids)
-	nameplate(player, shop.equipped)
+	Look.wear(player, shop.equipped, Accounts.live(player))
 	Net.send(player, "Profile", {
 		playOpen = playOpen,
 		admin = Admin.allowed(player),
@@ -108,6 +74,7 @@ function Accounts.load(player: Player)
 	if ok and player.Parent == Players then
 		Accounts.refreshRights(player)
 		Accounts.send(player)
+		Honor.greet(player)
 	else
 		Net.notice(player, "프로필을 읽지 못했어요. 잠시 후 다시 연결할게요.", "retry")
 	end
@@ -137,14 +104,32 @@ function Accounts.remove(player: Player)
 	generation[player] = nil
 end
 
-Commerce.listen(function(player, confirmed, message)
+Commerce.listen(function(player, confirmed, message, pass)
 	if confirmed then
-		log(player, "purchase")
+		log(player, "purchase", pass)
 	end
-	Accounts.refreshRights(player)
+	local rights = Accounts.refreshRights(player)
+	-- Put new things on straight away. That is the moment the buyer wants to be seen.
+	if pass and Profile.get(player.UserId) then
+		Profile.update(player.UserId, function(p)
+			for _, item in ipairs(Catalog.items) do
+				if item.pass == pass and item.kind ~= "tools" then
+					Economy.equip(p, item, rights, true)
+				end
+			end
+			return "ok"
+		end)
+	end
 	Accounts.send(player)
 	Net.notice(player, message)
 end)
+
+function Accounts.start()
+	Honor.start(function(player)
+		Accounts.refreshRights(player)
+		Accounts.send(player)
+	end)
+end
 
 Accounts.adapters = {
 	canPlay = Accounts.canPlay,
@@ -170,6 +155,7 @@ Accounts.adapters = {
 			Net.notice(player, reason)
 		end
 	end,
+	honor = Honor.settle,
 }
 
 return Accounts

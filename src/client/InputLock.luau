@@ -3,10 +3,12 @@ local Players = game:GetService("Players")
 local Actions = game:GetService("ContextActionService")
 local Prompts = game:GetService("ProximityPromptService")
 local Input = game:GetService("UserInputService")
+local RunService = game:GetService("RunService")
 local localPlayer = Players.LocalPlayer
 local Lock = {}
 local saved: any = nil
 local controls: any = nil
+local land: (() -> ())? = nil
 local name = "HalfDrawMovement"
 
 -- Roblox camera and player control scripts can load after the GUI.
@@ -27,6 +29,9 @@ end)
 
 function Lock.set(on: boolean)
 	local camera = workspace.CurrentCamera
+	if on and land then
+		land()
+	end
 	if on and not saved and camera then
 		saved = {
 			kind = camera.CameraType,
@@ -65,14 +70,82 @@ function Lock.set(on: boolean)
 	end
 end
 
+-- The view behind a newly arrived avatar, and its distance.
+local function rest(camera: Camera): (CFrame, number)
+	-- Narrow screens need a longer lens distance to fit both portals.
+	local v = camera.ViewportSize
+	local far = math.clamp(22 / math.max(0.4, v.X / math.max(1, v.Y)), 17, 40)
+	-- Roblox keeps this angle and centres the avatar's head, so aim at the head from ten degrees above.
+	local found = localPlayer.Character and localPlayer.Character:FindFirstChild("Head")
+	local head = if found and found:IsA("BasePart") then found.Position else Vector3.new(0, 5.6, 50)
+	local pitch = math.rad(10)
+	return CFrame.lookAt(head + Vector3.new(0, math.sin(pitch), math.cos(pitch)) * far, head), far
+end
+
 function Lock.spawnView()
 	local camera = workspace.CurrentCamera
 	if saved or not camera then
 		return
 	end
-	local v = camera.ViewportSize
-	local z = 12 + math.clamp(16 / math.max(0.4, v.X / math.max(1, v.Y)), 11, 33)
-	camera.CFrame = CFrame.lookAt(Vector3.new(0, 10.5, z), Vector3.new(0, 3.7, -6))
+	local view, far = rest(camera)
+	camera.CFrame = view
+	-- Raising the minimum for a moment is the supported way to set the starting zoom.
+	localPlayer.CameraMaxZoomDistance = 60
+	localPlayer.CameraMinZoomDistance = far
+	task.delay(0.3, function()
+		localPlayer.CameraMinZoomDistance = 4
+	end)
+end
+
+-- Plays an opening flight. `view` turns progress from 0 to 1 and the resting view into a camera frame.
+-- A round that starts meanwhile ends the flight. The returned function plays the remainder quickly.
+function Lock.fly(seconds: number, view: (number, CFrame) -> CFrame, done: () -> ()): () -> ()
+	local camera = workspace.CurrentCamera
+	local progress, rate = 0, 1 / seconds
+	local step: RBXScriptConnection
+	local function finish()
+		if land then
+			land = nil
+			step:Disconnect()
+			camera.CameraType = Enum.CameraType.Custom
+			Lock.spawnView()
+			done()
+		end
+	end
+	land = finish
+	step = RunService.RenderStepped:Connect(function(dt)
+		-- Roblox resets the type when the avatar appears. A long first frame must not skip the view.
+		camera.CameraType = Enum.CameraType.Scriptable
+		progress = math.min(1, progress + math.min(dt, 0.1) * rate)
+		camera.CFrame = view(progress, (rest(camera)))
+		if progress >= 1 then
+			finish()
+		end
+	end)
+	-- Hands the camera back even if a frame fails.
+	task.delay(seconds + 3, finish)
+	return function()
+		rate = math.max(rate, 2)
+	end
+end
+
+-- Turns the camera to the player's own face or back, for example right after changing clothes.
+function Lock.show(front: boolean)
+	local camera = workspace.CurrentCamera
+	local character = localPlayer.Character
+	local head = character and character:FindFirstChild("Head")
+	if saved or not camera or not character or not head or not head:IsA("BasePart") then
+		return
+	end
+	local ahead = character:GetPivot().LookVector
+	local flat = Vector3.new(ahead.X, 0, ahead.Z)
+	if flat.Magnitude < 0.01 then
+		return
+	end
+	-- The camera scripts keep the direction and use their own zoom distance.
+	local way = (if front then flat.Unit else -flat.Unit) + Vector3.new(0, 0.22, 0)
+	local away = math.clamp((camera.CFrame.Position - head.Position).Magnitude, 8, 40)
+	camera.CFrame = CFrame.lookAt(head.Position + way.Unit * away, head.Position)
 end
 
 return Lock

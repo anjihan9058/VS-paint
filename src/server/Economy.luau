@@ -16,7 +16,11 @@ function Economy.owns(p: any, item: any, passes: any): boolean
 		return true
 	end
 	if item.stat then
-		return p.stats[item.stat] >= item.goal
+		return (p.stats[item.stat] or 0) >= item.goal
+	end
+	-- Rank rewards come and go with the board. They are never for sale.
+	if item.rank then
+		return passes[item.rank] == true
 	end
 	return item.pass ~= nil and passes[item.pass] == true
 end

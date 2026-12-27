@@ -11,7 +11,7 @@
 
 ## 측정 방법
 
-기본 [AnalyticsService 사용자 지정 이벤트](https://create.roblox.com/docs/production/analytics/custom-events)는 실제 경험에서만 호출한다. 이벤트 이름 외에 그림, 사용자 이름, 주제, 신고 내용은 전송하지 않는다. Roblox 기본 세션 정보에 대한 관리 권한과 보존 규칙을 점검한다.
+기본 [AnalyticsService 사용자 지정 이벤트](https://create.roblox.com/docs/production/analytics/custom-events)는 실제 경험에서만 호출한다. 이벤트 이름과 상품 키 외에 그림, 사용자 이름, 주제, 신고 내용은 전송하지 않는다. Roblox 기본 세션 정보에 대한 관리 권한과 보존 규칙을 점검한다.
 
 | 지표 | 계산 또는 수집 |
 |---|---|
@@ -22,6 +22,9 @@
 | 저장률 | artwork_save / match_complete |
 | 신고율 | report / match_complete. 재신고와 실제 위반 검토 결과 분리 |
 | 상점 | shop_view, 구매 소유권이 확인된 purchase와 대시보드 매출 대조 |
+| 입어보기 | try_on 고유 사용자 / lobby_enter 고유 사용자. 상품 키별 비교 |
+| 입어본 뒤 구매 | purchase 고유 사용자 / try_on 고유 사용자. 코인은 coin_buy로 따로 계산 |
+| 추천 | recommend / match_complete |
 | 모바일 이탈 | 기기별 참여·완주와 실제 이탈 관찰을 비교 |
 
 단순 이벤트 합계만으로 개인별 퍼널이나 지연 분포가 자동으로 산출되지는 않는다. 필요한 집계와 기기 구분을 대시보드에서 검증한다. 비공개 표본, 관찰 기간과 담당자를 정한 뒤 판단한다. 첫 플레이 안전, 데이터 무결성, 구매 복구, 미공개 그림 누출에 문제가 있으면 지표가 좋아도 중단한다.

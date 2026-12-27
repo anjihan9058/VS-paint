@@ -138,6 +138,11 @@ function Canvas.apply(board: Board, command: any, unit: number)
 		finish(board)
 	elseif kind == "fill" then
 		fill(board, command.points[1], command.color)
+	elseif kind == "clear" then
+		for offset = 0, 64 * board.height - 1 do
+			write(board, offset, 1)
+		end
+		finish(board)
 	else
 		if kind == "start" then
 			board.brush = {

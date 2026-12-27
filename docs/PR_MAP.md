@@ -1,6 +1,6 @@
 # HALF DRAW 코드 검토 순서
 
-초기 MVP는 한 기능 브랜치에서 HD-001부터 HD-012까지 커밋 순서로 검토합니다. 각 단계에는 앞 단계의 변경이 포함됩니다. 서버와 클라이언트의 Bootstrap은 HD-010에서 연결되므로 플레이테스트는 그 이후의 빌드에서 진행합니다.
+초기 MVP는 한 기능 브랜치에서 HD-001부터 HD-012까지 커밋 순서로 검토합니다. HD-013부터는 그 위에 쌓은 품질 PR의 범위입니다. 각 단계에는 앞 단계의 변경이 포함됩니다. 서버와 클라이언트의 Bootstrap은 HD-010에서 연결되므로 플레이테스트는 그 이후의 빌드에서 진행합니다.
 
 PR의 Commits 탭에서 각 HD 번호를 선택하면 해당 범위의 변경만 볼 수 있습니다. 로컬에서는 [개발 명령](../README.md#개발)으로 포맷, 린트, 테스트, 장소 빌드를 재현합니다. Studio와 실제 기기의 검증 범위는 [QA](QA.md)에 기록합니다.
 
@@ -128,3 +128,47 @@ PR의 Commits 탭에서 각 HD 번호를 선택하면 해당 범위의 변경만
 - [docs/PR_MAP.md](PR_MAP.md)
 - [docs/RELEASE.md](RELEASE.md)
 - [docs/STATUS.md](STATUS.md)
+
+## HD-013 · 봇 대전
+
+- [src/shared/BotArtist.luau](../src/shared/BotArtist.luau)
+- [src/shared/BotSketches.luau](../src/shared/BotSketches.luau)
+- [tests/Bots.spec.luau](../tests/Bots.spec.luau)
+
+## HD-014 · 섬 광장과 명예의 전당
+
+- [docs/images/arrival.jpg](images/arrival.jpg)
+- [docs/images/island.jpg](images/island.jpg)
+- [src/client/ArrivalController.luau](../src/client/ArrivalController.luau)
+- [src/client/Effects.luau](../src/client/Effects.luau)
+- [src/client/GalleryController.luau](../src/client/GalleryController.luau)
+- [src/client/HallController.luau](../src/client/HallController.luau)
+- [src/client/SceneryController.luau](../src/client/SceneryController.luau)
+- [src/client/Sound.luau](../src/client/Sound.luau)
+- [src/server/Build.luau](../src/server/Build.luau)
+- [src/server/Island.luau](../src/server/Island.luau)
+- [src/server/PlazaCoast.luau](../src/server/PlazaCoast.luau)
+- [src/server/PlazaHall.luau](../src/server/PlazaHall.luau)
+- [src/server/PlazaProps.luau](../src/server/PlazaProps.luau)
+- [src/server/PlazaTown.luau](../src/server/PlazaTown.luau)
+
+## HD-015 · 추천과 순위
+
+- [src/server/HonorRules.luau](../src/server/HonorRules.luau)
+- [src/server/HonorService.luau](../src/server/HonorService.luau)
+- [tests/Honor.spec.luau](../tests/Honor.spec.luau)
+
+## HD-016 · 의상, 입어보기와 진열
+
+- [docs/images/passes](images/passes)
+- [docs/images/shop.jpg](images/shop.jpg)
+- [src/client/CostumeController.luau](../src/client/CostumeController.luau)
+- [src/client/Dress.luau](../src/client/Dress.luau)
+- [src/client/PeekController.luau](../src/client/PeekController.luau)
+- [src/client/PlateController.luau](../src/client/PlateController.luau)
+- [src/client/Plates.luau](../src/client/Plates.luau)
+- [src/client/Stage.luau](../src/client/Stage.luau)
+- [src/client/TrailController.luau](../src/client/TrailController.luau)
+- [src/server/LookService.luau](../src/server/LookService.luau)
+- [src/server/PlazaShowcase.luau](../src/server/PlazaShowcase.luau)
+- [src/shared/Wardrobe.luau](../src/shared/Wardrobe.luau)

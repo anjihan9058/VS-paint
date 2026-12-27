@@ -13,6 +13,7 @@ local Economy = require(script.Parent.Economy)
 local Net = require(script.Parent.Network)
 local Play = require(script.Parent.PlayService)
 local Moderation = require(script.Parent.ModerationService)
+local Look = require(script.Parent.LookService)
 local log = require(script.Parent.Analytics)
 
 local Operations = {}
@@ -49,6 +50,7 @@ local function picture(player: Player, art: any, review: boolean)
 		mode = art.mode,
 		topicId = art.topicId,
 		participants = art.participants,
+		bots = art.bots,
 		pixels = image,
 		review = review,
 	})
@@ -114,6 +116,8 @@ local function library()
 		if m then
 			m.hidden[player.UserId] = true
 			m.reported = true
+			m.flagged = m.flagged or {}
+			m.flagged[slot] = true
 		end
 		local ok, msg = Moderation.submit(art, player.UserId, slot, reason)
 		if ok then
@@ -194,9 +198,13 @@ local function shop(player: Player, action: any, id: any, value: any)
 		return
 	end
 	local rights = Accounts.refreshRights(player)
+	local spent = false
 	local ok, msg = Profile.update(player.UserId, function(p)
 		if action == "buy" then
-			return Economy.buy(p, item, rights, Admin.settings(), value)
+			local before = p.coins
+			local bought = Economy.buy(p, item, rights, Admin.settings(), value)
+			spent = p.coins < before
+			return if bought == "ok" then Economy.equip(p, item, rights, true) else bought
 		end
 		return Economy.equip(p, item, rights, value)
 	end)
@@ -204,7 +212,26 @@ local function shop(player: Player, action: any, id: any, value: any)
 	if not ok then
 		Net.notice(player, msg)
 	elseif action == "buy" then
-		Net.notice(player, "코인으로 해금했어요. 착용해 보세요.")
+		if spent then
+			log(player, "coin_buy", item.id)
+		end
+		Net.notice(player, item.label .. " 획득! 바로 착용했어요.")
+	end
+end
+
+local function try(player: Player, id: any)
+	local item = type(id) == "string" and Catalog.byId[id]
+	if not item or not Play.inLobby(player) or not Profile.get(player.UserId) or not Admin.ready() then
+		return
+	end
+	if not Economy.listing(item, Admin.settings()) then
+		return
+	end
+	local message = Look.try(player, item)
+	if message == "ok" then
+		log(player, "try_on", item.id)
+	else
+		Net.notice(player, message)
 	end
 end
 
@@ -283,6 +310,7 @@ end
 function Operations.start()
 	library()
 	Net.listen("Shop", serialize(shop))
+	Net.listen("TryOn", try)
 	Net.listen("Admin", serialize(admin))
 	task.spawn(function()
 		local tickCount = 0

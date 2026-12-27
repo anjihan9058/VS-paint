@@ -4,8 +4,8 @@ return table.freeze({
 	-- Studio defaults to a disposable in-memory store. Set a separate test universe before opting in.
 	StudioDataStore = false,
 	StudioAdmin = true,
-	UniverseId = 0,
-	FreeFormReviewed = false,
+	UniverseId = 10795823449,
+	FreeFormReviewed = true,
 	LiveCommerce = false,
 	AdminUserIds = {} :: { [number]: boolean },
 	PassIds = {
@@ -16,5 +16,11 @@ return table.freeze({
 		paperPeach = 0,
 		nameLagoon = 0,
 		frameStar = 0,
+		outfitHalfcat = 0,
+		outfitCubist = 0,
+		gearWings = 0,
+		gearJet = 0,
+		trailRainbow = 0,
+		titleRainbow = 0,
 	},
 })

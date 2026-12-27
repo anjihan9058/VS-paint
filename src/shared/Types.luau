@@ -27,6 +27,7 @@ export type Art = {
 	participants: { number },
 	pixels: string,
 	review: string,
+	bots: boolean?,
 }
 export type Profile = {
 	version: number,
