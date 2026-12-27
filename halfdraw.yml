@@ -1,0 +1,12 @@
+# Studio loads ModuleScripts. The same modules use path strings under Lune.
+base: roblox
+globals:
+  require:
+    args:
+      - type: any
+    must_use: true
+  assert:
+    args:
+      - type: any
+      - type: string
+        required: false

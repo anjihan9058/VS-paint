@@ -1,0 +1,23 @@
+{
+  "name": "HalfDraw",
+  "tree": {
+    "$className": "DataModel",
+    "ReplicatedStorage": {
+      "HalfDraw": {
+        "$path": "src/shared"
+      }
+    },
+    "ServerScriptService": {
+      "HalfDraw": {
+        "$path": "src/server"
+      }
+    },
+    "StarterPlayer": {
+      "StarterPlayerScripts": {
+        "HalfDraw": {
+          "$path": "src/client"
+        }
+      }
+    }
+  }
+}

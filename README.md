@@ -1,1 +1,57 @@
-# VS-paint
+# HALF DRAW · VS-paint
+
+같은 주제를 서로 보지 않고 나눠 그린 다음 한 장으로 공개하는 Roblox 협동 그림 게임입니다. 2인은 35초, 4인은 45초입니다. 그림은 128×128, 무료 기본 단위는 2×2입니다. 상점의 장식은 원본 픽셀을 바꾸지 않습니다.
+
+## 시작하기
+
+[브라우저 체험판](docs/Preview.html)을 내려받아 열면 혼자 그려 볼 수 있습니다. 고양이 그림에서 내 영역을 그리면 나머지는 예시 그림으로 채워집니다.
+
+Roblox에서 함께 그리려면 아래 개발 절차로 장소 파일을 빌드합니다. Git에는 소스와 아이콘 생성기를 보관합니다.
+
+1. `dist/HalfDraw.rbxlx`를 Roblox Studio로 엽니다. 광장, 카메라와 화면은 플레이 시작 시 생성됩니다.
+2. Studio의 서버 및 클라이언트 테스트에서 2명 또는 4명을 선택해 시작합니다. 개인 플레이 테스트 한 명만으로는 매칭이 성립하지 않습니다.
+3. 각 화면에서 같은 인원 버튼을 누릅니다. 결과 화면에서 작품 저장, 차단, 신고와 재매칭을 확인하세요.
+4. Studio 첫 가상 사용자(-1)로 설정 → 관리자 모드를 엽니다. 칭호 또는 스킨을 선택해 대상 가상 UserId에 지급·회수하세요. 저장소는 기본적으로 현재 Studio 서버에서만 유지됩니다.
+
+Studio 밖의 매칭과 실판매는 기본적으로 비활성화되어 있습니다. [현재 상태](docs/STATUS.md)에서 검증 범위와 남은 작업을 확인하세요.
+
+## 개발
+
+저장소 루트에서 [Rokit](https://github.com/rojo-rbx/rokit) 또는 Aftman으로 `aftman.toml`에 고정된 도구를 설치합니다. 아이콘 생성에는 Node.js가 필요합니다.
+
+~~~sh
+rokit install
+stylua --check --verify src tests
+selene src tests
+lune run tests/run.luau
+node tools/PassIcons.mjs
+rojo build default.project.json -o dist/HalfDraw.rbxlx
+rojo serve default.project.json
+~~~
+
+`rojo serve`는 실시간 동기화할 때만 실행합니다. 테스트용 빈 장소에서 [Rojo 플러그인](https://rojo.space/docs/v7/getting-started/installation/)으로 로컬 포트 34872에 연결합니다. [Rojo 프로젝트 구조](https://rojo.space/docs/v7/project-format/)와 [새 게임 작업 절차](https://rojo.space/docs/v7/getting-started/new-game/)를 참고하세요.
+
+| 원본 | Studio 내부 |
+|---|---|
+| src/shared | ReplicatedStorage/HalfDraw |
+| src/server | ServerScriptService/HalfDraw |
+| src/client | StarterPlayer/StarterPlayerScripts/HalfDraw |
+| tests | Lune 전용 테스트. 플레이어에게 복제하지 않음 |
+| tools/PassIcons.mjs | 자체 제작 상품 아이콘. node tools/PassIcons.mjs로 PNG 재생성 |
+
+## 판매·관리
+
+src/server/ServerConfig.luau의 UniverseId, AdminUserIds, PassIds를 설정합니다. 같은 경험의 패스만 연결합니다. 운영자 ID는 Roblox 개인 UserId입니다. 그룹 ID와 Place ID는 각각 다릅니다. LiveCommerce는 기본 false입니다. 실험 가격은 문서 값이며 실제 표시가는 Roblox 조회값입니다.
+
+[상품별 연결 가이드](docs/ADR/005-commerce.md)에서 7개 키와 아이콘, 지급 회수, 판매 중지 방법을 확인할 수 있습니다. 운영자 계정만 진열, 코인 가격, 수동 칭호·스킨 지급 및 신고 검토를 할 수 있습니다. 결제 성공 알림만으로 아이템을 지급하지 않습니다.
+
+## 공개 전
+
+자유 그림과 시간제 공개도 [Roblox의 자유 창작 설문](https://create.roblox.com/docs/production/promotion/content-ratings)에 해당합니다. 공식 문서에서 만 16세 이상 접근 제한을 확인했습니다. 실제 등급과 운영 준비를 검증한 뒤 해당 경험에서만 FreeFormReviewed를 켭니다. 이 설정만으로 정책 준수가 보장되지 않습니다. 공개 갤러리는 비활성입니다.
+
+- [기준 명세](docs/MASTER_SPEC.md) · [진행표](docs/STATUS.md) · [커밋별 검토 순서](docs/PR_MAP.md)
+- [그래픽과 이미지 API](docs/ADR/001-visuals.md) · [통신과 좌표](docs/ADR/002-protocol.md)
+- [안전 운영](docs/ADR/003-safety.md) · [개인 작품 저장](docs/ADR/004-storage.md)
+- [QA 기록](docs/QA.md) · [비공개 운영 및 롤백](docs/RELEASE.md)
+
+브랜치 보호, 1명 이상 승인, CI 필수, squash merge를 저장소 소유자가 원격에서 설정해야 합니다. 스크립트는 Git을 원본으로 유지합니다. 비밀번호·쿠키·인증키를 프로젝트에 저장하지 않습니다.

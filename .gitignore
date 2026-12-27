@@ -1,0 +1,13 @@
+*.rbxl
+*.rbxlx
+*.rbxl.lock
+*.rbxlx.lock
+*.rbxm
+*.log
+sourcemap.json
+roblox.yml
+.env
+.env.*
+.DS_Store
+.local/
+dist/
