@@ -3,6 +3,7 @@
 local Players = game:GetService("Players")
 local Shared = game:GetService("ReplicatedStorage"):WaitForChild("HalfDraw")
 local Config = require(Shared.Config)
+local Wardrobe = require(Shared.Wardrobe)
 local Rules = require(script.Parent.HonorRules)
 local Store = require(script.Parent.Storage)
 local Profile = require(script.Parent.ProfileService)
@@ -75,6 +76,11 @@ local function statue(rank: number, id: number): Model?
 		end
 	end
 	model:PivotTo(Hall.stand(rank) * CFrame.new(0, human.HipHeight + root.Size.Y / 2, 0))
+	local rig = Wardrobe.read(model)
+	if rank == 1 and rig then
+		-- The winner of the week carries the golden brush, as they do in the plaza.
+		Wardrobe.dress(rig, nil, "goldBrush", model)
+	end
 	task.defer(function()
 		local animator = human:FindFirstChildOfClass("Animator") or Instance.new("Animator")
 		animator.Parent = human

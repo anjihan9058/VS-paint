@@ -366,9 +366,22 @@ for _, item in ipairs(items) do
 	byId[item.id] = table.freeze(item)
 end
 
+-- Three items for the plaza turntables. Every day has a costume and back gear from the special shelf,
+-- plus something anyone can reach with coins.
+local special = { "cubist", "pencilWings", "halfcat", "paintJet" }
+local reachable = { "apron", "bigBrush", "easelPack" }
+local function featured(day: number): { string }
+	return {
+		special[day % #special + 1],
+		reachable[day % #reachable + 1],
+		special[(day + 1) % #special + 1],
+	}
+end
+
 return table.freeze({
 	items = table.freeze(items),
 	byId = table.freeze(byId),
+	featured = featured,
 	-- Shop order. The first five are worn in the plaza, where other players see them.
 	kinds = table.freeze({ "outfit", "gear", "trail", "title", "plaza", "tools", "paper", "frame" }),
 	names = {

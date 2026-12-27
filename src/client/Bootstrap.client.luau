@@ -9,6 +9,7 @@ local TextChatService = game:GetService("TextChatService")
 local player = Players.LocalPlayer
 local Shared = ReplicatedStorage:WaitForChild("HalfDraw")
 local Catalog = require(Shared:WaitForChild("Catalog"))
+local Config = require(Shared:WaitForChild("Config"))
 local events = ReplicatedStorage:WaitForChild("HalfDrawEvents")
 local UI = require(script.Parent.UI)
 local Lobby = require(script.Parent.LobbyController)
@@ -26,6 +27,7 @@ local Hall = require(script.Parent.HallController)
 local Costume = require(script.Parent.CostumeController)
 local Plate = require(script.Parent.PlateController)
 local Trail = require(script.Parent.TrailController)
+local Peek = require(script.Parent.PeekController)
 
 for _, name in ipairs({
 	"ChatWindowConfiguration",
@@ -70,7 +72,7 @@ local app: any = {
 	two = 0,
 	four = 0,
 	settings = { reduce = false, fallback = false, sound = true, music = true },
-	category = "tools",
+	category = "outfit",
 	adminTab = 1,
 	hidden = {},
 	saved = {},
@@ -78,6 +80,7 @@ local app: any = {
 	totals = {},
 	reacted = {},
 	votes = {},
+	tried = {},
 }
 local view: any = nil
 
@@ -168,6 +171,8 @@ function app.render()
 		view = Result.mount(app)
 	elseif app.page == "shop" then
 		view = Shop.mount(app)
+	elseif app.page == "peek" then
+		view = Peek.mount(app)
 	elseif app.page == "works" then
 		Collection.works(app)
 	elseif app.page == "settings" then
@@ -179,12 +184,19 @@ function app.render()
 	end
 end
 
-function app.open(page: string)
+-- `about` is a catalogue id for the shop and a player for the peek card.
+function app.open(page: string, about: any)
 	if app.state.state ~= "Lobby" or not app.profile then
 		return
 	end
 	if page == "shop" then
+		local item = type(about) == "string" and Catalog.byId[about]
+		if item then
+			app.category, app.pick = item.kind, item.id
+		end
 		app.send("Shop", "open")
+	elseif page == "peek" then
+		app.peeked = about
 	elseif page == "admin" then
 		if not app.profile.admin then
 			return
@@ -198,6 +210,20 @@ function app.open(page: string)
 	app.page = page
 	app.report = nil
 	app.render()
+end
+
+-- Showcase figures: wear the item at once, or open the shop when that is not possible.
+function app.try(id: string)
+	local again = app.tried[id] and os.clock() - app.tried[id] < Config.TryAgain
+	local own = false
+	for _, row in ipairs(if app.profile then app.profile.shop.items else {}) do
+		own = own or (row.id == id and row.own)
+	end
+	if own or again then
+		app.open("shop", id)
+	else
+		app.send("TryOn", id)
+	end
 end
 
 function app.close()
@@ -214,7 +240,13 @@ event("Queues").OnClientEvent:Connect(function(two, four)
 	app.two = two
 	app.four = four
 end)
-event("Menu").OnClientEvent:Connect(app.open)
+event("Menu").OnClientEvent:Connect(function(page, item)
+	if page == "try" then
+		app.try(item)
+	else
+		app.open(page, item)
+	end
+end)
 event("Notice").OnClientEvent:Connect(function(text, code)
 	app.toast(text)
 	if code == "saved" and app.state.state == "Reveal" then
@@ -291,6 +323,22 @@ event("Hall").OnClientEvent:Connect(function(packet)
 		app.hallChanged()
 	end
 end)
+event("Trial").OnClientEvent:Connect(function(id, ends)
+	app.trial = { id = id, ends = ends, till = os.clock() + 10 }
+	app.tried[id] = os.clock()
+	if app.state.state ~= "Lobby" then
+		return
+	end
+	if ends > 0 then
+		-- Leave the shop and look at the new clothes among everyone else.
+		app.open("lobby")
+		local item = Catalog.byId[id]
+		Lock.show(item ~= nil and item.kind ~= "gear" and item.kind ~= "trail")
+		Sound.play("pop")
+	elseif app.page == "lobby" then
+		app.render()
+	end
+end)
 event("Artwork").OnClientEvent:Connect(function(art)
 	if
 		app.state.state == "Lobby"
@@ -343,6 +391,7 @@ Hall.start(app, player:WaitForChild("PlayerGui"))
 Costume.start(app)
 Plate.start(app, player:WaitForChild("PlayerGui"))
 Trail.start(app)
+Peek.start(app)
 task.defer(Lock.spawnView)
 task.spawn(function()
 	repeat

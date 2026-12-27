@@ -85,4 +85,23 @@ function Lock.spawnView()
 	end)
 end
 
+-- Turns the camera to the player's own face or back, for example right after changing clothes.
+function Lock.show(front: boolean)
+	local camera = workspace.CurrentCamera
+	local character = localPlayer.Character
+	local head = character and character:FindFirstChild("Head")
+	if saved or not camera or not character or not head or not head:IsA("BasePart") then
+		return
+	end
+	local ahead = character:GetPivot().LookVector
+	local flat = Vector3.new(ahead.X, 0, ahead.Z)
+	if flat.Magnitude < 0.01 then
+		return
+	end
+	-- The camera scripts keep the direction and use their own zoom distance.
+	local way = (if front then flat.Unit else -flat.Unit) + Vector3.new(0, 0.22, 0)
+	local away = math.clamp((camera.CFrame.Position - head.Position).Magnitude, 8, 40)
+	camera.CFrame = CFrame.lookAt(head.Position + way.Unit * away, head.Position)
+end
+
 return Lock

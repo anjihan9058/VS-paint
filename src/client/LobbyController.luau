@@ -2,10 +2,12 @@
 local UI = require(script.Parent.UI)
 local Players = game:GetService("Players")
 local Shared = game:GetService("ReplicatedStorage"):WaitForChild("HalfDraw")
+local Catalog = require(Shared.Catalog)
 local Config = require(Shared.Config)
 local Topics = require(Shared.Topics)
 local Effects = require(script.Parent.Effects)
 local Sound = require(script.Parent.Sound)
+local Stage = require(script.Parent.Stage)
 local Lobby = {}
 
 local function play(app: any, event: string, mode: number)
@@ -70,6 +72,49 @@ local function modeCard(app: any, mode: number, x: number, y: number, w: number,
 	return status
 end
 
+-- Counts down while a borrowed item is worn, then offers the shop.
+local function trialBanner(app: any): (() -> ())?
+	local trial = app.trial
+	local item = trial and Catalog.byId[trial.id]
+	if not trial or not item then
+		return nil
+	end
+	local narrow, compact = app.w < 640, app.h < 380
+	local width = if narrow then math.min(300, app.w - 108) else 400
+	local x = if narrow then app.w - width - 14 else (app.w - width) / 2
+	local y = if narrow then 106 else 12
+	if compact and not narrow then
+		-- Between the menu buttons and the counters.
+		x = 218
+		width = math.min(360, app.w - 236 - 10 - x)
+		y = 6
+	end
+	local card = UI.card(app.root, x, y, width, 58, UI.paper, 18)
+	card.Name = "Trial"
+	local icon = UI.box(card, 8, 8, 42, 42, Color3.fromHex(item.tint), 12)
+	UI.mark(icon, Stage.marks[item.kind], 9, 9, 24)
+	local line = UI.text(card, "", 58, 7, width - 146, 24, 16, nil, true)
+	local small = UI.text(card, "", 58, 30, width - 146, 20, 14, UI.muted, true)
+	UI.button(card, "상점", width - 80, 8, 70, 42, UI.gold, function()
+		app.trial = if trial.ends > 0 then trial else nil
+		app.open("shop", item.id)
+	end)
+	return function()
+		if trial.ends > 0 then
+			local left = math.max(0, math.ceil(trial.ends - workspace:GetServerTimeNow()))
+			line.Text = item.label
+			small.Text = "입어보는 중 · " .. left .. "초"
+		else
+			line.Text = "마음에 들었나요?"
+			small.Text = item.label
+			if os.clock() > trial.till then
+				app.trial = nil
+				app.render()
+			end
+		end
+	end
+end
+
 local function lobbyHud(app: any): any
 	local w, h = app.w, app.h
 	local compact = h < 380
@@ -93,7 +138,24 @@ local function lobbyHud(app: any): any
 		local coin = UI.box(purse, 5, 5, 32, 32, UI.gold, 16)
 		UI.mark(coin, "star", 7, 7, 18, UI.ink)
 		UI.text(purse, tostring(app.profile.coins), 42, 0, 62, 42, 19, UI.white)
+		-- Recommendations received so far. They are never for sale.
+		local likes = UI.box(
+			app.root,
+			if compact then w - 236 else w - 128,
+			if compact then 10 else 58,
+			if compact then 100 else 114,
+			if compact then 42 else 38,
+			UI.ink,
+			19
+		)
+		likes.Name = "Likes"
+		local tall = likes.Size.Y.Offset
+		local dot = UI.box(likes, 5, 5, tall - 10, tall - 10, UI.coral, tall / 2 - 5)
+		UI.mark(dot, "thumb", (tall - 28) / 2, (tall - 28) / 2, 18, UI.white)
+		local count = tostring(app.profile.stats.likes or 0)
+		UI.text(likes, count, tall, 0, likes.Size.X.Offset - tall - 10, tall, 18, UI.white)
 	end
+	local trial = trialBanner(app)
 	local cardW = math.floor(math.min(262, (w - 34) / 2))
 	local mainH = if compact then 70 else 88
 	local botH = if compact then 40 else 46
@@ -120,6 +182,9 @@ local function lobbyHud(app: any): any
 		local short = cardW < 220
 		two.Text = string.format(if short then "%d/2 대기" else "%d/2 대기 · 35초", app.two)
 		four.Text = string.format(if short then "%d/4 대기" else "%d/4 대기 · 45초", app.four)
+		if trial then
+			trial()
+		end
 	end
 	tick()
 	return { tick = tick }

@@ -6,6 +6,7 @@ local Props = require(script.Parent.PlazaProps)
 local Hall = require(script.Parent.PlazaHall)
 local Town = require(script.Parent.PlazaTown)
 local Coast = require(script.Parent.PlazaCoast)
+local Showcase = require(script.Parent.PlazaShowcase)
 local Plaza = {}
 local V = Vector3.new
 local C = CFrame.new
@@ -177,10 +178,10 @@ local function garden()
 		Props.bed(at(side * 22, 36.5), 3.6, pink, "FFFFFF")
 		Props.bed(at(side * 14, -39), 3.2, gold, if side < 0 then coral else sky)
 		Props.bed(at(side * 45, -26), 3, lilac, pink)
-		Props.bench(at(side * 36, 22, -side * 122), if side < 0 then "F28C6C" else "57BFA4")
-		Props.bench(at(side * 47, 10, -side * 100), if side < 0 then "8FA8F0" else "F2BD4B")
+		Props.bench(at(side * 50, 14, -side * 104), if side < 0 then "8FA8F0" else "F2BD4B")
 		Town.smallEasel(at(side * 31, 52, 180 - side * 30))
 	end
+	Props.bench(at(-36, 22, 122), "F28C6C")
 	for _, spot in ipairs({ { -43, 33 }, { -34, 43 }, { -47, 44 } }) do
 		local odd = spot[1] == -34
 		Props.parasol(at(spot[1], spot[2], spot[1] * 7), if odd then sky else coral, "FFFFFF")
@@ -192,7 +193,7 @@ local function garden()
 	Props.splat(at(-8, -36), mint, 4.6)
 	Props.splat(at(8, -41), pink, 4)
 	Props.bucket(at(-44, 20), pink, 3.4, true)
-	Props.bucket(at(46, 21), lilac, 3.4, true)
+	Props.bucket(at(54, 20), lilac, 3.4, true)
 end
 
 -- HALF and DRAW stand on two hills. One painted rainbow joins them behind the hall.
@@ -224,7 +225,7 @@ end
 
 Plaza.setCounts = Town.setCounts
 
-function Plaza.build(join: (Player, number) -> (), menu: (Player, string) -> (), bots: (Player, number) -> ())
+function Plaza.build(join: (Player, number) -> (), menu: (Player, string, string?) -> (), bots: (Player, number) -> ())
 	Props.light()
 	Island.build()
 	Props.landscape()
@@ -266,6 +267,10 @@ function Plaza.build(join: (Player, number) -> (), menu: (Player, string) -> (),
 	)
 	Town.easel(at(-62, -38, 44), coral)
 	Town.easel(at(62, -38, -44), sky)
+	-- Beside the footprints to the four-player portal, turned towards arriving players.
+	Showcase.build(at(39, 28, -58), function(player, id)
+		menu(player, "try", id)
+	end)
 	garden()
 	skyline()
 	Coast.build()

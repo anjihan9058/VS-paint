@@ -375,7 +375,7 @@ function Build.hidden(name: string, size: Vector3, cf: CFrame, solid: boolean?):
 	return p
 end
 
-function Build.prompt(p: BasePart, action: string, reach: number, fire: (Player) -> ())
+function Build.prompt(p: BasePart, action: string, reach: number, fire: (Player) -> ()): ProximityPrompt
 	local prompt = Instance.new("ProximityPrompt")
 	prompt.ObjectText = "HALF DRAW"
 	prompt.ActionText = action
@@ -389,6 +389,7 @@ function Build.prompt(p: BasePart, action: string, reach: number, fire: (Player)
 			fire(player)
 		end
 	end)
+	return prompt
 end
 
 type Spray = {

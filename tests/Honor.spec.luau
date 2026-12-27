@@ -67,4 +67,16 @@ return function()
 			assert(Economy.buy(p, item, {}, open, 0) ~= "ok", item.id)
 		end
 	end
+
+	-- The showcase always offers a costume, back gear and something for coins, and all of it can be tried on.
+	for day = 0, 30 do
+		local kinds, coins = {}, 0
+		for _, id in ipairs(Catalog.featured(day)) do
+			local item = items[id]
+			kinds[item.kind] = true
+			coins += if item.cost then 1 else 0
+			assert(item.cost or item.pass, id)
+		end
+		assert(kinds.outfit and kinds.gear and coins == 1)
+	end
 end

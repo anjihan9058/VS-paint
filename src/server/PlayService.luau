@@ -323,9 +323,9 @@ end
 
 function Play.start(adapters: any)
 	hooks = adapters
-	Plaza.build(join, function(player, menu)
+	Plaza.build(join, function(player, menu, item)
 		if Play.inLobby(player) then
-			Net.send(player, "Menu", menu)
+			Net.send(player, "Menu", menu, item)
 		end
 	end, botJoin)
 	Net.listen("Hello", function(player)

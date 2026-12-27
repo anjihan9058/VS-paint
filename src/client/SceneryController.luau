@@ -33,6 +33,10 @@ local moves: { [string]: (Mover, number) -> CFrame } = {
 	orbit = function(m, t)
 		return m.pivot * CFrame.Angles(0, t * 0.22, 0) * CFrame.new(0, math.sin(t * 0.8) * 2.4, 0) * m.rest
 	end,
+	-- Turntables of the showcase. Figures are welded to the moving part.
+	show = function(m, t)
+		return m.home * CFrame.Angles(0, t * 0.55, 0)
+	end,
 	flapLeft = function(m, t)
 		local wander = Vector3.new(math.sin(t * 0.7) * 3, math.sin(t * 1.9) * 0.8, math.cos(t * 0.5) * 3)
 		return (m.pivot + wander) * CFrame.Angles(0, t * 0.7, 0) * CFrame.Angles(0, 0, math.sin(t * 14) * 0.9) * m.rest
@@ -80,9 +84,15 @@ function Scenery.start(app: any)
 		end
 		local parts: { BasePart } = {}
 		local frames: { CFrame } = {}
-		for i, mover in ipairs(movers) do
-			parts[i] = mover.part
-			frames[i] = (moves[mover.kind] or moves.bounce)(mover, clock + mover.phase)
+		for _, mover in ipairs(movers) do
+			local frame = (moves[mover.kind] or moves.bounce)(mover, clock + mover.phase)
+			if mover.kind == "show" then
+				-- Setting CFrame carries welded parts along. A bulk move is only for single parts.
+				mover.part.CFrame = frame
+			else
+				table.insert(parts, mover.part)
+				table.insert(frames, frame)
+			end
 		end
 		if #parts > 0 then
 			workspace:BulkMoveTo(parts, frames, Enum.BulkMoveMode.FireCFrameChanged)

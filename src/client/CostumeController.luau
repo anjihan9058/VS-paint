@@ -1,5 +1,6 @@
 --!strict
 -- Dresses every player from their attributes. Costumes exist on each client only.
+local CollectionService = game:GetService("CollectionService")
 local Debris = game:GetService("Debris")
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
@@ -12,6 +13,8 @@ type Hinge = { weld: Weld, home: CFrame, motion: string, side: number }
 type Look = { undo: () -> (), character: Model, hinges: { Hinge } }
 
 local looks: { [Player]: Look } = {}
+-- Showcase figures only need their moving pieces.
+local figures: { [Instance]: { Hinge } } = {}
 
 local motions: { [string]: (number, number) -> CFrame } = {
 	flap = function(t, side)
@@ -49,6 +52,23 @@ local function sparkle(character: Model)
 	Debris:AddItem(spot, 1.5)
 end
 
+local function hingesOf(folder: Instance?): { Hinge }
+	local hinges = {}
+	for _, pin in ipairs(if folder then folder:GetChildren() else {}) do
+		local weld = pin:FindFirstChildOfClass("Weld")
+		local motion = pin:GetAttribute("Motion")
+		if weld and motion and pin.Name == "Hinge" then
+			table.insert(hinges, {
+				weld = weld,
+				home = weld.C0,
+				motion = tostring(motion),
+				side = tonumber(pin:GetAttribute("Side")) or 1,
+			})
+		end
+	end
+	return hinges
+end
+
 local function take(player: Player)
 	local look = looks[player]
 	if look then
@@ -65,20 +85,7 @@ local function put(player: Player)
 		return
 	end
 	local undo = Dress.put(character, outfit, pack)
-	local hinges = {}
-	local folder = character:FindFirstChild("HalfDrawCostume")
-	for _, pin in ipairs(if folder then folder:GetChildren() else {}) do
-		local weld = pin:FindFirstChildOfClass("Weld")
-		local motion = pin:GetAttribute("Motion")
-		if weld and motion then
-			table.insert(hinges, {
-				weld = weld,
-				home = weld.C0,
-				motion = tostring(motion),
-				side = tonumber(pin:GetAttribute("Side")) or 1,
-			})
-		end
-	end
+	local hinges = hingesOf(character:FindFirstChild("HalfDrawCostume"))
 	looks[player] = { undo = undo, character = character, hinges = hinges }
 end
 
@@ -140,7 +147,36 @@ function Costume.start(app: any)
 		task.spawn(watch, player)
 	end
 
+	-- The pieces of a figure can arrive after the figure itself.
+	local function place(figure: Instance)
+		task.delay(1, function()
+			if figure.Parent then
+				figures[figure] = hingesOf(figure)
+			end
+		end)
+	end
+	CollectionService:GetInstanceAddedSignal("HalfDrawFigure"):Connect(place)
+	CollectionService:GetInstanceRemovedSignal("HalfDrawFigure"):Connect(function(figure)
+		figures[figure] = nil
+	end)
+	for _, figure in ipairs(CollectionService:GetTagged("HalfDrawFigure")) do
+		place(figure)
+	end
+
 	local clock, due = 0, 0
+	local function swing(body: Instance, hinges: { Hinge }, eye: Vector3)
+		if #hinges == 0 or not body.Parent or not body:IsA("PVInstance") then
+			return
+		end
+		if (body:GetPivot().Position - eye).Magnitude < 120 then
+			for _, hinge in ipairs(hinges) do
+				local move = motions[hinge.motion]
+				if move then
+					hinge.weld.C0 = hinge.home * move(clock, hinge.side)
+				end
+			end
+		end
+	end
 	RunService.Heartbeat:Connect(function(dt)
 		clock += dt
 		due += dt
@@ -150,16 +186,10 @@ function Costume.start(app: any)
 		due = 0
 		local eye = workspace.CurrentCamera.CFrame.Position
 		for _, look in pairs(looks) do
-			if #look.hinges > 0 and look.character.Parent then
-				if (look.character:GetPivot().Position - eye).Magnitude < 120 then
-					for _, hinge in ipairs(look.hinges) do
-						local move = motions[hinge.motion]
-						if move then
-							hinge.weld.C0 = hinge.home * move(clock, hinge.side)
-						end
-					end
-				end
-			end
+			swing(look.character, look.hinges, eye)
+		end
+		for figure, hinges in pairs(figures) do
+			swing(figure, hinges, eye)
 		end
 	end)
 end

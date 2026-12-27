@@ -1,18 +1,33 @@
 --!strict
--- Small 3D figures inside the interface: shop thumbnails and the big turntable preview.
-local Players = game:GetService("Players")
+-- Small 3D figures and item pictures for the shop and for looking at other players.
 local Shared = game:GetService("ReplicatedStorage"):WaitForChild("HalfDraw")
 local Wardrobe = require(Shared.Wardrobe)
 local Costume = require(script.Parent.CostumeController)
 local Dress = require(script.Parent.Dress)
+local Art = require(script.Parent.PassArt)
+local Plates = require(script.Parent.Plates)
 local Trail = require(script.Parent.TrailController)
 local UI = require(script.Parent.UI)
 local Stage = {}
 local V = Vector3.new
 
--- A copy of the player's own avatar standing at the origin, or nil while it is still loading.
-local function me(outfit: string?, pack: string?): Model?
-	local player = Players.LocalPlayer
+Stage.marks = {
+	tools = "pen",
+	title = "star",
+	plaza = "tag",
+	paper = "works",
+	frame = "heart",
+	outfit = "shirt",
+	gear = "brush",
+	trail = "paw",
+} :: { [string]: string }
+
+function Stage.soft(tint: string): Color3
+	return Color3.fromHex(tint):Lerp(UI.white, 0.45)
+end
+
+-- A copy of someone's avatar standing at the origin, or nil while it is still loading.
+local function copyOf(player: Player, outfit: string?, pack: string?): Model?
 	local character = player.Character
 	if not character or not Wardrobe.read(character) then
 		return nil
@@ -29,7 +44,7 @@ local function me(outfit: string?, pack: string?): Model?
 		return nil
 	end
 	for _, object in ipairs(copy:GetDescendants()) do
-		if object:IsA("LuaSourceContainer") or object:IsA("BillboardGui") or object:IsA("Sound") then
+		if object:IsA("LuaSourceContainer") or object:IsA("LayerCollector") or object:IsA("Sound") then
 			object:Destroy()
 		elseif object:IsA("BasePart") then
 			object.Anchored = true
@@ -44,7 +59,8 @@ local function me(outfit: string?, pack: string?): Model?
 	return copy
 end
 
--- `worn` uses the same names as the player attributes. Returns a function that turns the camera.
+-- `worn` uses the same names as the player attributes. Without a player it dresses a plain mannequin.
+-- Returns a function that turns the camera around the figure.
 function Stage.figure(
 	parent: Instance,
 	x: number,
@@ -52,23 +68,23 @@ function Stage.figure(
 	w: number,
 	h: number,
 	worn: any,
-	own: boolean,
+	who: Player?,
 	angle: number
 ): (number) -> ()
 	local view = Instance.new("ViewportFrame")
 	view.Name = "Figure"
 	view.BackgroundTransparency = 1
 	view.BorderSizePixel = 0
-	view.Ambient = Color3.fromRGB(176, 172, 190)
-	view.LightColor = Color3.fromRGB(255, 248, 236)
+	view.Ambient = Color3.fromRGB(186, 182, 198)
+	view.LightColor = Color3.fromRGB(158, 150, 138)
 	view.LightDirection = V(-0.5, -1, 0.8)
 	UI.place(view, x, y, w, h)
 	local world = Instance.new("WorldModel")
 	world.Parent = view
 	local prints = worn.Trail ~= nil and Trail.sample(worn.Trail, world)
-	local alone = prints and not own
+	local alone = prints and not who
 	if not alone then
-		local model = if own then me(worn.Outfit, worn.Gear) else nil
+		local model = who and copyOf(who, worn.Outfit, worn.Gear)
 		if model then
 			model.Parent = world
 		else
@@ -82,18 +98,54 @@ function Stage.figure(
 	view.CurrentCamera = camera
 	view.Parent = parent
 	-- Wings need more room than a costume. Narrow frames step back so nothing is cut off.
-	local spread = if worn.Gear == "pencilWings" then 8.4 elseif worn.Gear then 6.6 else 5.7
-	local eye = if alone then 2.2 elseif prints then 2.4 else 3
-	local away = if alone then 13 else spread * math.max(1, h / w * 0.86) / (2 * math.tan(math.rad(15)))
+	local winged = worn.Gear == "pencilWings"
+	local spread = if winged then 9.6 elseif prints then 8.6 elseif worn.Gear == "easelPack" then 7.2 else 6.9
+	local eye = if winged then 4.1 elseif prints then 2.5 else 3.25
+	local away = if alone then 11 else spread * math.max(1, h / w * 0.86) / (2 * math.tan(math.rad(15)))
 	local lift = if alone then 0.95 elseif prints then 0.42 else 0.12
+	local focus = if alone then V(0, 0, 2.9) else V(0, eye, if prints then 1.6 else 0)
 	local function turn(a: number)
-		local side = CFrame.Angles(0, a, 0) * CFrame.Angles(-lift, 0, 0)
-		local focus = V(0, if alone then 0 else eye, if alone then 2.4 elseif prints then 0.8 else 0)
 		-- Figures face -Z, so the camera starts in front of them.
-		camera.CFrame = CFrame.new(focus) * CFrame.Angles(0, math.pi, 0) * side * CFrame.new(0, 0, away)
+		local way = CFrame.Angles(0, math.pi + a, 0) * CFrame.Angles(-lift, 0, 0)
+		camera.CFrame = CFrame.new(focus) * way * CFrame.new(0, 0, away)
 	end
 	turn(angle)
 	return turn
+end
+
+-- What a catalogue item looks like, at any size.
+function Stage.picture(app: any, parent: Instance, item: any, name: string, x: number, y: number, w: number, h: number)
+	local size = math.min(w, h)
+	local left, top = x + (w - size) / 2, y + (h - size) / 2
+	if item.kind == "outfit" then
+		Stage.figure(parent, x, y, w, h, { Outfit = item.id }, nil, 0.45)
+	elseif item.kind == "gear" then
+		Stage.figure(parent, x, y, w, h, { Gear = item.id }, nil, 2.55)
+	elseif item.kind == "trail" then
+		Stage.figure(parent, x, y, w, h, { Trail = item.id }, nil, 0.5)
+	elseif item.kind == "title" then
+		Plates.draw(parent, item, x + w / 2, y + h / 2, w - 8, math.min(34, h * 0.5), true)
+	elseif item.kind == "plaza" then
+		local tall = math.min(32, h * 0.6)
+		local tag = UI.box(parent, x + 4, y + (h - tall) / 2, w - 8, tall, Color3.fromHex(item.tint), tall / 2)
+		UI.outline(tag, 2.5)
+		UI.text(tag, name, 9, 0, w - 26, tall, 17)
+	elseif item.kind == "paper" then
+		local sheet = UI.box(parent, left + size * 0.12, top + 2, size * 0.76, size - 4, Color3.fromHex(item.tint), 8)
+		UI.outline(sheet, 2.5)
+		local page = UI.box(sheet, size * 0.08, size * 0.2, size * 0.6, size * 0.6, UI.white, 5)
+		UI.mark(page, "cat", size * 0.08, size * 0.14, size * 0.44)
+	elseif item.kind == "frame" then
+		local frame = UI.box(parent, left + 3, top + 3, size - 6, size - 6, Color3.fromHex(item.tint), 7)
+		UI.outline(frame, 2.5)
+		local page = UI.box(frame, size * 0.1, size * 0.1, size * 0.8 - 6, size * 0.8 - 6, UI.white, 2)
+		UI.mark(page, "cat", size * 0.12, size * 0.2, size * 0.52)
+	else
+		local tile = UI.box(parent, left + 2, top + 2, size - 4, size - 4, Color3.fromHex(item.tint), 12)
+		if not Art.place(tile, item.pass, app.settings.fallback) then
+			UI.mark(tile, Stage.marks[item.kind], size * 0.22, size * 0.22, size * 0.5)
+		end
+	end
 end
 
 return Stage

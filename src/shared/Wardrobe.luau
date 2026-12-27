@@ -18,6 +18,14 @@ local function angles(x: number, y: number, z: number): CFrame
 	return CFrame.Angles(rad(x), rad(y), rad(z))
 end
 
+local function fasten(host: BasePart, p: BasePart)
+	local weld = Instance.new("Weld")
+	weld.Part0 = host
+	weld.Part1 = p
+	weld.C0 = host.CFrame:ToObjectSpace(p.CFrame)
+	weld.Parent = p
+end
+
 -- Places parts relative to one limb. `s` stretches the design to the size of the wearer.
 local function kit(frame: CFrame, host: BasePart?, s: number, holder: Instance)
 	local self = { s = s }
@@ -38,11 +46,7 @@ local function kit(frame: CFrame, host: BasePart?, s: number, holder: Instance)
 		p.Anchored = host == nil
 		p.Parent = holder
 		if host then
-			local weld = Instance.new("Weld")
-			weld.Part0 = host
-			weld.Part1 = p
-			weld.C0 = host.CFrame:ToObjectSpace(p.CFrame)
-			weld.Parent = p
+			fasten(host, p)
 		end
 		return p
 	end
@@ -536,7 +540,8 @@ function Wardrobe.has(id: string?): boolean
 end
 
 -- A plain figure for showcases and shop previews. `base` is the ground below its feet, facing -Z.
-function Wardrobe.mannequin(base: CFrame, scale: number, outfit: string?, holder: Instance): Rig
+-- With a `stand` it is welded to that part and turns with it.
+function Wardrobe.mannequin(base: CFrame, scale: number, outfit: string?, holder: Instance, stand: BasePart?): Rig
 	local s = scale
 	local gilded = outfit ~= nil and Wardrobe.statue[outfit] == true
 	local function limb(name: string, kind: string, side: number, size: Vector3, at: CFrame, hex: string): Limb
@@ -548,12 +553,16 @@ function Wardrobe.mannequin(base: CFrame, scale: number, outfit: string?, holder
 		p.Material = if gilded and kind ~= "face" then Material.Metal else Material.SmoothPlastic
 		p.TopSurface = Enum.SurfaceType.Smooth
 		p.BottomSurface = Enum.SurfaceType.Smooth
-		p.Anchored = true
+		p.Anchored = stand == nil
+		p.Massless = true
 		p.CanCollide = false
 		p.CanTouch = false
 		p.CanQuery = false
 		p.Parent = holder
-		return { cf = p.CFrame, size = p.Size, part = nil, kind = kind, side = side }
+		if stand then
+			fasten(stand, p)
+		end
+		return { cf = p.CFrame, size = p.Size, part = if stand then p else nil, kind = kind, side = side }
 	end
 	local skin, cloth = "F6CFA6", "4C6FB3"
 	local limbs = {}
