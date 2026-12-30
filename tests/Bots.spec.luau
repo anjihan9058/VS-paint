@@ -49,7 +49,7 @@ return function()
 	end
 
 	for _, mode in ipairs({ 2, 4 }) do
-		local match = Match.withBots(77, mode, "bots", 1, 0, function(n)
+		local match = Match.withBots({ 77 }, mode, "bots", 1, 0, function(n)
 			return n
 		end)
 		match.boards[77] = { ready = false, rights = {} }

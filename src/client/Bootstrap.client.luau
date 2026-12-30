@@ -28,6 +28,7 @@ local Costume = require(script.Parent.CostumeController)
 local Plate = require(script.Parent.PlateController)
 local Trail = require(script.Parent.TrailController)
 local Peek = require(script.Parent.PeekController)
+local Guide = require(script.Parent.GuideController)
 local Arrival = require(script.Parent.ArrivalController)
 
 for _, name in ipairs({
@@ -405,6 +406,7 @@ Costume.start(app)
 Plate.start(app, player:WaitForChild("PlayerGui"))
 Trail.start(app)
 Peek.start(app)
+Guide.start(app, player:WaitForChild("PlayerGui"))
 task.spawn(Arrival.start, app)
 task.spawn(function()
 	repeat

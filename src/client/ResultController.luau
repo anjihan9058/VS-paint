@@ -15,13 +15,19 @@ local Layout = require(Shared.DrawingLayout)
 local PaintUI = require(script.Parent.PaintUI)
 local Result = {}
 
+-- A seat that a bot drew, alone with one player or among several people.
+local function isBot(art: any, slot: number): boolean
+	return art.participants[slot] == 0
+		and (art.bots == true or (art.filled ~= nil and table.find(art.filled, slot) ~= nil))
+end
+
 local function name(art: any, index: number): string
 	if art.labels then
 		return art.labels[index]
 	end
 	local id = art.participants[index]
 	if id == 0 then
-		return if art.bots then "봇" else "빈 자리"
+		return if isBot(art, index) then "봇" else "빈 자리"
 	end
 	local player = Players:GetPlayerByUserId(id)
 	return if player then player.DisplayName else "#" .. tostring(id)
@@ -272,11 +278,11 @@ local function credit(
 	local face = if roomy then h - 8 else 30
 	if id ~= 0 then
 		UI.portrait(chip, id, 5, (h - face) / 2, face)
-	elseif art.bots then
+	elseif isBot(art, slot) then
 		UI.mark(chip, "bot", 9, (h - 22) / 2, 22, UI.muted)
 	end
 	local votes = live and not art.bots and id ~= 0 and (not art.eligible or art.eligible[slot])
-	local left = if id ~= 0 or art.bots then face + 11 else 10
+	local left = if id ~= 0 or isBot(art, slot) then face + 11 else 10
 	local side = if not votes then 0 elseif roomy then 80 else 54
 	local room = w - left - side - 8
 	UI.text(chip, name(art, slot), left, 4, room, 23, 16, UI.ink, true)

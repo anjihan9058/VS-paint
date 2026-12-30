@@ -257,7 +257,7 @@ function Paper.mount(root: Frame, app: any, layout: any, bind: any)
 		focus.BackgroundTransparency = 0.68
 		UI.outline(focus, 2, UI.red)
 	else
-		UI.minimap(root, left, top, extent, mode, slot, packet.bots)
+		UI.minimap(root, left, top, extent, mode, slot, packet.bots or packet.filled)
 	end
 	local function pan(dx: number, dy: number)
 		doc.panX = math.clamp(doc.panX - dx / math.max(1, layout.paperWidth - sheetRect.w), 0, 1)

@@ -5,6 +5,7 @@ local Island = require(script.Parent.Island)
 local Props = require(script.Parent.PlazaProps)
 local Hall = require(script.Parent.PlazaHall)
 local Town = require(script.Parent.PlazaTown)
+local Art = require(script.Parent.PlazaArt)
 local Coast = require(script.Parent.PlazaCoast)
 local Showcase = require(script.Parent.PlazaShowcase)
 local Plaza = {}
@@ -33,15 +34,22 @@ local wheel = {
 }
 
 local function floor()
-	disc("Paving", C(0, -1, 0), 128, 2, "E3CFA8", true, Material.Pavement)
+	disc("Paving", C(0, -1, 0), 128, 2, "FFFAEE", true)
 	-- Kerb with openings for the footpaths.
 	Build.ring("Kerb", C(0, -0.8, 0), 63.6, 1.8, 1.4, 60, { "FFF4DA", "F0DDB8" }, true, Material.Limestone)
-	Build.ring("Band", C(0, -0.1, 0), 52, 2.4, 0.16, 48, { "C99A6B", "B98455" }, false, Material.Brick)
-	Build.ring("Band", C(0, -0.1, 0), 31.5, 1.6, 0.16, 36, { "C99A6B", "B98455" }, false, Material.Brick)
-	-- Pale rays between the two bands.
-	for i = 0, 23 do
-		local turn = CFrame.Angles(0, (i + 0.5) * math.pi / 12, 0)
-		part("Ray", V(1, 0.1, 18.6), turn * C(0, 0.01, 41.9), "F6E9CB", false, Material.Limestone)
+	-- The colour wheel runs on in a painted ring. Three stones share each hue.
+	local hues = {}
+	for i = 0, 47 do
+		hues[i + 1] = wheel[math.floor(((i + 2) % 48) / 4) + 1]
+	end
+	Build.ring("Band", C(0, -0.1, 0), 52, 2.4, 0.16, 48, hues, false)
+	Build.ring("Band", C(0, -0.1, 0), 31.5, 1.6, 0.16, 36, { ink }, false)
+	-- The ground is a page of squared paper.
+	for i = -9, 9 do
+		local across = i * 6.6
+		local long = 2 * math.sqrt(62.5 * 62.5 - across * across)
+		part("Grid", V(0.28, 0.06, long), C(across, 0, 0), "A6CBE8")
+		part("Grid", V(long, 0.06, 0.28), C(0, 0.004, across), "A6CBE8")
 	end
 	for i = 0, 11 do
 		local turn = CFrame.Angles(0, (i + 0.5) * math.pi / 6, 0)
@@ -107,16 +115,29 @@ end
 -- Cat paws lead from the arrival mat to each portal, and paint footprints to the hall.
 local function trails()
 	for _, side in ipairs({ -1, 1 }) do
-		local tint = if side < 0 then coral else mint
+		local tint = if side < 0 then "FFE9DC" else "E6FFF6"
 		local a, b, c = V(side * 4, 0, 42), V(side * 27, 0, 38), V(side * 31, 0, 8)
+		-- One wide brush stroke lies under the prints, so the way reads from the first look.
+		local points = {}
+		for i = 0, 22 do
+			local t = i / 22
+			points[i + 1] = a:Lerp(b, t):Lerp(b:Lerp(c, t), t)
+		end
+		Art.road(points, if side < 0 then "FF9478" else "6FDDBE", if side < 0 then "F0674A" else "2FB892")
 		for i = 0, 11 do
 			local t = i / 11
 			local spot = a:Lerp(b, t):Lerp(b:Lerp(c, t), t)
 			local ahead = a:Lerp(b, t + 0.02):Lerp(b:Lerp(c, t + 0.02), t + 0.02)
 			local base = CFrame.lookAt(spot, ahead) * C(if i % 2 == 0 then 0.9 else -0.9, 0.17, 0)
-			disc("Paw", base, 1.9, 0.1, tint)
+			local steps = { disc("Paw", base, 1.9, 0.1, tint) }
 			for k = -1, 1 do
-				disc("Paw", base * C(k * 0.85, 0, -1.35 + math.abs(k) * 0.4), 0.78, 0.1, tint)
+				local toe = base * C(k * 0.85, 0, -1.35 + math.abs(k) * 0.4)
+				table.insert(steps, disc("Paw", toe, 0.78, 0.1, tint))
+			end
+			-- Clients light the paws one after another, towards the portal.
+			for _, p in ipairs(steps) do
+				p:SetAttribute("Step", i)
+				Build.tag(p, "HalfDrawPaw")
 			end
 		end
 	end
@@ -155,6 +176,7 @@ local function garden()
 			posts[i + 1] = Props.lamp(at(math.sin(a) * 59.5, math.cos(a) * 59.5), hex)
 		end
 		Props.strings(posts, 2.4)
+		Art.gallery(posts, if side < 0 then 0 else 3)
 	end
 	for i = 0, 35 do
 		local degree = i * 10
@@ -178,7 +200,7 @@ local function garden()
 		Props.bed(at(side * 22, 36.5), 3.6, pink, "FFFFFF")
 		Props.bed(at(side * 14, -39), 3.2, gold, if side < 0 then coral else sky)
 		Props.bed(at(side * 45, -26), 3, lilac, pink)
-		Town.smallEasel(at(side * 31, 52, 180 - side * 30))
+		Town.smallEasel(at(side * 31, 52, 180 + side * 30))
 		-- Front seats for the winners' podium.
 		Props.bench(at(side * 28, -34, -side * 140), if side < 0 then "F28C6C" else "4FCFAE")
 	end
@@ -190,12 +212,9 @@ local function garden()
 	end
 	Props.splat(at(-40, 18), pink, 5)
 	Props.splat(at(42, 0), gold, 4.6)
-	Props.splat(at(-15, 57), sky, 4.4)
-	Props.splat(at(17, 56), lilac, 4.6)
 	Props.splat(at(-8, -36), mint, 4.6)
 	Props.splat(at(8, -41), pink, 4)
 	Props.bucket(at(-44, 20), pink, 3.4, true)
-	Props.bucket(at(40, 39), lilac, 3.4, true)
 end
 
 -- HALF and DRAW stand on two hills. One painted rainbow joins them behind the hall.
@@ -229,7 +248,7 @@ end
 
 Plaza.setCounts = Town.setCounts
 
-function Plaza.build(join: (Player, number) -> (), menu: (Player, string, string?) -> (), bots: (Player, number) -> ())
+function Plaza.build(join: (Player, number) -> (), menu: (Player, string, string?) -> ())
 	Props.light()
 	Island.build()
 	Props.landscape()
@@ -239,7 +258,6 @@ function Plaza.build(join: (Player, number) -> (), menu: (Player, string, string
 	Hall.build()
 	Town.portal(2, at(-32, -6, 20), { hex = coral, dark = "E8503A", light = "FFD0A8" }, join)
 	Town.portal(4, at(32, -6, -20), { hex = mint, dark = "1FA98A", light = "C4FFE9" }, join)
-	Town.robot(at(-50, 2, 44), bots)
 	Town.house(
 		at(-72, -5, 74),
 		{
@@ -275,6 +293,7 @@ function Plaza.build(join: (Player, number) -> (), menu: (Player, string, string
 		menu(player, "try", id)
 	end)
 	garden()
+	Art.build()
 	skyline()
 	Coast.build()
 	spawnPoint()
