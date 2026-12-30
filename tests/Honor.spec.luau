@@ -31,6 +31,12 @@ return function()
 	bots.bots = true
 	assert(not Honor.vote(bots, 1, 2))
 
+	assert(not Honor.vote(round(2, { 1, 2 }), 3, 1))
+	local blank = round(2, { 1, 2 })
+	blank.eligible = { true, false }
+	assert(not Honor.vote(blank, 1, 2))
+	blank.flagged = { [1] = true }
+	assert(not Honor.vote(blank, 2, 1))
 	local gifts = Honor.settle(m)
 	assert(#gifts == 2 and gifts[2].id == 22 and gifts[2].win and #gifts[2].voters == 2 and not gifts[1].win)
 	m.flagged = { [2] = true }

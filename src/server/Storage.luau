@@ -122,9 +122,12 @@ function Storage.rank(board: string, id: number, value: number): boolean
 	local ok = attempt(function()
 		if memory then
 			boards[board] = boards[board] or {}
-			boards[board][id] = value
+			boards[board][id] = math.max(boards[board][id] or 0, value)
 		else
-			ordered(board):SetAsync(tostring(id), value)
+			-- Concurrent settlements may finish out of order. Each scope is cumulative.
+			ordered(board):UpdateAsync(tostring(id), function(old)
+				return math.max(old or 0, value)
+			end)
 		end
 		return true
 	end)

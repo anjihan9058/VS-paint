@@ -11,7 +11,6 @@ return table.freeze({
 	React = 4,
 	Recommend = 2,
 	TryOn = 1,
-	Claim = 2,
 	Report = 0.5,
 	Block = 1,
 	SaveArtwork = 0.5,

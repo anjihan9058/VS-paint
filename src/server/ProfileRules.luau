@@ -38,10 +38,14 @@ function Rules.record(list: { any }, event: any, limit: number)
 	table.insert(list, event)
 end
 
-function Rules.reward(p: any, key: string, mode: number): string
+function Rules.reward(p: any, key: string, mode: number, achieved: boolean?): string
 	if not table.find(p.awards, key) then
 		Rules.record(p.awards, key, 32)
 		p.coins += Config.Reward
+		if achieved then
+			p.coins += Config.ChallengeBonus
+			p.stats.challenges = (p.stats.challenges or 0) + 1
+		end
 		p.stats.completed += 1
 		if mode == 4 then
 			p.stats.squad += 1

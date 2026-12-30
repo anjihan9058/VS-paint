@@ -57,12 +57,14 @@ function Lock.set(on: boolean)
 		if camera then
 			camera.CFrame = saved.cframe
 			local subject = saved.subject
-			if subject and subject.Parent then
+			local char = localPlayer.Character
+			local human = char and char:FindFirstChildOfClass("Humanoid")
+			if human then
+				camera.CameraSubject = human
+			elseif subject and subject.Parent then
 				camera.CameraSubject = subject
-			elseif localPlayer.Character then
-				camera.CameraSubject = localPlayer.Character:FindFirstChildOfClass("Humanoid")
 			end
-			camera.CameraType = saved.kind
+			camera.CameraType = if saved.kind == Enum.CameraType.Scriptable then Enum.CameraType.Custom else saved.kind
 		end
 		Input.MouseBehavior = saved.mouse
 		Prompts.Enabled = saved.prompts

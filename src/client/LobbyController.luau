@@ -4,15 +4,13 @@ local Players = game:GetService("Players")
 local Shared = game:GetService("ReplicatedStorage"):WaitForChild("HalfDraw")
 local Catalog = require(Shared.Catalog)
 local Config = require(Shared.Config)
+local LobbyLayout = require(Shared.LobbyLayout)
+local Challenge = require(Shared.Challenge)
 local Topics = require(Shared.Topics)
 local Effects = require(script.Parent.Effects)
 local Sound = require(script.Parent.Sound)
 local Stage = require(script.Parent.Stage)
-local Mission = require(script.Parent.MissionController)
-local Missions = require(Shared.Missions)
 local Lobby = {}
--- Below this height the menu moves from the bottom to the top.
-Lobby.low = 480
 
 local function play(app: any, event: string, mode: number)
 	if app.profile and app.profile.playOpen then
@@ -46,33 +44,35 @@ local function sheet(parent: Instance, mode: number, x: number, y: number, size:
 	end
 end
 
-local function modeCard(app: any, mode: number, x: number, y: number, w: number, mainH: number, botH: number): TextLabel
-	UI.outline(UI.box(app.root, x, y + 3, w, mainH + botH + 8, UI.paper, 22), 2.5)
+local function modeCard(app: any, layout: any, mode: number, y: number): TextLabel
+	local x, row, gap = layout.x, layout.row, layout.gap
+	local w = layout.width - row - gap
 	local color = if mode == 2 then UI.coral else UI.mint
-	local main = UI.button(app.root, "", x, y, w, mainH, color, function()
+	local main = UI.button(app.root, "", x, y, w, row, color, function()
 		play(app, "QueueJoin", mode)
 	end)
 	main.Name = mode .. "인 플레이"
-	local art = mainH - 24
-	sheet(main, mode, 12, 9, art)
-	local left = art + 24
+	local art = row - 20
+	local left = art + 17
+	sheet(main, mode, 10, 8, art)
 	local title = UI.text(
 		main,
 		mode .. "인 플레이",
 		left,
-		if mainH < 80 then 4 else 10,
-		w - left - 10,
-		if mainH < 80 then 26 else 32,
-		25,
+		1,
+		w - left - 6,
+		row * 0.48,
+		if layout.small then 15 else 21,
 		nil,
 		true
 	)
 	title.Name = "Title"
-	local pill = UI.box(main, left, mainH - (if mainH < 80 then 36 else 38), w - left - 12, 25, UI.ink, 13)
-	local status = UI.text(pill, "", 8, 0, w - left - 28, 25, 14, UI.white)
-	UI.button(app.root, "봇이랑 하기", x + 7, y + mainH + 4, w - 14, botH, UI.lilac, function()
+	local pill = UI.box(main, left, row * 0.48, w - left - 8, row * 0.37, UI.ink, 13)
+	local status = UI.text(pill, "", 3, 0, w - left - 14, row * 0.37, 14, UI.white)
+	local bot = UI.button(app.root, "봇 연습", x + w + gap, y, row, row, UI.lilac, function()
 		play(app, "BotJoin", mode)
 	end, "bot")
+	bot.Name = "Bot" .. mode
 	return status
 end
 
@@ -83,17 +83,10 @@ local function trialBanner(app: any): (() -> ())?
 	if not trial or not item then
 		return nil
 	end
-	local narrow, compact = app.w < 640, app.h < Lobby.low
-	local width = if narrow then math.min(300, app.w - 108) else 400
-	local x = if narrow then app.w - width - 14 else (app.w - width) / 2
-	local y = if narrow then 106 else 12
-	if compact and not narrow then
-		-- Between the menu and the counters, or under the counters when that gap is too small.
-		local gap = app.w - 236 - 10 - 296
-		width = if gap >= 280 then math.min(360, gap) else 300
-		x = if gap >= 280 then 296 else app.w - width - 14
-		y = if gap >= 280 then 6 else 60
-	end
+	local layout = LobbyLayout.compute(app.w, app.h, app.free)
+	local width = math.min(300, app.w - 24)
+	local x = if app.w >= 570 then 12 else app.w - width - 12
+	local y = if app.w >= 570 then math.max(8, layout.moneyY + 44) else layout.y + 2 * (layout.row + layout.gap) + 6
 	local card = UI.card(app.root, x, y, width, 58, UI.paper, 18)
 	card.Name = "Trial"
 	local icon = UI.box(card, 8, 8, 42, 42, Color3.fromHex(item.tint), 12)
@@ -120,114 +113,43 @@ local function trialBanner(app: any): (() -> ())?
 	end
 end
 
--- A menu entry without a box: a round paper sticker and a coloured caption, sitting on the lawn.
-local function entry(parent: Instance, item: { any }, x: number, y: number, w: number, h: number, action: () -> ())
-	local b = UI.button(parent, "", x, y, w, h, UI.white, action)
-	b.Name = item[1]
-	b.BackgroundTransparency = 1
-	for _, class in ipairs({ "UIStroke", "UIGradient" }) do
-		local extra = b:FindFirstChildOfClass(class)
-		if extra then
-			extra:Destroy()
-		end
-	end
-	local size = h - 22
-	local tint = Color3.fromHex(item[4])
-	local disc = UI.box(b, (w - size) / 2, 1, size, size, UI.paper, size / 2)
-	UI.outline(disc, 2.5, tint)
-	UI.mark(disc, item[3], size * 0.24, size * 0.24, size * 0.52, tint)
-	UI.sticker(UI.text(b, item[1], 0, h - 21, w, 21, 15, tint), 2.5, UI.white)
-	if item[5] then
-		UI.dot(b, (w + size) / 2 - 12, 0)
-	end
-end
-
-local function menu(app: any, compact: boolean): number
-	local w, h = app.w, app.h
-	local waiting = app.profile and Missions.waiting(app.profile.missions) > 0
-	local items = {
-		{ "내 작품", "works", "works", "B0567A" },
-		{ "미션", "missions", "done", "B2650F", waiting },
-		{ "상점", "shop", "shop", "7A55B8" },
-		{ "설정", "settings", "settings", "3F7396" },
-	}
-	local tall = if compact then 58 else 66
-	local wide = if compact then 276 else math.min(520, w)
-	local lawn: Frame
-	if compact then
-		lawn = UI.box(app.root, 10, 5, wide, tall + 4, UI.grass, 20)
-		UI.outline(lawn, 2.5, UI.leaf)
-	else
-		-- The lawn runs past the safe area, down to the edge of the screen.
-		lawn = UI.box(app.root, (w - wide) / 2, h - tall - 4, wide, tall + 150, UI.grass, if w > 520 then 24 else 0)
-		UI.outline(lawn, 2.5, UI.leaf)
-		for i, spot in ipairs({ 0.02, 0.245, 0.5, 0.735, 0.955 }) do
-			UI.flower(lawn, wide * spot, if i % 2 == 0 then 6 else 46, 12, if i == 3 then UI.gold else nil)
-		end
-	end
-	lawn.Name = "Menu"
-	local pitch = (wide - 12) / #items
-	for i, item in ipairs(items) do
-		entry(lawn, item, 6 + (i - 1) * pitch, 4, pitch, tall - 2, function()
-			app.open(item[2])
-		end)
-	end
-	return if compact then 0 else tall + 4
-end
-
--- A small wooden price tag with one number.
-local function plate(app: any, x: number, y: number, w: number, mark: string, tint: Color3, value: number): Frame
-	local board = UI.box(app.root, x, y, w, 36, UI.warm, 9)
-	UI.outline(board, 2.5)
-	local disc = UI.box(board, 6, 4, 28, 28, tint, 14)
-	UI.outline(disc, 1.5)
-	UI.mark(disc, mark, 6, 6, 16, UI.ink)
-	UI.text(board, tostring(value), 38, 0, w - 46, 36, 18)
-	return board
-end
-
 local function lobbyHud(app: any): any
-	local w, h = app.w, app.h
-	local compact = h < Lobby.low
-	local dock = menu(app, compact)
+	local r = LobbyLayout.compute(app.w, app.h, app.free)
+	for i, item in
+		ipairs({
+			{ "상점", "shop", UI.gold, "shop" },
+			{ "전당", "hall", UI.mint, "crown" },
+			{ "내 작품", "works", UI.paper, "works" },
+			{ "설정", "settings", UI.paper, "settings" },
+		} :: { { any } })
+	do
+		local x = r.menuX + (i - 1) * (r.size + r.gap)
+		UI.button(app.root, item[1], x, r.menuY, r.size, r.size, item[3], function()
+			app.open(item[2])
+		end, item[4])
+	end
 	if app.profile then
-		plate(app, w - 122, 10, 108, "star", UI.gold, app.profile.coins).Name = "Coins"
-		-- Recommendations received so far. They are never for sale.
-		local likes = app.profile.stats.likes or 0
-		local x, y = if compact then w - 236 else w - 122, if compact then 10 else 54
-		plate(app, x, y, if compact then 104 else 108, "thumb", Color3.fromHex("FFC2D3"), likes).Name = "Likes"
+		local purse = UI.box(app.root, r.moneyX, r.moneyY, r.wallet, 36, UI.ink, 18)
+		purse.Name = "Wallet"
+		UI.outline(purse, 1.5, UI.white)
+		local half = r.wallet / 2
+		for i, value in ipairs({ app.profile.coins, app.profile.stats.likes or 0 }) do
+			local x = (i - 1) * half + 5
+			local badge = UI.box(purse, x, 6, 24, 24, if i == 1 then UI.gold else UI.coral, 12)
+			UI.mark(badge, if i == 1 then "star" else "thumb", 5, 5, 14)
+			UI.text(purse, tostring(value), x + 25, 0, half - 34, 36, 16, UI.white)
+		end
 	end
 	local trial = trialBanner(app)
-	local cardW = math.floor(math.min(262, (w - 34) / 2))
-	local mainH = if compact then 70 else 88
-	local botH = if compact then 40 else 46
-	local y = h - dock - mainH - botH - 22
-	local two = modeCard(app, 2, w / 2 - 6 - cardW, y, cardW, mainH, botH)
-	local four = modeCard(app, 4, w / 2 + 6, y, cardW, mainH, botH)
-	local stripW = math.min(cardW * 2 + 12, 400)
-	local shown = if compact
-		then Mission.strip(app, 10, 74, 276)
-		else Mission.strip(app, (w - stripW) / 2, y - 54, stripW)
-	if app.state.cancelled and app.state.mode then
-		local mode = app.state.mode
-		UI.button(
-			app.root,
-			"매칭 취소됨 · " .. mode .. "인 다시 대기",
-			w / 2 - 145,
-			y - (if shown and not compact then 108 else 58),
-			290,
-			46,
-			UI.paper,
-			function()
-				app.send("QueueJoin", mode)
-			end,
-			"redo"
-		)
+	local two = modeCard(app, r, 2, r.y)
+	local four = modeCard(app, r, 4, r.y + r.row + r.gap + 2)
+	if app.state.cancelled and not app.cancelShown then
+		app.cancelShown = true
+		app.toast("매칭이 취소됐어요. 인원을 골라 다시 시작해요.")
 	end
 	local function tick()
-		local short = cardW < 220
-		two.Text = string.format(if short then "%d/2 대기" else "%d/2 대기 · 35초", app.two)
-		four.Text = string.format(if short then "%d/4 대기" else "%d/4 대기 · 45초", app.four)
+		two.Text = string.format(if r.small then "%d/2 · %d초" else "%d/2 대기 · %d초", app.two, Config.Draw[2])
+		four.Text = string.format(if r.small then "%d/4 · %d초" else "%d/4 대기 · %d초", app.four, Config.Draw[4])
 		if trial then
 			trial()
 		end
@@ -242,7 +164,8 @@ local function queueHud(app: any): any
 	local compact = h < 380
 	local width = math.min(440, w - 24)
 	local height = if compact then 156 else 204
-	local card = UI.card(app.root, (w - width) / 2, h - height - 18, width, height, UI.paper, 22)
+	app.cancelShown = false
+	local card = UI.card(app.root, w - width - 12, 10, width, height, UI.paper, 22)
 	local status = UI.text(card, "", 18, 8, width - 110, 34, 22, nil, true)
 	local clock = UI.text(card, "", width - 86, 8, 68, 34, 18, UI.muted)
 	-- One seat per player. Filled seats pop in as people join.
@@ -320,7 +243,7 @@ function Lobby.intermission(app: any): any
 	local packet = app.state
 	local preparing = packet.state == "Preparing"
 	local tint = if packet.mode == 2 then UI.coral else UI.mint
-	UI.backdrop(app, tint:Lerp(UI.white, 0.3))
+	UI.backdrop(app, tint)
 	local frame = UI.box(app.root, 0, 0, w, h, nil)
 	local width = math.min(w - 36, 500)
 	local height = math.min(290, h - 30)
@@ -331,23 +254,35 @@ function Lobby.intermission(app: any): any
 	tape.BackgroundTransparency = 0.1
 	local caption = if preparing then "이번에 그릴 주제" else "그림을 합치고 있어요"
 	UI.text(note, caption, 10, 20, width - 20, 28, 18, UI.muted)
-	local topicH = height - 146
+	local topicH = height - 168
 	local topic = UI.text(note, Topics[packet.topicId], 16, 48, width - 32, topicH, 68)
+	local goal = Challenge.goals[packet.challenge]
+	local mission = UI.box(note, 14, height - 130, width - 28, 28, UI.ink, 14)
+	UI.text(mission, goal.title .. "  ·  " .. goal.hint, 6, 0, width - 40, 28, 15, UI.gold)
 	local label = require(Shared.CanvasMath).region(packet.mode, packet.region).label
 	local rowY = height - 88
 	UI.box(note, 18, rowY - 8, width - 36, 2, UI.faint)
 	UI.minimap(note, 22, rowY + 6, 66, packet.mode, packet.region, packet.bots)
 	local where = if preparing then "나는 " .. label else "잠시만요!"
 	UI.text(note, where, 100, rowY + 6, width - 200, 38, 25, UI.red)
-	UI.text(note, "이 부분만 그려요", 100, rowY + 42, width - 200, 24, 15, UI.muted).Visible = preparing
+	UI.text(
+		note,
+		if packet.bots then "봇과 연습" else "도전 성공 +" .. Config.ChallengeBonus .. "코인",
+		100,
+		rowY + 42,
+		width - 200,
+		24,
+		15,
+		UI.muted
+	).Visible =
+		preparing
 	local badge = UI.box(note, width - 55, rowY + 39, 66, 66, UI.ink, 33)
 	badge.AnchorPoint = Vector2.new(0.5, 0.5)
 	badge.Visible = preparing
 	local number = UI.text(badge, "", 5, 4, 56, 56, 42, UI.gold)
 	if preparing and top >= 54 then
 		local tip = tips[(packet.topicId + packet.region) % #tips + 1]
-		local line = UI.box(frame, (w - width) / 2, top + height + 16, width, 34, UI.paper, 17)
-		UI.text(line, tip, 14, 0, width - 28, 34, 16)
+		UI.text(frame, tip, 12, top + height + 12, w - 24, 32, 17, UI.ink)
 	end
 	if preparing and not app.settings.reduce then
 		topic.AnchorPoint = Vector2.new(0.5, 0.5)

@@ -5,6 +5,7 @@ local RunService = game:GetService("RunService")
 local Shared = game:GetService("ReplicatedStorage"):WaitForChild("HalfDraw")
 local Config = require(Shared.Config)
 local Math = require(Shared.CanvasMath)
+local Challenge = require(Shared.Challenge)
 local Codec = require(Shared.ArtworkCodec)
 local Topics = require(Shared.Topics)
 local Queue = require(script.Parent.QueueService)
@@ -23,10 +24,11 @@ local queue = Queue.new()
 local matches: { [string]: any } = {}
 local byId: { [number]: any } = {}
 local joining: { [Player]: number } = {}
+local previousChallenge: { [number]: number } = {}
 local recent: { [number]: { number } } = {}
 local tokens = 0
 local rng = Random.new()
-local anchored: { [BasePart]: boolean } = setmetatable({}, { __mode = "k" }) :: any
+local RoundLock = require(script.Parent.RoundLock)
 local function now(): number
 	return workspace:GetServerTimeNow()
 end
@@ -35,17 +37,11 @@ local function get(id: number): Player?
 	return Players:GetPlayerByUserId(id)
 end
 
-local function lock(player: Player?, on: boolean)
-	local char = player and player.Character
+local function lock(player: Player)
+	local char = player.Character
 	local root = char and char:FindFirstChild("HumanoidRootPart")
 	if root and root:IsA("BasePart") then
-		if on and anchored[root] == nil then
-			anchored[root] = root.Anchored
-			root.Anchored = true
-		elseif not on and anchored[root] ~= nil then
-			root.Anchored = anchored[root]
-			anchored[root] = nil
-		end
+		RoundLock.acquire(player.UserId, root)
 	end
 end
 
@@ -80,7 +76,7 @@ local function close(m: any, cancelled: boolean)
 	m.state = "Closed"
 	forEach(m, function(p, id)
 		byId[id] = nil
-		lock(p, false)
+		RoundLock.release(id)
 		lobby(p, m.mode, cancelled)
 	end)
 	matches[m.id] = nil
@@ -100,12 +96,13 @@ local function start(ids: { number }, botMode: number?)
 	local m = if botMode
 		then Match.withBots(ids[1], botMode, key, topic, stamp, roll)
 		else Match.new(ids, key, topic, stamp, roll)
+	Match.rotateChallenge(m, previousChallenge)
 	matches[m.id] = m
 	for _, id in ipairs(ids) do
 		local player = assert(get(id))
 		byId[id] = m
 		m.boards[id] = Canvas.new(m.mode, hooks.rights(player), stamp)
-		lock(player, true)
+		lock(player)
 		if not botMode then
 			log(player, "match_start")
 		end
@@ -205,7 +202,7 @@ local function leaveMatch(player: Player, m: any, replay: boolean)
 	local wasReveal = m.state == "Reveal"
 	Match.leave(m, id)
 	byId[id] = nil
-	lock(player, false)
+	RoundLock.release(id)
 	if m.state == "Closed" then
 		close(m, not wasReveal)
 	elseif not wasReveal then
@@ -215,6 +212,8 @@ local function leaveMatch(player: Player, m: any, replay: boolean)
 		end
 		state(m)
 	end
+	-- A replay can fail eligibility or wait on a rights lookup. Always end the old view first.
+	lobby(player)
 	if replay and wasReveal then
 		log(player, "replay")
 		if m.bots then
@@ -222,8 +221,6 @@ local function leaveMatch(player: Player, m: any, replay: boolean)
 		else
 			join(player, m.mode)
 		end
-	else
-		lobby(player)
 	end
 end
 
@@ -252,6 +249,16 @@ local function reveal(m: any)
 			end
 		end
 	end
+	local achieved, team = {}, not m.missing and not m.bots
+	m.eligible = table.create(m.mode, false)
+	for slot, id in ipairs(participants) do
+		if id ~= 0 then
+			m.eligible[slot] = Canvas.eligible(m.boards[id])
+			achieved[id] = m.eligible[slot]
+				and Challenge.progress(m.challenge, pieces[slot], slot) >= Challenge.goals[m.challenge].target
+			team = team and achieved[id]
+		end
+	end
 	local pixels = Math.compose(m.mode, pieces)
 	m.art = {
 		id = m.id,
@@ -269,6 +276,10 @@ local function reveal(m: any)
 	forEach(m, function(player, id)
 		Net.send(player, "RevealResult", {
 			state = "Reveal",
+			challenge = m.challenge,
+			achieved = achieved[id],
+			team = team,
+			eligible = m.eligible,
 			id = m.id,
 			mode = m.mode,
 			deadline = m.deadline,
@@ -279,14 +290,11 @@ local function reveal(m: any)
 			bots = m.bots == true,
 		})
 		if m.bots then
-			if Canvas.eligible(m.boards[id]) then
-				task.defer(hooks.mission, player, "draw")
-			end
 			return
 		end
 		log(player, "match_complete")
-		if Canvas.eligible(m.boards[id]) then
-			task.defer(hooks.reward, player, m.id, m.mode)
+		if m.eligible[m.regions[id]] then
+			task.defer(hooks.reward, player, m.id, m.mode, achieved[id])
 		end
 	end)
 end
@@ -310,7 +318,7 @@ function Play.track(player: Player)
 	player.CharacterAdded:Connect(function(character)
 		local root = character:WaitForChild("HumanoidRootPart", 10)
 		if root and player.Character == character and byId[player.UserId] then
-			lock(player, true)
+			lock(player)
 		end
 	end)
 end
@@ -321,6 +329,8 @@ function Play.remove(player: Player)
 	if m then
 		leaveMatch(player, m, false)
 	end
+	RoundLock.release(player.UserId)
+	previousChallenge[player.UserId] = nil
 	recent[player.UserId] = nil
 end
 
@@ -393,7 +403,6 @@ function Play.start(adapters: any)
 			return
 		end
 		log(player, "recommend")
-		task.defer(hooks.mission, player, "praise")
 		local totals = Honor.count(m)
 		forEach(m, function(other, otherId)
 			Net.send(other, "Votes", m.id, totals, m.votes[otherId])

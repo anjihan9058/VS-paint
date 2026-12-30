@@ -13,6 +13,7 @@ return table.freeze({
 	MaxSaved = 20,
 	BlockLimit = 100,
 	Reward = 10,
+	ChallengeBonus = 5,
 	LikeCoins = 3,
 	LikesPerPair = 3,
 	BoardSize = 10,

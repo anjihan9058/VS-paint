@@ -3,6 +3,8 @@
 local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
 local UI = require(script.Parent.UI)
+local Config = require(game:GetService("ReplicatedStorage"):WaitForChild("HalfDraw").Config)
+local Catalog = require(game:GetService("ReplicatedStorage"):WaitForChild("HalfDraw").Catalog)
 local Hall = {}
 
 local medals = {
@@ -65,6 +67,166 @@ local function draw(root: Frame, id: string, rows: { any }, sample: boolean)
 	end
 	local note = if sample then "Studio 예시 순위예요. 실제 기록이 쌓이면 바뀌어요." else notes[id]
 	UI.text(root, note, 16, h - foot, w - 32, foot - 6, 25, UI.muted)
+end
+
+function Hall.mount(app: any)
+	local split = app.w >= 558 and app.h <= 500
+	local panel, w, h = UI.modal(app, "명예의 전당", if split then 740 else 570, 620, app.close, UI.gold)
+	local successes = app.profile.stats.challenges or 0
+	local first = Catalog.byId.challenge5
+	local item = if successes < (first.goal or 1) then first else Catalog.byId.challenge25
+	local target = item.goal or 1
+	local wideHeader = w >= 440
+	local progressW = if wideHeader then 184 else w - 28
+	local extra = if wideHeader then 0 else 54
+	local progress = UI.button(
+		panel,
+		"",
+		if wideHeader then w - 250 else 14,
+		if wideHeader then 6 else 70,
+		progressW,
+		44,
+		UI.ink,
+		function()
+			app.open("shop", item.id)
+		end
+	)
+	progress.Name = "ChallengeTitle"
+	UI.mark(progress, "star", 10, 9, 20, UI.gold)
+	UI.text(
+		progress,
+		item.label .. "  " .. math.min(successes, target) .. "/" .. target,
+		36,
+		2,
+		progressW - 44,
+		24,
+		15,
+		UI.white
+	)
+	local track = UI.box(progress, 36, 29, progressW - 48, 5, UI.ink2, 3)
+	UI.box(track, 0, 0, (progressW - 48) * math.min(1, successes / target), 5, UI.mint, 3).Visible = successes > 0
+	local side = if split then math.floor(w * 0.43) else w
+	local weekly = app.board ~= "all"
+	local packet = app.hall
+	local rows = if not packet then {} elseif weekly then packet.week else packet.all
+	local sample = packet and packet.sample
+	local score = app.profile.stats.likes or 0
+	if weekly then
+		score = if packet and packet.weekId and packet.weekId > app.profile.weekId then 0 else app.profile.weekly
+	end
+	local rank = nil
+	for i, row in ipairs(rows) do
+		if not sample and row.id == Players.LocalPlayer.UserId then
+			rank = i
+		end
+	end
+	local tabW = (side - 36) / 2
+	for i, title in ipairs({ "이번 주", "역대 누적" }) do
+		local selected = (i == 1) == weekly
+		UI.button(
+			panel,
+			title,
+			13 + (i - 1) * (tabW + 10),
+			70 + extra,
+			tabW,
+			44,
+			if selected then UI.ink else UI.white,
+			function()
+				app.board = if i == 1 then "week" else "all"
+				app.render()
+			end,
+			if i == 1 then "star" else "trophy"
+		)
+	end
+	local personal = if rank then "내 순위 " .. rank .. "위" else "내 추천 " .. score .. "개"
+	local goal = if rank
+		then "추천 " .. score .. "개"
+		elseif sample then "Studio 예시 순위"
+		elseif not packet or not packet.weekId then "집계 중"
+		elseif #rows < Config.BoardSize then (if score > 0 then "순위 갱신 중" else "첫 추천으로 진입")
+		else "10위 " .. rows[Config.BoardSize].value .. "개"
+	local mine = UI.box(panel, 12, 122 + extra, side - 24, 32, UI.mint, 12)
+	UI.text(mine, personal .. "   ·   " .. goal, 4, 0, side - 32, 32, 16)
+	local rowH = 49
+	local listTop = if split then 66 else 159 + extra
+	local offset = if split then 0 else 90
+	local listX = if split then side else 8
+	local listW = w - listX - 8
+	local scroll = UI.scroll(panel, listX, listTop, listW, h - listTop - 8, offset + rowH * #rows + 8)
+	local info = if split then UI.scroll(panel, 8, 158, side - 16, h - 166, 126) else scroll
+	local infoW = side - 32
+	local prize = UI.box(info, 6, 4, infoW, 34, UI.ink, 10)
+	UI.mark(prize, "crown", 8, 8, 18, UI.gold)
+	UI.text(
+		prize,
+		if weekly then "1위  ·  황금 붓 + 거장 칭호" else "TOP 10  ·  황금 거장 의상 + 칭호",
+		30,
+		0,
+		infoW - 35,
+		34,
+		15,
+		UI.gold
+	)
+	UI.text(info, "완성 후 다른 작가 한 명을 추천해요.", 6, 40, infoW, 22, 14, nil, true)
+	UI.text(
+		info,
+		"같은 작가에게 하루 " .. Config.LikesPerPair .. "표까지  ·  봇 제외",
+		6,
+		62,
+		infoW,
+		22,
+		14,
+		UI.muted,
+		true
+	)
+	if split then
+		UI.text(
+			info,
+			if weekly
+				then "월요일 0시 초기화 (한국 시간)"
+				else "지금까지 받은 추천을 모두 합쳐요.",
+			6,
+			84,
+			infoW,
+			22,
+			14,
+			UI.muted,
+			true
+		)
+		UI.text(
+			info,
+			"내 도전 성공  " .. (app.profile.stats.challenges or 0) .. "회",
+			6,
+			105,
+			infoW,
+			20,
+			14,
+			UI.ink2,
+			true
+		)
+	end
+	if #rows == 0 then
+		UI.text(scroll, "첫 번째 주인공이 되어 보세요!", 4, offset + 8, listW - 12, 24, 16)
+	end
+	local lineW = listW - 16
+	for i, row in ipairs(rows) do
+		local medal = medals[i]
+		local line =
+			UI.box(scroll, 6, offset + 4 + (i - 1) * rowH, lineW, 42, if medal then medal.row else UI.white, 12)
+		if rank == i then
+			UI.outline(line, 2, UI.coral)
+		end
+		local badge = UI.box(line, 6, 5, 32, 32, if medal then medal.back else UI.warm, 16)
+		UI.text(badge, tostring(i), 0, 0, 32, 32, 18)
+		if row.id > 0 then
+			UI.portrait(line, row.id, 44, 4, 34)
+		else
+			UI.mark(line, "star", 49, 9, 24)
+		end
+		UI.text(line, row.name, 86, 0, lineW - 166, 42, 17, nil, true)
+		UI.mark(line, "thumb", lineW - 75, 12, 18)
+		UI.text(line, tostring(row.value), lineW - 56, 0, 51, 42, 17)
+	end
 end
 
 function Hall.start(app: any, gui: Instance)
