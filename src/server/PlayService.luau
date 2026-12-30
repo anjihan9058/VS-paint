@@ -26,7 +26,7 @@ local joining: { [Player]: number } = {}
 local recent: { [number]: { number } } = {}
 local tokens = 0
 local rng = Random.new()
-local anchored: { [BasePart]: boolean } = setmetatable({}, { __mode = "k" }) :: any
+local RoundLock = require(script.Parent.RoundLock)
 local function now(): number
 	return workspace:GetServerTimeNow()
 end
@@ -35,17 +35,11 @@ local function get(id: number): Player?
 	return Players:GetPlayerByUserId(id)
 end
 
-local function lock(player: Player?, on: boolean)
-	local char = player and player.Character
+local function lock(player: Player)
+	local char = player.Character
 	local root = char and char:FindFirstChild("HumanoidRootPart")
 	if root and root:IsA("BasePart") then
-		if on and anchored[root] == nil then
-			anchored[root] = root.Anchored
-			root.Anchored = true
-		elseif not on and anchored[root] ~= nil then
-			root.Anchored = anchored[root]
-			anchored[root] = nil
-		end
+		RoundLock.acquire(player.UserId, root)
 	end
 end
 
@@ -80,7 +74,7 @@ local function close(m: any, cancelled: boolean)
 	m.state = "Closed"
 	forEach(m, function(p, id)
 		byId[id] = nil
-		lock(p, false)
+		RoundLock.release(id)
 		lobby(p, m.mode, cancelled)
 	end)
 	matches[m.id] = nil
@@ -105,7 +99,7 @@ local function start(ids: { number }, botMode: number?)
 		local player = assert(get(id))
 		byId[id] = m
 		m.boards[id] = Canvas.new(m.mode, hooks.rights(player), stamp)
-		lock(player, true)
+		lock(player)
 		if not botMode then
 			log(player, "match_start")
 		end
@@ -205,7 +199,7 @@ local function leaveMatch(player: Player, m: any, replay: boolean)
 	local wasReveal = m.state == "Reveal"
 	Match.leave(m, id)
 	byId[id] = nil
-	lock(player, false)
+	RoundLock.release(id)
 	if m.state == "Closed" then
 		close(m, not wasReveal)
 	elseif not wasReveal then
@@ -215,6 +209,8 @@ local function leaveMatch(player: Player, m: any, replay: boolean)
 		end
 		state(m)
 	end
+	-- A replay can fail eligibility or wait on a rights lookup. Always end the old view first.
+	lobby(player)
 	if replay and wasReveal then
 		log(player, "replay")
 		if m.bots then
@@ -222,8 +218,6 @@ local function leaveMatch(player: Player, m: any, replay: boolean)
 		else
 			join(player, m.mode)
 		end
-	else
-		lobby(player)
 	end
 end
 
@@ -307,7 +301,7 @@ function Play.track(player: Player)
 	player.CharacterAdded:Connect(function(character)
 		local root = character:WaitForChild("HumanoidRootPart", 10)
 		if root and player.Character == character and byId[player.UserId] then
-			lock(player, true)
+			lock(player)
 		end
 	end)
 end
@@ -318,6 +312,7 @@ function Play.remove(player: Player)
 	if m then
 		leaveMatch(player, m, false)
 	end
+	RoundLock.release(player.UserId)
 	recent[player.UserId] = nil
 end
 
