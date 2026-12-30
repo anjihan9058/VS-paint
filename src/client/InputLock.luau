@@ -27,6 +27,28 @@ task.spawn(function()
 	end
 end)
 
+-- Roblox shades the joystick's touch area grey once as a hint. It reads as a stray box over the island.
+local function clearShade(object: Instance)
+	if object.Name ~= "DynamicThumbstickFrame" or not object:IsA("Frame") then
+		return
+	end
+	local function clear()
+		if object.BackgroundTransparency ~= 1 then
+			object.BackgroundTransparency = 1
+		end
+	end
+	object:GetPropertyChangedSignal("BackgroundTransparency"):Connect(clear)
+	clear()
+end
+
+task.spawn(function()
+	local screen = localPlayer:WaitForChild("PlayerGui")
+	screen.DescendantAdded:Connect(clearShade)
+	for _, object in ipairs(screen:GetDescendants()) do
+		clearShade(object)
+	end
+end)
+
 function Lock.set(on: boolean)
 	local camera = workspace.CurrentCamera
 	if on and land then
