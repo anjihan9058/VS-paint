@@ -117,16 +117,6 @@ function Props.bush(base: CFrame, size: number, leaf: string, bloom: string?)
 	end
 end
 
-function Props.hedge(base: CFrame, length: number, bloom: string)
-	part("Hedge", V(length, 2, 1.8), base * C(0, 1, 0), "55AC62", true)
-	part("HedgeTop", V(length - 0.5, 0.5, 1.3), base * C(0, 2.2, 0), "74C774")
-	local count = math.floor(length / 2.2)
-	for i = 1, count do
-		local x = (i - (count + 1) / 2) * 2.2
-		ball("Bloom", base * C(x, 1.5 + (i % 2) * 0.5, 0.95), 0.55, bloom)
-	end
-end
-
 function Props.flower(base: CFrame, hex: string, phase: number)
 	disc("Stem", base * C(0, 0.5, 0), 0.14, 1.3, "4E9E57")
 	blob("Leaf", base * C(0.3, 0.4, 0) * CFrame.Angles(0, 0, rad(28)), V(0.62, 0.12, 0.3), "68B866")
@@ -135,23 +125,10 @@ function Props.flower(base: CFrame, hex: string, phase: number)
 	blob("Pollen", face * C(0, 0.12, 0), V(0.42, 0.32, 0.42), "FFD75E")
 end
 
--- Raised round bed. Two rings of flowers around a clipped bush.
-function Props.bed(base: CFrame, radius: number, first: string, second: string)
-	Build.ring("BedWall", base * C(0, -0.4, 0), radius, 0.8, 1.5, 14, { "FFF4DA", "F3DDB4" }, true, Material.Limestone)
-	disc("BedSoil", base * C(0, 0.4, 0), radius * 2, 0.9, "7A5440", true, Material.Ground)
-	ball("BedBush", base * C(0, 1.5, 0), radius * 0.95, "5CB56A")
-	ball("BedBush", base * C(0, 2.5, 0), radius * 0.66, "86D47F")
-	local count = math.floor(radius * 3)
-	for i = 0, count - 1 do
-		local turn = CFrame.Angles(0, i * math.pi * 2 / count, 0)
-		Props.flower(base * turn * C(0, 0.7, radius * 0.72), if i % 2 == 0 then first else second, i * 0.7)
-	end
-end
-
 -- Furniture -----------------------------------------------------------------------------------------
 
--- A pencil lamp. String lights hang from the returned point.
-function Props.lamp(base: CFrame, hex: string): Vector3
+-- A pencil lamp.
+function Props.lamp(base: CFrame, hex: string)
 	disc("LampFoot", base * C(0, 0.25, 0), 2.3, 0.7, ink, true)
 	disc("LampFoot", base * C(0, 0.75, 0), 1.6, 0.4, gold, true, Material.Metal)
 	disc("LampPost", base * C(0, 5.6, 0), 0.7, 9.4, hex, true)
@@ -174,29 +151,6 @@ function Props.lamp(base: CFrame, hex: string): Vector3
 	glow.Range = 20
 	glow.Brightness = 0.6
 	glow.Parent = globe
-	return (base * C(0, 12.6, 0)).Position
-end
-
--- Slack wires with little bulbs between neighbouring points.
-function Props.strings(points: { Vector3 }, sag: number)
-	for i = 1, #points - 1 do
-		local a, b = points[i], points[i + 1]
-		local bulbs = math.max(3, math.floor((b - a).Magnitude / 3.4))
-		local last = a
-		for k = 1, bulbs do
-			local t = k / bulbs
-			local spot = a:Lerp(b, t) - V(0, sag * 4 * t * (1 - t), 0)
-			local wire = rod("Wire", last, spot, 0.12, ink)
-			wire.CastShadow = false
-			wire.CanQuery = false
-			last = spot
-			if k < bulbs then
-				local bulb = ball("Bulb", C(spot - V(0, 0.42, 0)), 0.72, crayons[(i + k) % 6 + 1], Material.Neon)
-				bulb.CastShadow = false
-				bulb.CanQuery = false
-			end
-		end
-	end
 end
 
 local function seat(cf: CFrame, size: Vector3)
@@ -222,27 +176,6 @@ function Props.bench(base: CFrame, hex: string)
 		part("BenchLeg", V(0.4, 1.6, 2.1), base * C(side * 3, 0.8, -0.1), ink, true)
 		part("BenchArm", V(0.4, 2.6, 0.4), base * C(side * 3, 2.6, -1.4), ink)
 		seat(base * C(side * 1.6, 2, 0), V(2.6, 0.3, 2.1))
-	end
-end
-
-function Props.parasol(base: CFrame, first: string, second: string)
-	disc("TableFoot", base * C(0, 0.15, 0), 2.4, 0.3, ink, true)
-	disc("TablePole", base * C(0, 5, 0), 0.34, 10, "FFF4DA", true)
-	disc("TableTop", base * C(0, 3, 0), 5.4, 0.35, "FFF4DA", true)
-	disc("TableRim", base * C(0, 2.8, 0), 5.7, 0.2, first)
-	Build.tent("Parasol", base * C(0, 11.4, 0), 6.4, 2.8, { first, second }, 8)
-	ball("ParasolTip", base * C(0, 11.6, 0), 0.8, gold, Material.Metal)
-	for i = 0, 2 do
-		local spot = base * CFrame.Angles(0, i * math.pi * 2 / 3, 0) * C(0, 0, 4.4)
-		disc("StoolLeg", spot * C(0, 0.8, 0), 0.5, 1.6, ink, true)
-		disc("Stool", spot * C(0, 1.8, 0), 2.3, 0.45, if i % 2 == 0 then first else second, true)
-		seat(spot * C(0, 2.15, 0), V(1.9, 0.25, 1.9))
-	end
-	-- Cups of crayons to share.
-	disc("Cup", base * C(0.9, 3.7, 0.9), 0.8, 1, second)
-	for i = 0, 2 do
-		local lean = CFrame.Angles(rad(8 * (i - 1)), 0, rad(10 * (i - 1)))
-		disc("CupCrayon", base * C(0.9, 4.4, 0.9) * lean, 0.2, 1.4, crayons[i * 2 + 1])
 	end
 end
 

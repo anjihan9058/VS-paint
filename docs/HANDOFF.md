@@ -17,6 +17,7 @@
 | --- | --- | --- |
 | 종료 후 이동 | [PlayService](../src/server/PlayService.luau), [RoundLock](../src/server/RoundLock.luau), [InputLock](../src/client/InputLock.luau) | 자동 종료, 직접 복귀, 재시작 중 리스폰 뒤 키보드와 조이스틱 이동 |
 | 시작 방식과 봇 채우기 | [PlayService](../src/server/PlayService.luau), [QueueService](../src/server/QueueService.luau), [PlazaTown](../src/server/PlazaTown.luau), [GuideController](../src/client/GuideController.luau) | 첫 판 3초, 이후 10초, 포털 걸어 들어가기, 사람 둘 이상과 봇이 섞인 판의 보상과 추천 |
+| 로비 배치 | [Island](../src/server/Island.luau)의 자리 목록, [Plaza](../src/server/Plaza.luau), [PlazaArt](../src/server/PlazaArt.luau), [PlazaTown](../src/server/PlazaTown.luau) | 가운데를 비운 채 유지, 첫 화면에서 두 포털이 보이는지, 포털까지 6초 안쪽 |
 | 모바일 화면과 도화지 | [LobbyLayout](../src/shared/LobbyLayout.luau), [DrawingLayout](../src/shared/DrawingLayout.luau), [DrawingPaper](../src/client/DrawingPaper.luau), [PaintPanel](../src/client/PaintPanel.luau), [PaintTools](../src/client/PaintTools.luau) | 노치, 종이 끝, 2배 확대와 지도 이동, 도형 미리보기, 대체 렌더러 |
 | 편집과 동기화 | [DrawingSession](../src/client/DrawingSession.luau), [Canvas](../src/shared/Canvas.luau), [StrokeValidation](../src/shared/StrokeValidation.luau), [CanvasService](../src/server/CanvasService.luau) | 반투명 획, 레이어 복제·숨김·복원, ACK 유실, 마감 직전의 제출, 흰 여백 없는 그림의 보상 |
 | 결과와 저장 | [CanvasMath](../src/shared/CanvasMath.luau), [ColorCodec](../src/shared/ColorCodec.luau), [ResultController](../src/client/ResultController.luau) | 좌우·사분면 접합, 구형 정사각형, 4,096색 경계, 작품 확대 중 자동 복귀 |

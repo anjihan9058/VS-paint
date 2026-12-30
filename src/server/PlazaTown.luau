@@ -312,15 +312,4 @@ function Town.easel(base: CFrame, hex: string)
 	Props.bucket(base * C(7.6, 1, 6.4), gold, 3)
 end
 
-function Town.smallEasel(base: CFrame)
-	for _, side in ipairs({ -1, 1 }) do
-		local spot = base * C(side * 1.9, 4.8, -0.5) * CFrame.Angles(0, 0, rad(side * 9))
-		part("Tripod", V(0.5, 10, 0.5), spot, "9A6545", true, Material.Wood)
-	end
-	part("Tripod", V(0.5, 9.8, 0.5), base * C(0, 4.6, -2) * CFrame.Angles(rad(16), 0, 0), "865539")
-	part("Ledge", V(6.8, 0.45, 1.3), base * C(0, 2.9, 0.1), "865539")
-	part("SmallFrame", V(6.9, 6.9, 0.4), base * C(0, 6.5, -0.1), ink)
-	Town.canvas("SmallCanvas", V(6.2, 6.2, 0.2), base * C(0, 6.5, 0.2), "whole")
-end
-
 return Town
