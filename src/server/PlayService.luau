@@ -243,7 +243,7 @@ local function reveal(m: any)
 			if id == 0 then
 				bot += 1
 				labels[slot] = Artist.names[bot]
-				pieces[slot] = Artist.draw(m.topicId, m.mode, slot, function()
+				pieces[slot] = Artist.tile(m.topicId, m.mode, slot, function()
 					return rng:NextNumber()
 				end)
 			end
@@ -255,7 +255,8 @@ local function reveal(m: any)
 		if id ~= 0 then
 			m.eligible[slot] = Canvas.eligible(m.boards[id])
 			achieved[id] = m.eligible[slot]
-				and Challenge.progress(m.challenge, pieces[slot], slot) >= Challenge.goals[m.challenge].target
+				and Challenge.progress(m.challenge, pieces[slot], slot, m.mode)
+					>= Challenge.goals[m.challenge].target
 			team = team and achieved[id]
 		end
 	end

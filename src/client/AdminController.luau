@@ -80,10 +80,6 @@ local function details(app: any, parent: Frame, width: number, height: number)
 		UI.text(s, item.hint, 7, 138, w, 48, 15, UI.muted, true)
 	end
 	UI.box(s, 6, 200, w, 2, UI.faint)
-	if item.kind == "tools" then
-		UI.text(s, "도구 권한은 Roblox 소유권을 확인해 적용해요.", 7, 214, w - 6, 48, 14, UI.muted)
-		return
-	end
 	UI.text(s, "관리자 지급 내역 변경", 7, 211, w, 30, 16, nil, true)
 	local userId = field(s, 6, 249, w, "대상 Roblox UserId")
 	for i, action in ipairs({ "grant", "revoke" }) do

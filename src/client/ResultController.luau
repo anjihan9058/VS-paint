@@ -11,6 +11,8 @@ local UI = require(script.Parent.UI)
 local Renderer = require(script.Parent.CanvasRenderer)
 local Effects = require(script.Parent.Effects)
 local Sound = require(script.Parent.Sound)
+local Layout = require(Shared.DrawingLayout)
+local PaintUI = require(script.Parent.PaintUI)
 local Result = {}
 
 local function name(art: any, index: number): string
@@ -105,20 +107,86 @@ local function report(app: any, art: any)
 	selectButtons()
 end
 
-local function renderImage(app: any, root: Frame, art: any, x: number, y: number, size: number)
+local function bindViewer(
+	app: any,
+	root: Frame,
+	inset: Frame,
+	image: ImageLabel,
+	timer: TextLabel,
+	size: number,
+	height: number
+)
+	-- Reparent the renderer rather than allocating a second image or a second frame pool.
+	local function enlarge()
+		if not image.Visible or app.report or image.Parent ~= inset then
+			return
+		end
+		local layout = Layout.view(app.w, app.h, size / height, app.free)
+		local panel = UI.box(root, 0, 0, app.w, app.h, nil)
+		panel.ZIndex = 30
+		panel.Name = "FullArtwork"
+		local shade = UI.box(panel, -100, -100, app.w + 200, app.h + 200, UI.ink)
+		shade.BackgroundTransparency = 0.03
+		local r = layout.art
+		local sheet = UI.box(panel, r.x, r.y, r.w, r.h, UI.white)
+		UI.outline(sheet, 3, UI.white)
+		image.Parent = sheet
+		local pos, extent, color = timer.Position, timer.Size, timer.TextColor3
+		local time = layout.timer
+		timer.Parent = panel
+		timer.TextColor3 = UI.white
+		UI.place(timer, time.x, time.y, time.w, time.h)
+		local function close()
+			if not panel.Parent then
+				return
+			end
+			image.Parent = inset
+			timer.Position, timer.Size, timer.TextColor3 = pos, extent, color
+			timer.Parent = root
+			panel:Destroy()
+		end
+		PaintUI.hit(panel, "DismissArtwork", -100, -100, app.w + 200, app.h + 200, close)
+		local c = layout.close
+		local b = UI.button(panel, "", c.x, c.y, c.w, c.h, UI.white, close, "close")
+		b.Name = "CloseArtwork"
+	end
+	local hit = PaintUI.hit(inset, "Enlarge", 0, 0, size, height, enlarge)
+	hit.ZIndex = 3
+	local badge = UI.box(hit, size - 20, -11, 28, 28, UI.white, 14)
+	UI.outline(badge, 2)
+	UI.mark(badge, "zoom", 6, 6, 16)
+end
+
+local function renderImage(
+	app: any,
+	root: Frame,
+	art: any,
+	x: number,
+	y: number,
+	size: number,
+	height: number,
+	timer: TextLabel
+)
 	local color = app.tint("frame", UI.gold)
-	local body = UI.card(root, x - 7, y - 7, size + 14, size + 14, color, 9)
-	local inset = UI.box(body, 7, 7, size, size, UI.white)
+	local body = UI.card(root, x - 7, y - 7, size + 14, height + 14, color, 9)
+	local inset = UI.box(body, 7, 7, size, height, UI.white)
 	if app.hidden[art.id] then
-		UI.text(inset, "숨긴 작품", 5, 0, size - 10, size, 21, UI.muted)
+		UI.text(inset, "숨긴 작품", 5, 0, size - 10, height, 21, UI.muted)
 		return
 	end
-	local image = Renderer.new(inset, 128, 128, app.settings.fallback)
+	local legacy = buffer.len(art.pixels) == 16384
+	local image = Renderer.new(
+		inset,
+		if legacy then 128 else 256,
+		if legacy or art.mode == 2 then 128 else 256,
+		app.settings.fallback
+	)
 	local step = image.write(art.pixels)
 	if step > 1 then
 		app.toast("축소 미리보기예요. 원본은 유지돼요.")
 	end
-	if app.played[art.id] or art.state ~= "Reveal" then
+	bindViewer(app, root, inset, image.label, timer, size, height)
+	if legacy or app.played[art.id] or art.state ~= "Reveal" then
 		return
 	end
 	app.played[art.id] = true
@@ -131,8 +199,8 @@ local function renderImage(app: any, root: Frame, art: any, x: number, y: number
 	local pieces = {}
 	for slot = 1, art.mode do
 		local region = Math.region(art.mode, slot)
-		local px, py = size * region.x / 128, size * region.y / 128
-		local pw, ph = size / 2, size * region.h / 128
+		local px, py = size * region.x / 256, size * region.y / 256
+		local pw, ph = size / 2, size / 2
 		local sx = if slot % 2 == 1 then -1 else 1
 		local sy = if art.mode == 2 then 0 elseif slot <= 2 then -1 else 1
 		local center = Vector2.new(px + pw / 2, py + ph / 2)
@@ -173,14 +241,14 @@ local function renderImage(app: any, root: Frame, art: any, x: number, y: number
 		end
 		Sound.play("snap")
 		Sound.play("win")
-		local flash = UI.box(inset, 0, 0, size, size, UI.white)
+		local flash = UI.box(inset, 0, 0, size, height, UI.white)
 		flash.ZIndex = 8
 		local fade = TweenService:Create(flash, TweenInfo.new(0.35), { BackgroundTransparency = 1 })
 		fade.Completed:Connect(function()
 			flash:Destroy()
 		end)
 		fade:Play()
-		Effects.confetti(root, x + size / 2, y + size * 0.45, size * 0.8)
+		Effects.confetti(root, x + size / 2, y + height * 0.45, size * 0.8)
 	end)
 end
 
@@ -283,14 +351,19 @@ function Result.mount(app: any): any
 	local detailH = chipsH + (if separate then 143 elseif live then 196 else 116)
 	local marginTop = if wide then 16 else 60
 	local available = if wide then h - (if separate then 94 else 40) else h - marginTop - detailH - 40
-	local size = math.floor(math.max(58, math.min(available, if wide then w - detailW - 74 else w - 44, 640)))
+	local aspect = if art.mode == 2 and buffer.len(art.pixels) ~= 16384 then 2 else 1
+	local size = 2
+		* math.floor(
+			math.max(58, math.min(available * aspect, if wide then w - detailW - 74 else w - 44, 640 * aspect)) / 2
+		)
+	local height = size / aspect
 	local groupX = (w - detailW - size - 46) / 2
 	local sheetX = if wide then groupX else (w - size) / 2
 	local sheetY = if wide
-		then (h - size - (if separate then 56 else 0)) / 2
-		else marginTop + math.max(0, (available - size) / 2)
+		then (h - height - (if separate then 56 else 0)) / 2
+		else marginTop + math.max(0, (available - height) / 2)
 	local dx = if wide then groupX + size + 46 else (w - detailW) / 2
-	local dy = if wide then math.max(8, (h - detailH - 52) / 2) else sheetY + size + 26
+	local dy = if wide then math.max(8, (h - detailH - 52) / 2) else sheetY + height + 26
 	local label = if live then "완성!" elseif art.review then "신고 검토" else "내 작품"
 	local titleX = if wide then dx else 14
 	local titleY = if wide then dy else 5
@@ -305,7 +378,7 @@ function Result.mount(app: any): any
 	end
 	UI.text(root, label .. "  ·  " .. Topics[art.topicId], titleX + 4, titleY, titleW - 78, 40, 25, nil, true)
 	local timer = UI.text(root, "", titleX + titleW - 72, titleY, 68, 40, 20, UI.red)
-	renderImage(app, root, art, sheetX, sheetY, size)
+	renderImage(app, root, art, sheetX, sheetY, size, height, timer)
 	local baseY = if wide then dy + 42 else dy
 	local footer = math.min(h - 57, baseY + detailH - 54)
 	local panel = UI.scroll(root, dx - 3, baseY, detailW + 10, footer - baseY - 4, detailH - 54)
@@ -437,7 +510,7 @@ function Result.mount(app: any): any
 			if total > (seen[i] or 0) then
 				Sound.play("pop")
 				if not app.settings.reduce then
-					Effects.emoji(root, row.emoji, sheetX + size * (i * 2 - 1) / 6, sheetY + size - 50)
+					Effects.emoji(root, row.emoji, sheetX + size * (i * 2 - 1) / 6, sheetY + height - 50)
 				end
 			end
 			seen[i] = total
@@ -453,8 +526,8 @@ function Result.mount(app: any): any
 				Sound.play("pop")
 				if not app.settings.reduce then
 					local spot = Math.region(art.mode, i)
-					local px, py = (spot.x + spot.w / 2) / 128, (spot.y + spot.h / 2) / 128
-					Effects.emoji(root, "👍", sheetX + size * px, sheetY + size * py)
+					local px, py = (spot.x + spot.w / 2) / 256, (spot.y + spot.h / 2) / (art.mode * 64)
+					Effects.emoji(root, "👍", sheetX + size * px, sheetY + height * py)
 				end
 			end
 			liked[i] = total

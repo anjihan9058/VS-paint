@@ -4,27 +4,31 @@ local shared = if script then game:GetService("ReplicatedStorage"):WaitForChild(
 local Canvas = if shared then require(shared.Canvas) else require("../shared/Canvas")
 local Validate = if shared then require(shared.StrokeValidation) else require("../shared/StrokeValidation")
 local Config = if shared then require(shared.Config) else require("../shared/Config")
+local Ink = if shared then require(shared.Ink) else require("../shared/Ink")
 local Session = {}
+local shapes = { line = true, box = true, ellipse = true, star = true }
 
 function Session.new(packet: any, send: (string, ...any) -> (), toast: (string) -> ()): any
-	local h = if packet.mode == 2 then 128 else 64
 	local doc: any = {
 		id = packet.id,
 		deadline = packet.deadline,
 		rights = packet.rights,
-		unit = if packet.rights.fine then 1 else 2,
 		tool = "pen",
-		size = 2,
-		color = 2,
+		size = 4,
+		sizes = { pen = 4, eraser = 12, marker = 9, diamond = 6, line = 3, box = 3, ellipse = 3, star = 3 },
+		alpha = 255,
+		color = Ink.palette[2],
+		recent = {},
+		tab = "palette",
+		revision = 0,
 		grid = false,
 		zoom = false,
 		panX = 0.5,
 		panY = 0.5,
 		page = 1,
-		picked = false,
 		seq = 0,
-		board = Canvas.new(h),
-		accepted = Canvas.new(h),
+		board = Canvas.new(),
+		accepted = Canvas.new(),
 		pending = {},
 		flight = nil,
 		nextAt = 0,
@@ -35,23 +39,83 @@ function Session.new(packet: any, send: (string, ...any) -> (), toast: (string) 
 	}
 
 	local function command(cmd: any)
-		Canvas.apply(doc.board, cmd, doc.unit)
+		Canvas.apply(doc.board, cmd)
+		if cmd.kind ~= "drag" and cmd.kind ~= "start" then
+			doc.revision += 1
+		end
 		table.insert(doc.pending, cmd)
 		doc.dirty = true
 	end
 
-	-- Copy a colour already on this sheet, then return to the pen.
-	function doc.pick(point: number)
-		if doc.lock or doc.board.brush then
+	local function editable(): boolean
+		if doc.lock or #doc.pending > 128 then
+			return false
+		end
+		if not doc.board.layers[doc.board.active].visible then
+			toast("숨긴 레이어예요. 눈을 눌러 켜 주세요.")
+			doc.tab = "layers"
+			doc.panelOpen = true
+			return false
+		end
+		return true
+	end
+
+	function doc.finish()
+		if doc.shape then
+			command(doc.shape)
+			doc.shape = nil
+		elseif doc.board.brush then
+			command({ kind = "finish" })
+		end
+	end
+
+	function doc.select(tool: string)
+		if doc.lock then
 			return
 		end
-		doc.color = buffer.readu8(doc.board.pixels, point)
-		doc.tool = "pen"
-		doc.picked = true
+		doc.finish()
+		doc.tool = tool
+		doc.size = doc.sizes[tool] or doc.sizes.pen
+	end
+
+	function doc.resize(size: number)
+		if doc.lock or not doc.sizes[doc.tool] then
+			return
+		end
+		doc.size = math.clamp(math.round(size), 1, Ink.maxSize)
+		doc.sizes[doc.tool] = doc.size
+	end
+
+	function doc.setColor(color: number)
+		if doc.lock then
+			return
+		end
+		doc.finish()
+		doc.color = color
+		if doc.tool == "eraser" or doc.tool == "picker" or doc.tool == "move" then
+			doc.select("pen")
+		end
+	end
+
+	-- Pick the visible, composited colour including translucent layers.
+	function doc.pick(point: number)
+		if doc.lock or doc.board.brush or doc.shape then
+			return
+		end
+		doc.setColor(buffer.readu32(doc.board.pixels, point * 4) % 0x1000000)
+		doc.select("pen")
+	end
+
+	function doc.layer(op: string, index: number)
+		if doc.lock or #doc.pending > 128 then
+			return
+		end
+		doc.finish()
+		command({ kind = "layer", op = op, index = index })
 	end
 
 	function doc.clear()
-		if doc.lock or #doc.pending > 128 then
+		if not editable() then
 			return
 		end
 		doc.finish()
@@ -63,34 +127,80 @@ function Session.new(packet: any, send: (string, ...any) -> (), toast: (string) 
 			doc.pick(point)
 			return
 		end
-		if doc.lock or doc.board.brush or #doc.pending > 128 then
+		if doc.tool == "move" or doc.board.brush or doc.shape or not editable() then
 			return
 		end
+		if doc.tool ~= "eraser" then
+			local i = table.find(doc.recent, doc.color)
+			if i then
+				table.remove(doc.recent, i)
+			end
+			table.insert(doc.recent, 1, doc.color)
+			if #doc.recent > 6 then
+				table.remove(doc.recent)
+			end
+		end
 		if doc.tool == "fill" then
-			command({ kind = "fill", color = doc.color, points = { point } })
+			command({ kind = "fill", color = doc.color, alpha = doc.alpha, points = { point } })
+		elseif shapes[doc.tool] then
+			doc.shape = {
+				kind = "shape",
+				tool = doc.tool,
+				size = doc.size,
+				color = doc.color,
+				alpha = doc.alpha,
+				points = {
+					point,
+					point,
+				},
+			}
+			doc.dirty = true
 		else
-			command({ kind = "start", tool = doc.tool, size = doc.size, color = doc.color, points = { point } })
+			command({
+				kind = "start",
+				tool = doc.tool,
+				size = doc.size,
+				color = doc.color,
+				alpha = doc.alpha,
+				points = {
+					point,
+				},
+			})
 		end
 	end
 
 	function doc.drag(point: number)
-		if doc.lock or not doc.board.brush or point == doc.board.brush.last or #doc.pending > 128 then
+		if doc.lock or #doc.pending > 128 then
+			return
+		end
+		if doc.shape then
+			if point ~= doc.shape.points[2] then
+				doc.shape.points[2] = point
+				doc.dirty = true
+			end
+			return
+		end
+		if not doc.board.brush or point == doc.board.brush.last then
 			return
 		end
 		local prev = doc.pending[#doc.pending]
 		if prev and prev.kind == "drag" and #prev.points < 4 then
 			table.insert(prev.points, point)
-			Canvas.apply(doc.board, { kind = "drag", points = { point } }, doc.unit)
+			Canvas.apply(doc.board, { kind = "drag", points = { point } })
 			doc.dirty = true
 		else
 			command({ kind = "drag", points = { point } })
 		end
 	end
 
-	function doc.finish()
-		if doc.board.brush then
-			command({ kind = "finish" })
+	-- A shape is previewed on a private copy. Only the final geometry enters history or the network.
+	function doc.preview(): buffer
+		if not doc.shape then
+			return doc.board.pixels
 		end
+		local preview = Canvas.clone(doc.board)
+		Canvas.apply(preview, doc.shape)
+		return preview.pixels
 	end
 
 	function doc.history(kind: string)
@@ -128,7 +238,7 @@ function Session.new(packet: any, send: (string, ...any) -> (), toast: (string) 
 		end
 		if seq == current.seq and (reason == "" or reason == "duplicate") then
 			for _, op in ipairs(current.ops) do
-				Canvas.apply(doc.accepted, op, doc.unit)
+				Canvas.apply(doc.accepted, op)
 			end
 			doc.seq = seq
 			doc.flight = nil
@@ -137,6 +247,8 @@ function Session.new(packet: any, send: (string, ...any) -> (), toast: (string) 
 		elseif reason ~= "" and reason ~= "duplicate" and seq == doc.seq then
 			-- The server rejected the entire batch. Return to the acknowledged document, including history.
 			doc.board = Canvas.clone(doc.accepted)
+			doc.revision += 1
+			doc.shape = nil
 			doc.flight = nil
 			table.clear(doc.pending)
 			doc.request = nil
@@ -151,6 +263,9 @@ function Session.new(packet: any, send: (string, ...any) -> (), toast: (string) 
 		if secondsLeft <= 0 then
 			doc.lock = true
 			return
+		end
+		if secondsLeft < 0.45 and doc.shape then
+			doc.finish()
 		end
 		if doc.flight then
 			if clock >= doc.flight.retryAt then
@@ -179,6 +294,8 @@ function Session.new(packet: any, send: (string, ...any) -> (), toast: (string) 
 		end
 		if #ops == 0 then
 			doc.board = Canvas.clone(doc.accepted)
+			doc.revision += 1
+			doc.shape = nil
 			table.clear(doc.pending)
 			doc.finish()
 			doc.dirty = true

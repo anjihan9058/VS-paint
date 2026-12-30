@@ -8,6 +8,13 @@ return function()
 	local artist = { artist = true }
 	local items = Catalog.byId
 	local shop = { prices = { lemon = 20 }, listed = { mint = false } }
+	assert(not table.find(Catalog.kinds, "tools"))
+	for _, item in ipairs(Catalog.items) do
+		assert(item.kind ~= "tools")
+	end
+	for _, id in ipairs({ "fine", "paint", "artist" }) do
+		assert(not Economy.listing(items[id], { listed = { [id] = true }, prices = {} }))
+	end
 	assert(Economy.rights(artist).paint and Economy.rights(artist).fine)
 	assert(Economy.owns(p, items.fine, artist) and Economy.owns(p, items.artTitle, artist))
 	assert(not Economy.owns(p, items.artTitle, {}))
