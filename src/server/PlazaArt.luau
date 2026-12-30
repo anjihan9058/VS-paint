@@ -59,9 +59,9 @@ function Art.build()
 	-- A few big things around the edge, each on its own.
 	stroke(at(-27, 78, -32), sky, "A9D4FF", 4.6, 6)
 	brush(at(-27, 78, -32) * C(0, 0, -2), sky, coral, 4)
-	crayonGroup(-88, -22, { coral, gold, pink })
-	Props.bucket(at(84, -26, -50) * C(0, -0.6, 0), sky, 11)
-	Props.bucket(at(93, -17, -50) * C(0, -0.6, 0), pink, 9)
+	crayonGroup(-104, 32, { coral, gold, pink })
+	Props.bucket(at(103, 34, -50) * C(0, -0.6, 0), sky, 11)
+	Props.bucket(at(113, 41, -50) * C(0, -0.6, 0), pink, 9)
 end
 
 return Art

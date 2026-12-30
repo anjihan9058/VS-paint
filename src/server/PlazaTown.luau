@@ -167,15 +167,14 @@ function Town.gate(mode: number, base: CFrame, look: Look, join: (Player, number
 	glow.Range = 30
 	glow.Brightness = 1.4
 	glow.Parent = pool
-	local field = Build.hidden("Sparkles", V(13, 0.1, 5), base * C(0, 1.6, 2))
-	Build.spray(field, {
-		color = { "FFFFFF", look.hex },
-		rate = 20,
-		life = { 1.8, 3 },
-		speed = { 3, 6 },
-		size = { 0.8, 0 },
-		glow = 0.5,
-	})
+	-- A few drops of paint float up beside the ring.
+	for i, x in ipairs({ -8.4, 7.2, -5.6, 8.8, 5.2 }) do
+		local size = 0.6 + (i * 3 % 5) * 0.12
+		local tint = if i % 2 == 0 then look.light else look.hex
+		local drop = ball("PaintDrop", base * C(x, -0.4, 3 + i % 3), size, tint)
+		drop.CastShadow = false
+		animate(drop, "rise", i * 1.6)
+	end
 	local anchor = Build.hidden("Join", V(1, 1, 1), base * C(0, 3.4, 4))
 	Build.prompt(anchor, tostring(mode) .. "인 참가", 14, function(player)
 		join(player, mode)

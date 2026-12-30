@@ -14,7 +14,7 @@ local crayons = { "FF7A59", "FFC845", "4FCFAE", "5AA9F7", "B48CF2", "FF8FB8" }
 local greens = { { "5CB56A", "86D47F" }, { "46A777", "6CC996" }, { "79BF55", "A9DC79" } }
 
 function Props.light()
-	Lighting.ClockTime = 14.6
+	Lighting.ClockTime = 13.6
 	Lighting.GeographicLatitude = 30
 	Lighting.Brightness = 2.6
 	Lighting.Ambient = Color3.fromRGB(96, 92, 116)
@@ -48,8 +48,8 @@ function Props.light()
 	rays.Spread = 0.7
 	rays.Parent = Lighting
 	local clouds = Instance.new("Clouds")
-	clouds.Cover = 0.56
-	clouds.Density = 0.42
+	clouds.Cover = 0.4
+	clouds.Density = 0.16
 	clouds.Color = Color3.fromHex("FFFFFF")
 	clouds.Parent = workspace.Terrain
 end
@@ -286,6 +286,21 @@ function Props.balloon(x: number, y: number, z: number, hex: string, trim: strin
 	end
 end
 
+-- A small heap of round puffs. A few of these are the only clouds with a shape of their own.
+function Props.cloud(x: number, y: number, z: number, size: number)
+	for _, puff in ipairs({
+		{ 0, 0.16, 1.5, 0.95 },
+		{ -0.8, 0, 1, 0.66 },
+		{ 0.82, 0.02, 1.1, 0.7 },
+		{ 0.1, -0.1, 2.5, 0.5 },
+	}) do
+		local wide, tall = puff[3] * size, puff[4] * size
+		local p = blob("Cloud", C(x + puff[1] * size, y + puff[2] * size, z), V(wide, tall, wide * 0.7), "FFFFFF")
+		p.CastShadow = false
+		animate(p, "drift", x)
+	end
+end
+
 -- A folded sheet that glides around the plaza.
 function Props.plane(height: number, radius: number, phase: number, hex: string)
 	local pivot = C(0, height, 0) * CFrame.Angles(0, phase, 0)
@@ -422,6 +437,15 @@ function Props.landscape()
 	Props.balloon(-150, 96, -120, "FF7A59", "FFE08A")
 	Props.balloon(168, 112, -96, "5AA9F7", "FFF4DA")
 	Props.balloon(70, 128, -260, "B48CF2", "FFC4D6")
+	for _, spot in ipairs({
+		{ -70, 104, -290, 44 },
+		{ 150, 92, -270, 38 },
+		{ -230, 90, -40, 40 },
+		{ 220, 104, 60, 42 },
+		{ 20, 96, 250, 46 },
+	}) do
+		Props.cloud(spot[1], spot[2], spot[3], spot[4])
+	end
 	Props.plane(27, 40, 0, "FF7A59")
 	Props.plane(34, 55, 2.2, "5AA9F7")
 	Props.plane(41, 47, 4.3, "4FCFAE")

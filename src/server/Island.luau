@@ -34,14 +34,14 @@ Island.floor = { x = 0, z = 14, radius = 74 }
 -- Everything in the lobby that has a floor of its own: x, z, radius. Nothing grows through these.
 local pads = {
 	{ Island.floor.x, Island.floor.z, Island.floor.radius },
-	{ -94, 8, 17 },
-	{ 94, 8, 17 },
+	{ -107, 4, 17 },
+	{ 107, 4, 17 },
 	{ -72, -46, 10 },
 	{ 72, -46, 10 },
 	{ 58, 62, 9 },
 	{ -56, 62, 10 },
-	{ -88, -22, 6 },
-	{ 88, -22, 8 },
+	{ -104, 33, 8 },
+	{ 108, 38, 11 },
 }
 
 -- The way from the arrival mat to each portal. Paw prints follow it.

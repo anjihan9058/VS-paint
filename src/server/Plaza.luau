@@ -17,16 +17,16 @@ local disc, blob, at = Build.disc, Build.blob, Build.at
 local ink, paper, gold, coral, mint = "34304F", "FFF4DA", "FFC845", "FF7A59", "4FCFAE"
 local sky, lilac, pink = "5AA9F7", "B48CF2", "FF8FB8"
 
--- One big floor in two colours, with nothing in the middle but a few puddles of paint.
+-- One big floor in two colours, with nothing in the middle but paw prints.
 local function floor()
 	local base = C(Island.floor.x, 0, Island.floor.z)
 	local radius = Island.floor.radius
-	disc("Floor", base * C(0, -1, 0), radius * 2, 2, "9DC3EE", true)
+	disc("Floor", base * C(0, -1, 0), radius * 2, 2, "FFD09E", true)
 	-- Joins the floor to the foot of the hall, so no lawn shows in between.
-	Build.part("Floor", V(106, 2, 22), C(0, -1.06, -49), "9DC3EE", true)
+	Build.part("Floor", V(106, 2, 22), C(0, -1.06, -49), "FFD09E", true)
 	-- The lighter middle has a wavy outline, like paint poured from a tin.
 	for i, spot in ipairs({ { 0, 2, 104 }, { -16, -6, 90 }, { 17, 8, 88 }, { 14, -14, 78 } }) do
-		disc("FloorMiddle", base * C(spot[1], -0.95 + i * 0.001, spot[2]), spot[3], 2, "FBE6C6", true)
+		disc("FloorMiddle", base * C(spot[1], -0.95 + i * 0.001, spot[2]), spot[3], 2, "FFEFD4", true)
 	end
 	-- Orange on the left and blue on the right, like the two halves of a drawing. Low enough to walk over.
 	local halves = {}
@@ -36,16 +36,8 @@ local function floor()
 	Build.ring("Kerb", base * C(0, -1, 0), radius, 3.6, 1.8, 60, halves, true, nil, function(degree)
 		return degree < 134 or degree > 226
 	end)
-	for _, spot in ipairs({
-		{ -17, 27, sky, 11 },
-		{ 19, 18, gold, 11 },
-		{ -24, -20, lilac, 10 },
-		{ 26, -26, mint, 9 },
-		{ 22, 74, pink, 8 },
-	}) do
-		local hex = spot[3] :: string
-		Props.blot(at(spot[1] :: number, spot[2] :: number, (spot[4] :: number) * 31), hex, spot[4] :: number)
-	end
+	-- One puddle near the mat. The middle holds only the paw prints, so the way to the portals is plain.
+	Props.blot(at(22, 74, 248), pink, 8)
 end
 
 -- Two paints, one basin: the left half is orange and the right half is blue.
@@ -179,7 +171,7 @@ function Plaza.build(join: (Player, number) -> (), menu: (Player, string, string
 	Town.portal(2, at(-54, -4, 32), { hex = coral, dark = "E8503A", light = "FFD0A0" }, join)
 	Town.portal(4, at(54, -4, -32), { hex = mint, dark = "1FA98A", light = "B4FAE0" }, join)
 	Town.house(
-		at(-94, 8, 66),
+		at(-107, 4, 66),
 		{
 			wall = "FFE3EA",
 			roof = "E9708F",
@@ -193,7 +185,7 @@ function Plaza.build(join: (Player, number) -> (), menu: (Player, string, string
 		end
 	)
 	Town.house(
-		at(94, 8, -66),
+		at(107, 4, -66),
 		{
 			wall = "FFF0CC",
 			roof = "F08A4B",
