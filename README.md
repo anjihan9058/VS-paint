@@ -1,5 +1,7 @@
 # HALF DRAW · VS-paint
 
+[에이전트 작업 지침](AGENTS.md) · [현재 상태와 다음 작업](docs/HANDOFF.md) · [시간별 변경 기록](CHANGELOG.md) · [검토와 머지](#검토와-머지)
+
 같은 주제를 서로 보지 않고 나눠 그린 다음 한 장으로 공개하는 Roblox 협동 그림 게임입니다. 2인은 35초, 4인은 45초입니다. 그림은 128×128, 무료 기본 단위는 2×2입니다. 상점의 장식은 원본 픽셀을 바꾸지 않습니다.
 
 ![섬 위에서 본 광장](docs/images/island.jpg)
@@ -76,8 +78,14 @@ src/server/ServerConfig.luau의 UniverseId, AdminUserIds, PassIds를 설정합�
 - [안전 운영](docs/ADR/003-safety.md) · [개인 작품 저장](docs/ADR/004-storage.md)
 - [QA 기록](docs/QA.md) · [비공개 운영 및 롤백](docs/RELEASE.md)
 
-## 검토와 CI
+## 검토와 머지
+
+모든 변경은 최신 `origin/main`에서 작업 브랜치를 만들고 PR로 제출합니다. 문서 수정도 동일합니다. `main`에 직접 push하지 않습니다. 변경 내용과 한국 시간, 검증 결과, 남은 작업, PR 링크를 [변경 기록](CHANGELOG.md)에 추가하고 [인수인계](docs/HANDOFF.md)를 최신 상태로 유지합니다.
+
+저장소 소유자가 요청한 작업은 PR 검증 후 머지까지 승인한 것으로 봅니다. 별도의 보류 요청이 있으면 중단합니다. GitHub에 필수 검사나 승인 규칙이 있으면 모두 충족해야 하며 우회하지 않습니다. 필수 검사가 없으면 [개발](#개발)의 로컬 포맷·린트·테스트·빌드·아이콘 생성 결과를 PR에 기록하고, 최종 변경과 충돌 여부를 확인한 뒤 **squash merge**합니다. 로컬 통과와 GitHub CI 통과를 구분합니다.
+
+### 검토와 CI
 
 [CI 템플릿](.github/ci.yml)은 현재 비활성 상태입니다. GitHub Actions 워크플로를 등록할 권한이 있는 계정으로 파일을 `.github/workflows/ci.yml`로 이동하면 PR과 main 푸시에서 검사와 빌드가 실행됩니다. 성공한 실행의 HalfDraw 아티팩트에 장소 파일과 `tools/PassIcons.mjs`로 만든 아이콘 7개가 포함됩니다. 나머지 6개는 `docs/images/passes`에 있습니다.
 
-검토 원칙은 승인 1명 이상, CI 통과 후 squash merge입니다. 브랜치 보호와 필수 검사 지정은 저장소에서 별도로 설정합니다. 스크립트는 Git을 원본으로 유지합니다. 비밀번호·쿠키·인증키를 프로젝트에 저장하지 않습니다.
+브랜치 보호와 필수 검사 지정은 저장소에서 별도로 설정합니다. 스크립트는 Git을 원본으로 유지합니다. 비밀번호·쿠키·인증키를 프로젝트에 저장하지 않습니다.
