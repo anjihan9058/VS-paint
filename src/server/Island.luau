@@ -23,43 +23,37 @@ local hills = {
 
 -- Footpaths as line segments: x, z to x, z.
 local paths = {
-	{ 0, 90, 0, 140 },
-	{ -92, 54, -150, 96 },
-	{ 94, 54, 152, 78 },
+	{ 0, 88, 0, 140 },
+	{ -72, 38, -150, 96 },
+	{ 72, 38, 152, 78 },
 }
+
+-- The one big floor of the lobby. Everything stands around its edge.
+Island.floor = { x = 0, z = 14, radius = 74 }
 
 -- Everything in the lobby that has a floor of its own: x, z, radius. Nothing grows through these.
 local pads = {
-	{ 0, 0, 31 },
-	{ 0, 72, 20 },
-	{ -50, 4, 15 },
-	{ 50, 4, 15 },
-	{ -106, 0, 17 },
-	{ 106, 0, 17 },
-	{ -84, -44, 10 },
-	{ 84, -44, 10 },
-	{ 82, 46, 9 },
-	{ -80, 48, 13 },
+	{ Island.floor.x, Island.floor.z, Island.floor.radius },
+	{ -94, 8, 17 },
+	{ 94, 8, 17 },
+	{ -72, -46, 10 },
+	{ 72, -46, 10 },
+	{ 58, 62, 9 },
+	{ -56, 62, 10 },
+	{ -88, -22, 6 },
+	{ 88, -22, 8 },
 }
 
--- Wide roads that lie on the lawn and join the pads. PlazaRoads paints them.
-Island.roads = {
-	centre = { width = 17, points = { { 0, 56 }, { 0, 28 } } },
-	two = { width = 15, points = { { -12, 60 }, { -42, 52 }, { -50, 14 } } },
-	four = { width = 15, points = { { 12, 60 }, { 42, 52 }, { 50, 14 } } },
-	hall = { width = 26, points = { { 0, -28 }, { 0, -40 } } },
-	left = { width = 13, points = { { -60, 2 }, { -76, -2 }, { -92, 4 } } },
-	right = { width = 13, points = { { 60, 2 }, { 76, -2 }, { 92, 4 } } },
-	cafe = { width = 12, points = { { -48, 38 }, { -58, 48 }, { -72, 48 } } },
-	stage = { width = 12, points = { { 48, 38 }, { 58, 47 }, { 74, 46 } } },
-	leftEasel = { width = 12, points = { { -52, -44 }, { -66, -46 }, { -78, -44 } } },
-	rightEasel = { width = 12, points = { { 52, -44 }, { 66, -46 }, { 78, -44 } } },
-} :: { [string]: { width: number, points: { { number } } } }
+-- The way from the arrival mat to each portal. Paw prints follow it.
+Island.trails = {
+	two = { points = { { -9, 61 }, { -40, 50 }, { -47, 10 } } },
+	four = { points = { { 9, 61 }, { 40, 50 }, { 47, 10 } } },
+} :: { [string]: { points: { { number } } } }
 
--- Point on a road's curve, t from 0 to 1.
-function Island.along(road: { points: { { number } } }, t: number): Vector3
+-- Point on a trail's curve, t from 0 to 1.
+function Island.along(trail: { points: { { number } } }, t: number): Vector3
 	local points = {}
-	for i, p in ipairs(road.points) do
+	for i, p in ipairs(trail.points) do
 		points[i] = V(p[1], 0, p[2])
 	end
 	while #points > 1 do
@@ -103,18 +97,7 @@ end
 
 -- True on or near anything players walk on or up to. Planting keeps off it.
 function Island.busy(x: number, z: number, margin: number): boolean
-	if Island.built(x, z, margin) or Island.path(x, z) < 4 + margin then
-		return true
-	end
-	for _, road in pairs(Island.roads) do
-		for i = 0, 8 do
-			local spot = Island.along(road, i / 8)
-			if (spot.X - x) ^ 2 + (spot.Z - z) ^ 2 < (road.width / 2 + margin) ^ 2 then
-				return true
-			end
-		end
-	end
-	return false
+	return Island.built(x, z, margin) or Island.path(x, z) < 4 + margin
 end
 
 function Island.height(x: number, z: number): number

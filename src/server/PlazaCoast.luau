@@ -122,7 +122,7 @@ local function pier()
 	boat(C(26, -4.6, 184) * CFrame.Angles(0, rad(-24), 0))
 	-- Welcome arch where the path leaves the plaza.
 	for _, side in ipairs({ -1, 1 }) do
-		Build.pencil(C(side * 11, -0.8, 102), if side < 0 then coral else sky, 2, 11)
+		Build.pencil(C(side * 11, -0.8, 100), if side < 0 then coral else sky, 2, 11)
 	end
 end
 

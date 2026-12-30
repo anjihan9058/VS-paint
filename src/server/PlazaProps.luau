@@ -283,6 +283,21 @@ function Props.splat(base: CFrame, hex: string, size: number)
 	shine.Transparency = 0.35
 end
 
+-- A big flat puddle with a few round arms, in one colour.
+function Props.blot(base: CFrame, hex: string, size: number)
+	layer = (layer + 1) % 9
+	local y = 0.1 + layer * 0.012
+	disc("Splat", base * C(0, y, 0), size * 1.15, 0.12, hex)
+	for i = 0, 6 do
+		local a = i * math.pi * 2 / 7 + math.sin(i * 2.3 + size) * 0.22
+		local reach = size * (0.62 + (i * 5 % 4) * 0.13)
+		local d = size * (0.3 + (i * 3 % 4) * 0.045)
+		local turn = base * CFrame.Angles(0, a, 0)
+		part("Splat", V(d * 0.86, 0.12, reach), turn * C(0, y, reach / 2), hex)
+		disc("Splat", turn * C(0, y, reach), d * 1.12, 0.12, hex)
+	end
+end
+
 function Props.crayon(cf: CFrame, hex: string, length: number)
 	disc("Crayon", cf, 1.5, length, hex, true)
 	disc("CrayonWrap", cf * C(0, -length * 0.08, 0), 1.58, length * 0.62, "FFF4DA")
@@ -422,13 +437,13 @@ function Props.landscape()
 	end
 	-- Trees on a loose spiral, so they never line up and never crowd.
 	local planted = 0
-	for i = 0, 150 do
+	for i = 0, 100 do
 		local a = i * 2.39996
-		local r = 128 + 58 * math.sqrt(i / 150)
+		local r = 128 + 58 * math.sqrt(i / 100)
 		local x, z = math.sin(a) * r, -20 + math.cos(a) * r * 0.94
 		local h = Island.height(x, z)
 		local letters = z < -120 and math.abs(math.abs(x) - 98) < 50
-		if h > -1.2 and clear(x, z) and not letters and planted < 54 then
+		if h > -1.2 and clear(x, z) and not letters and planted < 34 then
 			planted += 1
 			local size = rng:NextNumber(10, 16)
 			if h > 14 or i % 7 == 2 then
@@ -441,23 +456,23 @@ function Props.landscape()
 			end
 		end
 	end
-	-- A few round trees frame the lobby. The lawns between the roads stay open.
+	-- A few round trees frame the lobby. The lawn around the floor stays open.
 	for i, spot in ipairs({
-		{ -132, 22 },
-		{ 134, 20 },
-		{ -74, 98 },
-		{ 76, 100 },
-		{ -100, 82 },
-		{ 98, 84 },
-		{ -118, -38 },
-		{ 118, -38 },
+		{ -118, 38 },
+		{ 118, 36 },
+		{ -96, 70 },
+		{ 98, 72 },
+		{ -58, 100 },
+		{ 58, 102 },
+		{ -112, -30 },
+		{ 114, -34 },
 	}) do
-		local tone = if i % 5 == 3 then { "F59ABB", "FFC4D6" } else greens[i % 3 + 1]
-		Props.tree(ground(spot[1], spot[2]), 14 + i % 3 * 1.5, tone[1], tone[2])
+		local tone = greens[i % 3 + 1]
+		Props.tree(ground(spot[1], spot[2]), 15 + i % 3 * 2, tone[1], tone[2])
 	end
-	for i = 0, 27 do
-		local a = i * math.pi * 2 / 28 + 0.07
-		local r = 120 + (i % 3) * 5
+	for i = 0, 11 do
+		local a = i * math.pi * 2 / 12 + 0.07
+		local r = 116 + (i % 3) * 5
 		local x, z = math.sin(a) * r, math.cos(a) * r
 		if clear(x, z) then
 			local base = C(x, -0.6, z) * CFrame.Angles(0, a, 0)

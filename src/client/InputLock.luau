@@ -101,7 +101,7 @@ local function rest(camera: Camera): (CFrame, number)
 	local far = math.clamp(22 / math.max(0.4, v.X / math.max(1, v.Y)), 17, 40)
 	-- Roblox keeps this angle and centres the avatar's head, so aim at the head from ten degrees above.
 	local found = localPlayer.Character and localPlayer.Character:FindFirstChild("Head")
-	local head = if found and found:IsA("BasePart") then found.Position else Vector3.new(0, 5.6, 72)
+	local head = if found and found:IsA("BasePart") then found.Position else Vector3.new(0, 5.6, 68)
 	local pitch = math.rad(10)
 	return CFrame.lookAt(head + Vector3.new(0, math.sin(pitch), math.cos(pitch)) * far, head), far
 end
