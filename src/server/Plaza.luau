@@ -215,7 +215,7 @@ function Plaza.build(join: (Player, number) -> (), menu: (Player, string, string
 	trails()
 	Hall.build()
 	Town.portal(2, at(-58, -6, 32), { hex = coral, dark = "E8503A", light = "FFD0A0" }, join)
-	Town.portal(4, at(58, -6, -32), { hex = mint, dark = "1FA98A", light = "B4FAE0" }, join)
+	Town.portal(4, at(58, -6, -32), { hex = mint, dark = "169B72", light = "B4FAE0" }, join)
 	Town.house(
 		at(-117, -6, 66),
 		{

@@ -86,7 +86,7 @@ end
 -- True under a floor, with an optional margin.
 function Island.paved(x: number, z: number, margin: number?): boolean
 	local extra = margin or 0
-	if math.abs(x) < 53 + extra and math.abs(z + 49) < 11 + extra then
+	if math.abs(x) < 53 + extra and z > -108 - extra and z < -38 + extra then
 		return true
 	end
 	for _, pad in ipairs(pads) do

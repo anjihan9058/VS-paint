@@ -367,8 +367,8 @@ function Props.landscape()
 	local function ground(x: number, z: number): CFrame
 		return C(x, Island.height(x, z) - 0.2, z) * CFrame.Angles(0, x * 0.37 + z, 0)
 	end
-	local function clear(x: number, z: number): boolean
-		if Island.busy(x, z, 5) then
+	local function clear(x: number, z: number, margin: number): boolean
+		if Island.busy(x, z, margin) then
 			return false
 		end
 		-- Nothing tall stands in front of the hall.
@@ -383,7 +383,7 @@ function Props.landscape()
 		local h = Island.height(x, z)
 		-- The two tall hills beside the hall stay bare, so the skyline is calm.
 		local bare = z < -120 and math.abs(math.abs(x) - 98) < 50
-		if h > -1.2 and clear(x, z) and not bare and planted < 34 then
+		if h > -1.2 and clear(x, z, 11) and not bare and planted < 34 then
 			planted += 1
 			local size = rng:NextNumber(10, 16)
 			if h > 14 or i % 7 == 2 then
@@ -414,7 +414,7 @@ function Props.landscape()
 		local a = i * math.pi * 2 / 12 + 0.07
 		local r = 116 + (i % 3) * 5
 		local x, z = math.sin(a) * r, math.cos(a) * r
-		if clear(x, z) then
+		if clear(x, z, 5) then
 			local base = C(x, -0.6, z) * CFrame.Angles(0, a, 0)
 			if i % 3 == 0 then
 				Props.bush(base, rng:NextNumber(3.2, 4.6), "62B86A", ({ "FF9CC0", "FFFFFF", "FFD75E" })[i % 2 + 1])
