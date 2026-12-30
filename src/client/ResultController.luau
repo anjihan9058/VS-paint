@@ -304,9 +304,17 @@ local function credit(
 	box.Name = "Recommend"
 	local tall = box.Size.Y.Offset
 	local ink = if mine then UI.gold else UI.ink
-	UI.mark(box, "thumb", 9, (tall - 18) / 2 - (if mine then 0 else 2), 18, ink)
-	local count =
-		UI.text(box, "", 30, 0, side - 36, tall - (if mine then 0 else 4), 17, if mine then UI.white else UI.ink)
+	-- A narrow chip has no room beside the thumb, where the caption was cut off. Put it underneath.
+	local stacked = not roomy and not mine
+	local count: TextLabel
+	if stacked then
+		UI.mark(box, "thumb", (side - 16) / 2, 3, 16, ink)
+		count = UI.text(box, "", 3, 18, side - 6, tall - 23, 13, ink)
+	else
+		local fg = if mine then UI.white else UI.ink
+		UI.mark(box, "thumb", 9, (tall - 18) / 2 - (if mine then 0 else 2), 18, ink)
+		count = UI.text(box, "", 30, 0, side - 36, tall - (if mine then 0 else 4), 17, fg)
+	end
 	-- The leading piece of four wears a crown.
 	local badge = UI.box(chip, -3, -7, 24, 24, UI.ink, 12)
 	badge.ZIndex = 3

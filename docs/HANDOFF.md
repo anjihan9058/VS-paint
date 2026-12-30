@@ -8,7 +8,7 @@
 
 - [도구와 화면](../README.md#그림판)이 달라졌다. 개인 128×128, 최대 3개 레이어, 2인 256×128, 4인 256×256이다. 그리기 기능은 전부 무료다. 기존 상품 키는 호환용으로 보존한다.
 - 클라이언트·서버·공유 모듈을 함께 반영한다. [명령](ADR/002-protocol.md)과 [저장 형식](ADR/004-storage.md)이 바뀌었다. 과거 P/R과 신규 A/B를 모두 읽으며 저장본은 보이는 층을 합친 결과다. 롤백 시 A/B 읽기 지원을 유지한다.
-- 작업 당시 [#4](https://github.com/anjihan9058/VS-paint/pull/4)의 지우개·색 고르기·채색 배경 판정이 겹쳤다. 기존 팔레트 번호 기반 코드를 새 RGBA 처리에 덮어쓰지 않는다. 좁은 추천 버튼의 글자 배치는 별도 변경이다. [#5](https://github.com/anjihan9058/VS-paint/pull/5)의 자동 매칭은 이 그림판 위에 합쳤다. `DrawingPaper`의 미니맵은 혼합 매치의 `filled` 슬롯도 표시하고, `PlayService`는 봇 자리를 `Artist.tile`로 채운다.
+- [#4](https://github.com/anjihan9058/VS-paint/pull/4)에는 휴대폰 추천 버튼의 글자 배치만 남았다. 지우개·색 고르기·채색 배경 판정은 새 그림판의 처리를 그대로 쓴다. 다음 다중 클라이언트 확인에서 휴대폰 결과 화면의 "추천"이 잘리지 않는지 본다. [#5](https://github.com/anjihan9058/VS-paint/pull/5)의 자동 매칭은 이 그림판 위에 합쳤다. `DrawingPaper`의 미니맵은 혼합 매치의 `filled` 슬롯도 표시하고, `PlayService`는 봇 자리를 `Artist.tile`로 채운다.
 - Studio 편집본, 로컬 Rojo 빌드와 [게임 코드 35c726b](https://github.com/anjihan9058/VS-paint/commit/35c726be12a1ec9e59a5f086ed994f11fad17c21)의 스크립트 81개를 대조했다. [로컬 검증](QA.md#새-그림판-studio-검증)은 Studio 메모리 저장소에서 진행했다. Roblox 라이브 게시와 실판매 설정 변경은 하지 않았다. 새 환경에서는 [개발 절차](../README.md#개발)로 빌드한 `dist/HalfDraw.rbxlx`를 연다. `dist/`는 Git 추적에서 제외한다.
 
 ## 기능별 시작점
