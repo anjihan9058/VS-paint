@@ -6,7 +6,7 @@
 
 2026-12-31 02:31 KST 기준으로 마지막 게임 코드 변경은 [d0bfbd7](https://github.com/anjihan9058/VS-paint/commit/d0bfbd724c432afcfade10f39b1e9b713ff51ce7)이다. [PR #3](https://github.com/anjihan9058/VS-paint/pull/3)은 작업 절차와 기록만 변경한다. 새 작업은 항상 GitHub의 최신 `origin/main`에서 시작한다. 위 커밋으로 되돌리지 않는다.
 
-2026-12-31 02:39 KST에 [PR #4](https://github.com/anjihan9058/VS-paint/pull/4)로 지우개 오동작과 완성 판정을 고쳤다. 이 수정은 테스트와 모의 화면으로만 확인했다. Studio에서 확대 → 지우개 → 이동 → 지우개 순서로 눌러 그림이 남는지, 배경을 채운 그림이 두 사람 플레이에서 코인과 추천을 받는지 확인해야 한다.
+2026-12-31 02:39 KST에 [PR #4](https://github.com/anjihan9058/VS-paint/pull/4)로 지우개 오동작과 완성 판정을 고쳤다. 지우개, 색 집기와 완성 보상은 Studio의 iPhone XR 가로 시뮬레이터와 두 명 로컬 서버에서 확인했다. 휴대폰 결과 화면의 추천 버튼 글자는 모의 화면으로만 확인했으므로, 다음 두 명 플레이에서 "추천"이 잘리지 않는지 확인한다.
 
 d0bfbd7의 게임 코드는 당시 연결된 Studio 편집본과 대조했다. Roblox 라이브에 게시하지 않았다. Studio의 기본 저장소는 세션 메모리다. 새 환경에서는 [개발 절차](../README.md#개발)로 빌드한 `dist/HalfDraw.rbxlx`를 연다. `dist/`는 Git 추적 대상에서 제외한다.
 
