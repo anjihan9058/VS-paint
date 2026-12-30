@@ -216,19 +216,28 @@ function Props.splat(base: CFrame, hex: string, size: number)
 	shine.Transparency = 0.35
 end
 
--- A big flat puddle with a few round arms, in one colour. `keep` can leave out an arm by the place of its tip.
+-- A big flat puddle in one colour: wide soft lobes, three longer runs and a drop flung past each of those.
+-- `keep` can leave out an arm by the place of its tip.
 function Props.blot(base: CFrame, hex: string, size: number, keep: ((Vector3) -> boolean)?)
 	layer = (layer + 1) % 9
 	local y = 0.1 + layer * 0.012
-	disc("Splat", base * C(0, y, 0), size * 1.15, 0.12, hex)
-	for i = 0, 6 do
-		local a = i * math.pi * 2 / 7 + math.sin(i * 2.3 + size) * 0.22
-		local reach = size * (0.62 + (i * 5 % 4) * 0.13)
-		local d = size * (0.3 + (i * 3 % 4) * 0.045)
+	disc("Splat", base * C(0, y, 0), size * 1.3, 0.12, hex)
+	for i = 0, 8 do
+		local a = i * math.pi * 2 / 9 + math.sin(i * 2.3 + size) * 0.14
+		local long = i % 3 == 1
+		local reach = size * (if long then 0.98 + (i % 2) * 0.16 else 0.5 + (i * 5 % 4) * 0.07)
+		local d = size * (if long then 0.27 else 0.5 + (i * 7 % 3) * 0.07)
 		local turn = base * CFrame.Angles(0, a, 0)
-		if not keep or keep((turn * C(0, 0, reach + d * 0.56)).Position) then
-			part("Splat", V(d * 0.86, 0.12, reach), turn * C(0, y, reach / 2), hex)
-			disc("Splat", turn * C(0, y, reach), d * 1.12, 0.12, hex)
+		if not keep or keep((turn * C(0, 0, reach + d * 0.5)).Position) then
+			disc("Splat", turn * C(0, y, reach), d, 0.12, hex)
+			if long then
+				-- The run is wide at its root and narrow at its tip.
+				part("Splat", V(d * 0.8, 0.12, reach), turn * C(0, y, reach / 2), hex)
+				disc("Splat", turn * C(0, y, reach * 0.72), d * 1.15, 0.12, hex)
+				if not keep then
+					disc("Splat", turn * C(0, y, reach + size * 0.32), size * 0.15, 0.12, hex)
+				end
+			end
 		end
 	end
 end

@@ -15,15 +15,15 @@ local rad = math.rad
 local Material = Enum.Material
 local disc, blob, at = Build.disc, Build.blob, Build.at
 local ink, paper, gold, coral, mint = "34304F", "FFF4DA", "FFC845", "FF7A59", "4FCFAE"
-local sky, pink = "5AA9F7", "FF8FB8"
+local sky, lilac, pink = "5AA9F7", "B48CF2", "FF8FB8"
 
--- One big floor in two colours, with nothing in the middle but paw prints.
+-- One big floor in two colours, with nothing in the middle but paint: paw prints and three big puddles.
 local function floor()
 	local base = C(Island.floor.x, 0, Island.floor.z)
 	local radius = Island.floor.radius
-	disc("Floor", base * C(0, -1, 0), radius * 2, 2, "FFD09E", true)
+	disc("Floor", base * C(0, -1, 0), radius * 2, 2, "A9DAF8", true)
 	-- Joins the floor to the foot of the hall, so no lawn shows in between.
-	Build.part("Floor", V(106, 2, 22), C(0, -1.06, -49), "FFD09E", true)
+	Build.part("Floor", V(106, 2, 22), C(0, -1.06, -49), "A9DAF8", true)
 	-- The lighter middle has a wavy outline, like paint poured from a tin.
 	for i, spot in ipairs({ { 0, 2, 104 }, { -16, -6, 90 }, { 17, 8, 88 }, { 14, -14, 78 } }) do
 		disc("FloorMiddle", base * C(spot[1], -0.95 + i * 0.001, spot[2]), spot[3], 2, "FFEFD4", true)
@@ -36,8 +36,22 @@ local function floor()
 	Build.ring("Kerb", base * C(0, -1, 0), radius, 3.6, 1.8, 90, halves, true, nil, function(degree)
 		return degree < 134 or degree > 226
 	end)
-	-- One puddle near the mat. The middle holds only the paw prints, so the way to the portals is plain.
-	Props.blot(at(22, 74, 248), pink, 8)
+	-- Few and large. They stay off the paw prints, so the way to the portals is plain.
+	for _, spot in ipairs({
+		{ -11, 25, 40, 12, sky },
+		{ 15, 3, 200, 13, gold },
+		{ -13, -20, 110, 11, lilac },
+		{ 22, 74, 248, 8, pink },
+	}) do
+		Props.blot(at(spot[1] :: number, spot[2] :: number, spot[3] :: number), spot[5] :: string, spot[4] :: number)
+	end
+	-- A few low flowering bushes along the outside of the kerb.
+	for _, bed in ipairs({ { 63, pink }, { 82, gold }, { 100, coral }, { 14, lilac } }) do
+		for _, side in ipairs({ -1, 1 }) do
+			local turn = base * CFrame.Angles(0, rad(side * (bed[1] :: number)), 0)
+			Props.bush(turn * C(0, -0.7, radius + 6), 4.2, "6CC46A", bed[2] :: string)
+		end
+	end
 end
 
 -- Two paints, one basin: the left half is orange and the right half is blue.
