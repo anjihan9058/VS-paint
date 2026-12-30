@@ -147,22 +147,6 @@ local function trails()
 	)
 end
 
--- HALF and DRAW stand on two hills. One painted rainbow joins them behind the hall.
-local function skyline()
-	-- High enough to clear the hilltops and the roof of the hall from the arrival mat.
-	local left, right = C(-98, 88, -176) * CFrame.Angles(0, rad(10), 0), C(98, 88, -176) * CFrame.Angles(0, rad(-10), 0)
-	Props.letters(left, "HALF", 3.1, { "FF7A59", "FF9152" }, Island.height)
-	Props.letters(right, "DRAW", 3.1, { "5AA9F7", "4FBFE8" }, Island.height)
-	for i, hex in ipairs({ "FF7A6B", "FFB457", "FFE169", "7FD88F", "6FB6F7", "B493F3" }) do
-		local bow = Build.arc("Rainbow", C(0, -88, -206), 206 - i * 3.2, 3.2, 2, -66, 66, 28, { hex })
-		for _, p in ipairs(bow) do
-			p.Transparency = 0.25
-			p.CastShadow = false
-			p.CanQuery = false
-		end
-	end
-end
-
 local function spawnPoint()
 	local spot = Instance.new("SpawnLocation")
 	spot.Name = "Sketchbook"
@@ -224,7 +208,6 @@ function Plaza.build(join: (Player, number) -> (), menu: (Player, string, string
 		menu(player, "try", id)
 	end)
 	Art.build()
-	skyline()
 	Coast.build()
 	spawnPoint()
 	-- Clients keep their loading cover until most of these have arrived.

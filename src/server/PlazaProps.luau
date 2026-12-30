@@ -239,45 +239,6 @@ function Props.crayon(cf: CFrame, hex: string, length: number)
 	Build.cone("CrayonTip", cf * C(0, length / 2, 0), 1.15, 1.3, 4, hex, 0.45)
 end
 
--- Block letters, five by seven.
-local font: { [string]: { string } } = {
-	A = { ".###.", "#...#", "#...#", "#####", "#...#", "#...#", "#...#" },
-	D = { "####.", "#...#", "#...#", "#...#", "#...#", "#...#", "####." },
-	F = { "#####", "#....", "#....", "####.", "#....", "#....", "#...." },
-	H = { "#...#", "#...#", "#...#", "#####", "#...#", "#...#", "#...#" },
-	L = { "#....", "#....", "#....", "#....", "#....", "#....", "#####" },
-	R = { "####.", "#...#", "#...#", "####.", "#.#..", "#..#.", "#...#" },
-	W = { "#...#", "#...#", "#...#", "#.#.#", "#.#.#", "##.##", "#...#" },
-}
-
--- Giant letters on wooden posts. `ground` gives the height of the hill below each post.
-function Props.letters(cf: CFrame, word: string, unit: number, hexes: { string }, ground: (number, number) -> number)
-	for i = 1, #word do
-		local spot = cf * C((i - (#word + 1) / 2) * unit * 6.1, 0, 0)
-		local rows = font[string.sub(word, i, i)]
-		local tint = hexes[(i - 1) % #hexes + 1]
-		Build.pixels("Letter", spot, rows, unit, { ["#"] = tint }, function()
-			return unit * 1.5
-		end)
-		Build.pixels("LetterBack", spot * C(unit * 0.22, -unit * 0.22, -unit * 0.5), rows, unit, {
-			["#"] = ink,
-		}, function()
-			return unit * 1.2
-		end)
-		local last = rows[#rows]
-		local left, right = string.find(last, "#") or 1, #last
-		while string.sub(last, right, right) ~= "#" do
-			right -= 1
-		end
-		for _, column in ipairs(if left == right then { left } else { left, right }) do
-			local top = (spot * C((column - 3) * unit, unit * 0.5, -unit * 0.3)).Position
-			local low = ground(top.X, top.Z) - 2
-			local middle = C(top.X, (top.Y + low) / 2, top.Z)
-			disc("LetterPost", middle, unit * 0.6, top.Y - low, "8D5B3A", false, Material.Wood)
-		end
-	end
-end
-
 -- Sky and motion ------------------------------------------------------------------------------------
 
 function Props.balloon(x: number, y: number, z: number, hex: string, trim: string)
@@ -365,7 +326,7 @@ function Props.landscape()
 		if Island.busy(x, z, 5) then
 			return false
 		end
-		-- Nothing tall stands in front of the hall or the hill letters.
+		-- Nothing tall stands in front of the hall.
 		return not (z < -96 and math.abs(x) < 62)
 	end
 	-- Trees on a loose spiral, so they never line up and never crowd.
@@ -375,8 +336,9 @@ function Props.landscape()
 		local r = 128 + 58 * math.sqrt(i / 100)
 		local x, z = math.sin(a) * r, -20 + math.cos(a) * r * 0.94
 		local h = Island.height(x, z)
-		local letters = z < -120 and math.abs(math.abs(x) - 98) < 50
-		if h > -1.2 and clear(x, z) and not letters and planted < 34 then
+		-- The two tall hills beside the hall stay bare, so the skyline is calm.
+		local bare = z < -120 and math.abs(math.abs(x) - 98) < 50
+		if h > -1.2 and clear(x, z) and not bare and planted < 34 then
 			planted += 1
 			local size = rng:NextNumber(10, 16)
 			if h > 14 or i % 7 == 2 then
