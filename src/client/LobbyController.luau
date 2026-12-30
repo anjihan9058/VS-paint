@@ -29,7 +29,10 @@ end
 local function startButton(app: any, spot: any, mode: number): (number) -> ()
 	local color = if mode == 2 then UI.coral else UI.mint
 	local main = UI.button(app.root, mode .. "인 시작", spot.x, spot.y, spot.w, spot.h, color, function()
-		play(app, "QueueJoin", mode)
+		-- These come up under the finger that just left the queue, so a double tap must not join again.
+		if os.clock() - (app.leftAt or 0) > 1 then
+			play(app, "QueueJoin", mode)
+		end
 	end)
 	main.Name = mode .. "인 시작"
 	-- A count appears only while somebody waits, so it reads as an invitation.
@@ -164,6 +167,7 @@ local function queueHud(app: any): any
 	UI.button(card, leave, if whole then width - leaveW - 10 else 10, rowY, leaveW, 44, UI.white, function()
 		if ready() then
 			app.welcome = false
+			app.leftAt = os.clock()
 			app.send("QueueLeave")
 		end
 	end)
