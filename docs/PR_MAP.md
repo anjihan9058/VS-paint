@@ -149,6 +149,7 @@ PR의 Commits 탭에서 각 HD 번호를 선택하면 해당 범위의 변경만
 - [src/client/Sound.luau](../src/client/Sound.luau)
 - [src/server/Build.luau](../src/server/Build.luau)
 - [src/server/Island.luau](../src/server/Island.luau)
+- [src/server/PlazaArt.luau](../src/server/PlazaArt.luau)
 - [src/server/PlazaCoast.luau](../src/server/PlazaCoast.luau)
 - [src/server/PlazaHall.luau](../src/server/PlazaHall.luau)
 - [src/server/PlazaProps.luau](../src/server/PlazaProps.luau)

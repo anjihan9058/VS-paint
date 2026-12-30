@@ -265,12 +265,21 @@ function Props.splat(base: CFrame, hex: string, size: number)
 	layer = (layer + 1) % 9
 	local y = 0.14 + layer * 0.02
 	disc("Splat", base * C(0, y, 0), size, 0.06, hex)
-	for i = 0, 6 do
-		local a = i * 0.9 + size
-		local reach = size * (0.48 + (i % 3) * 0.11)
-		local d = size * (0.36 - (i % 3) * 0.09)
-		disc("Splat", base * C(math.cos(a) * reach, y, math.sin(a) * reach), d, 0.06, hex)
+	-- Fingers of paint with round ends, each a different length, and a drop flung past every other one.
+	for i = 0, 8 do
+		local a = i * math.pi * 2 / 9 + size
+		local reach = size * (0.52 + (i * 5 % 4) * 0.1)
+		local d = size * (0.17 + (i * 7 % 3) * 0.06)
+		local turn = base * CFrame.Angles(0, a, 0)
+		part("Splat", V(d * 0.8, 0.06, reach), turn * C(0, y, reach / 2), hex)
+		disc("Splat", turn * C(0, y, reach), d, 0.06, hex)
+		if i % 2 == 0 then
+			disc("Splat", turn * C(0, y, reach + size * 0.2), d * 0.5, 0.06, hex)
+		end
 	end
+	-- A wet glint.
+	local shine = disc("SplatShine", base * C(-size * 0.2, y + 0.02, -size * 0.18), size * 0.2, 0.06, "FFFFFF")
+	shine.Transparency = 0.35
 end
 
 function Props.crayon(cf: CFrame, hex: string, length: number)
@@ -405,6 +414,10 @@ function Props.landscape()
 	end
 	local function clear(x: number, z: number): boolean
 		if Island.path(x, z) < 9 or Island.built(x, z, 5) then
+			return false
+		end
+		-- The mugs in PlazaArt stand on open lawn.
+		if (math.abs(x) - 55) ^ 2 + (z - 62) ^ 2 < 15 ^ 2 then
 			return false
 		end
 		-- Nothing tall stands in front of the hall or the hill letters.
