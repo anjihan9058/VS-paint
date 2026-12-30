@@ -15,7 +15,7 @@ local rad = math.rad
 local Material = Enum.Material
 local disc, blob, at = Build.disc, Build.blob, Build.at
 local ink, paper, gold, coral, mint = "34304F", "FFF4DA", "FFC845", "FF7A59", "4FCFAE"
-local sky, lilac, pink = "5AA9F7", "B48CF2", "FF8FB8"
+local sky, pink = "5AA9F7", "FF8FB8"
 
 -- One big floor in two colours, with nothing in the middle but paw prints.
 local function floor()
@@ -30,10 +30,10 @@ local function floor()
 	end
 	-- Orange on the left and blue on the right, like the two halves of a drawing. Low enough to walk over.
 	local halves = {}
-	for i = 0, 59 do
-		halves[i + 1] = if i < 30 then "6DB3F8" else "FF8F6B"
+	for i = 0, 89 do
+		halves[i + 1] = if i < 45 then "6DB3F8" else "FF8F6B"
 	end
-	Build.ring("Kerb", base * C(0, -1, 0), radius, 3.6, 1.8, 60, halves, true, nil, function(degree)
+	Build.ring("Kerb", base * C(0, -1, 0), radius, 3.6, 1.8, 90, halves, true, nil, function(degree)
 		return degree < 134 or degree > 226
 	end)
 	-- One puddle near the mat. The middle holds only the paw prints, so the way to the portals is plain.
