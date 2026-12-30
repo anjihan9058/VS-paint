@@ -103,7 +103,7 @@ function Town.gate(mode: number, base: CFrame, look: Look, join: (Player, number
 		disc("PortalDrip", hub * C(run[1], top - run[2] / 2, 0.9), 0.8, run[2], look.hex)
 		ball("PortalDrip", hub * C(run[1], top - run[2], 0.9), 1.05, look.hex)
 	end
-	-- Two paints stirred together, seen from both sides. The arms turn around the hub. Paler neon burns out to white.
+	-- Two paints stirred together, seen from both sides. The arms turn around the hub. They are not neon: pale neon burns out to white.
 	local pool = disc("PortalPool", hub * CFrame.Angles(math.pi / 2, 0, 0), 15.4, 0.3, look.dark, false, Material.Neon)
 	pool.CastShadow = false
 	for arm = 0, 2 do
@@ -117,7 +117,6 @@ function Town.gate(mode: number, base: CFrame, look: Look, join: (Player, number
 				0.5,
 				look.light
 			)
-			puff.Material = Material.Neon
 			puff.CastShadow = false
 			animate(puff, "spin", 0, hub)
 		end
