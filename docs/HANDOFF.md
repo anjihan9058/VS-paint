@@ -4,7 +4,7 @@
 
 ## 현재 상태
 
-2026-12-31 08:22:35 KST · [게임 소개 자료](discovery/README.md)에서 한영 문구와 공용 이미지 6개를 확인한다. 소개 자료 PR 링크 예정. Roblox에는 아직 적용하지 않았다. 대표 후보 01과 03을 먼저 비교한다.
+2026-12-31 08:22:35 KST · [게임 소개 자료](discovery/README.md)에서 한영 문구와 공용 이미지 6개를 확인한다. [#7](https://github.com/anjihan9058/VS-paint/pull/7) · 2026-12-31 08:23:45 KST 생성. Roblox에는 아직 적용하지 않았다. 대표 후보 01과 03을 먼저 비교한다.
 
 2026-12-31 03:57:16 KST에 생성한 [새 그림판 PR #6](https://github.com/anjihan9058/VS-paint/pull/6)은 `feat/canvas-studio`에서 작업했다. 기준은 [#3](https://github.com/anjihan9058/VS-paint/pull/3) 반영 후의 `6a39703`이다. 새 작업은 [작업 지침](../AGENTS.md)에 따라 최신 `origin/main`과 열린 PR을 확인하고 시작한다.
 
