@@ -4,7 +4,7 @@
 
 ## 현재 상태
 
-2026-12-31 02:29 KST 기준으로 마지막 게임 코드 변경은 [d0bfbd7](https://github.com/anjihan9058/VS-paint/commit/d0bfbd724c432afcfade10f39b1e9b713ff51ce7)이다. 이후 문서 작업은 게임 동작을 바꾸지 않는다. 새 작업은 항상 GitHub의 최신 `origin/main`에서 시작한다. 위 커밋으로 되돌리지 않는다.
+2026-12-31 02:31 KST 기준으로 마지막 게임 코드 변경은 [d0bfbd7](https://github.com/anjihan9058/VS-paint/commit/d0bfbd724c432afcfade10f39b1e9b713ff51ce7)이다. [PR #3](https://github.com/anjihan9058/VS-paint/pull/3)은 작업 절차와 기록만 변경한다. 새 작업은 항상 GitHub의 최신 `origin/main`에서 시작한다. 위 커밋으로 되돌리지 않는다.
 
 게임 코드는 당시 연결된 Studio 편집본과 대조했다. Roblox 라이브에 게시하지 않았다. Studio의 기본 저장소는 세션 메모리다. 새 환경에서는 [개발 절차](../README.md#개발)로 빌드한 `dist/HalfDraw.rbxlx`를 연다. `dist/`는 Git 추적 대상에서 제외한다.
 
