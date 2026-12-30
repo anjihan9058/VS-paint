@@ -68,7 +68,7 @@ Lobby → Queued → Preparing → Drawing → Finalizing → Reveal → Closed 
 
 ## 8. 협업
 
-공용 코드는 ReplicatedStorage, 서버는 ServerScriptService, 클라이언트는 StarterPlayerScripts에 매핑한다. strict Luau와 Rojo를 사용한다. Git이 스크립트의 단일 원본이다. Team Create 맵 작업은 담당자와 변경 내역을 남긴다. 인증정보를 커밋하지 않는다. main 보호, 1명 이상 승인, CI 통과 뒤 squash merge를 적용한다. 브랜치 예시는 feat/HD-001-lobby다.
+공용 코드는 ReplicatedStorage, 서버는 ServerScriptService, 클라이언트는 StarterPlayerScripts에 매핑한다. strict Luau와 Rojo를 사용한다. Git이 스크립트의 단일 원본이다. Team Create 맵 작업은 담당자와 변경 내역을 남긴다. 인증정보를 커밋하지 않는다. 모든 변경은 작업 브랜치에서 PR을 열고 [검토와 머지 기준](../README.md#검토와-머지)에 따라 검증한 후 squash merge한다. [변경 기록](../CHANGELOG.md)에 한국 시간과 PR 링크를 남긴다. 브랜치 예시는 feat/HD-001-lobby다.
 
 PR에는 목적, 범위, 테스트, PC 및 모바일 화면, 남은 문제와 관련 이슈를 기재한다. A는 그림판 및 결과, B는 매칭·서버·데이터, C는 광장·상점·QA로 나눌 수 있다. 공통 계약부터 합의한다.
 
