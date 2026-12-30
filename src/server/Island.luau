@@ -81,12 +81,9 @@ function Island.path(x: number, z: number): number
 	return best
 end
 
--- True on ground that a building or the paving covers, with an optional margin.
-function Island.built(x: number, z: number, margin: number?): boolean
+-- True under a floor, with an optional margin.
+function Island.paved(x: number, z: number, margin: number?): boolean
 	local extra = margin or 0
-	if math.abs(x) < 54 + extra and z > -110 - extra and z < -40 then
-		return true
-	end
 	for _, pad in ipairs(pads) do
 		if (x - pad[1]) ^ 2 + (z - pad[2]) ^ 2 < (pad[3] + extra) ^ 2 then
 			return true
@@ -95,12 +92,19 @@ function Island.built(x: number, z: number, margin: number?): boolean
 	return false
 end
 
+-- True on ground that a building or the paving covers, with an optional margin.
+function Island.built(x: number, z: number, margin: number?): boolean
+	local extra = margin or 0
+	return math.abs(x) < 54 + extra and z > -110 - extra and z < -40 or Island.paved(x, z, extra)
+end
+
 -- True on or near anything players walk on or up to. Planting keeps off it.
 function Island.busy(x: number, z: number, margin: number): boolean
 	return Island.built(x, z, margin) or Island.path(x, z) < 4 + margin
 end
 
-function Island.height(x: number, z: number): number
+-- Height of the ground, and how level it is kept there: 1 around the lobby, 0 on the hills and the coast.
+function Island.height(x: number, z: number): (number, number)
 	local dz = z + 46
 	local angle = math.atan2(dz, x)
 	local wobble = 11 * math.sin(angle * 3 + 0.8) + 7 * math.sin(angle * 5 + 2.1) + 16 * math.noise(x / 60, z / 60, 3)
@@ -131,8 +135,7 @@ function Island.height(x: number, z: number): number
 	if h > -0.6 then
 		h = -0.6 + (h + 0.6) * smooth(5, 14, Island.path(x, z))
 	end
-	-- Dug out well inside each floor, so no dip shows around its edge.
-	return if Island.built(x, z, -5) then -3 else h
+	return h, 1 - math.min(plaza, terrace)
 end
 
 local function skin(x: number, z: number, h: number): Enum.Material
@@ -140,7 +143,8 @@ local function skin(x: number, z: number, h: number): Enum.Material
 		math.abs(Island.height(x + 3, z) - Island.height(x - 3, z)),
 		math.abs(Island.height(x, z + 3) - Island.height(x, z - 3))
 	) / 6
-	if Island.built(x, z, -5) then
+	-- Grass blades would poke through a floor.
+	if Island.paved(x, z, -2) then
 		return Material.Ground
 	elseif h < Island.sea + 2.1 + math.noise(x / 14, z / 14, 5) then
 		return Material.Sand
@@ -163,8 +167,11 @@ local function sculpt()
 			local x = x0 + i * 4 - 2
 			local tops, skins = {}, {}
 			for k = 1, 12 do
-				tops[k] = Island.height(x, slab + k * 4 - 2)
-				skins[k] = skin(x, slab + k * 4 - 2, tops[k])
+				local h, level = Island.height(x, slab + k * 4 - 2)
+				skins[k] = skin(x, slab + k * 4 - 2, h)
+				-- Studio draws the surface two studs above the filled part of a voxel. Around the lobby that would
+				-- bury the edge of the floor. The coast keeps its shape, because the sea is drawn higher too.
+				tops[k] = h - 2 * level
 			end
 			materials[i], amounts[i] = {}, {}
 			for j = 1, layers do

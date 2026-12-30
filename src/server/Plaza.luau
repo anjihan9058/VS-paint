@@ -21,10 +21,10 @@ local sky, lilac, pink = "5AA9F7", "B48CF2", "FF8FB8"
 local function floor()
 	local base = C(Island.floor.x, 0, Island.floor.z)
 	local radius = Island.floor.radius
-	disc("Floor", base * C(0, -1, 0), radius * 2, 2, "D3E2F4", true)
+	disc("Floor", base * C(0, -1, 0), radius * 2, 2, "B0CDEF", true)
 	-- The lighter middle has a wavy outline, like paint poured from a tin.
 	for i, spot in ipairs({ { 0, 2, 104 }, { -16, -6, 90 }, { 17, 8, 88 }, { 14, -14, 78 } }) do
-		disc("FloorMiddle", base * C(spot[1], -0.95 + i * 0.001, spot[2]), spot[3], 2, "FFF4E2", true)
+		disc("FloorMiddle", base * C(spot[1], -0.95 + i * 0.001, spot[2]), spot[3], 2, "FBE6C6", true)
 	end
 	-- Orange on the left and blue on the right, like the two halves of a drawing. Low enough to walk over.
 	local halves = {}
@@ -161,6 +161,7 @@ local function spawnPoint()
 end
 
 Plaza.setCounts = Town.setCounts
+Plaza.stepOut = Town.stepOut
 
 function Plaza.build(join: (Player, number) -> (), menu: (Player, string, string?) -> ())
 	Props.light()

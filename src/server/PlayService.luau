@@ -99,9 +99,10 @@ local function start(ids: { number }, mode: number)
 		else Match.new(ids, key, topic, stamp, roll)
 	Match.rotateChallenge(m, previousChallenge)
 	matches[m.id] = m
-	for _, id in ipairs(ids) do
+	for place, id in ipairs(ids) do
 		local player = assert(get(id))
 		byId[id] = m
+		Plaza.stepOut(player, place)
 		m.boards[id] = Canvas.new(m.mode, hooks.rights(player), stamp)
 		lock(player)
 		if not m.bots then

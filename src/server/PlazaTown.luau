@@ -21,10 +21,13 @@ end
 
 type Look = { hex: string, dark: string, light: string }
 
+local doors: { { base: CFrame, size: number, inside: { [Player]: boolean } } } = {}
+
 -- Walking into the ring joins, so nobody has to aim for a small button on a phone. It fires on the way in only:
 -- after a round or a cancelled wait, the player first has to step out again.
 local function doorway(base: CFrame, size: number, enter: (Player) -> ())
 	local inside: { [Player]: boolean } = {}
+	table.insert(doors, { base = base, size = size, inside = inside })
 	Players.PlayerRemoving:Connect(function(player)
 		inside[player] = nil
 	end)
@@ -49,6 +52,17 @@ local function doorway(base: CFrame, size: number, enter: (Player) -> ())
 			end
 		end
 	end)
+end
+
+-- Moves a player who waited inside a ring out in front of it, side by side with the others. After the round nobody
+-- comes back to a view blocked by the ring, and walking in again starts the next one.
+function Town.stepOut(player: Player, place: number)
+	for _, door in ipairs(doors) do
+		local character = player.Character
+		if door.inside[player] and character then
+			character:PivotTo(door.base * C((place - 2.5) * 5, 3.5, 19 * door.size))
+		end
+	end
 end
 
 -- Large enough to read from the arrival mat, across the lawn.
