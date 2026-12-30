@@ -8,24 +8,23 @@ local Economy = require("../src/server/Economy")
 
 return function()
 	for _, mode in ipairs({ 2, 4 }) do
-		local height = 256 / mode
 		for slot = 1, mode do
-			local pixels = buffer.create(64 * height)
-			buffer.fill(pixels, 0, 1)
+			local pixels = buffer.create(65536)
+			buffer.fill(pixels, 0, 255)
 			for id in ipairs(Challenge.goals) do
-				assert(Challenge.progress(id, pixels, slot) == 0)
+				assert(Challenge.progress(id, pixels, slot, mode) == 0)
 			end
-			for i, point in ipairs({ 0, 40, 64 * height - 64, 64 * height - 10 }) do
-				buffer.fill(pixels, point, i + 1, 4)
-				assert(Challenge.progress(1, pixels, slot) == i)
-				assert(Challenge.progress(2, pixels, slot) == i)
+			for i, point in ipairs({ 0, 80, 16384 - 128, 16384 - 10 }) do
+				buffer.fill(pixels, point * 4, i + 1, 16)
+				assert(Challenge.progress(1, pixels, slot, mode) == i)
+				assert(Challenge.progress(2, pixels, slot, mode) == i)
 			end
-			buffer.fill(pixels, 0, 1, 4)
-			assert(Challenge.progress(1, pixels, slot) == 3)
-			assert(Challenge.progress(2, pixels, slot) == 3)
-			for i, m in ipairs(Challenge.marks(slot, height)) do
-				buffer.writeu8(pixels, m.y * 64 + m.x, 2)
-				assert(Challenge.progress(3, pixels, slot) == i)
+			buffer.fill(pixels, 0, 255, 16)
+			assert(Challenge.progress(1, pixels, slot, mode) == 3)
+			assert(Challenge.progress(2, pixels, slot, mode) == 3)
+			for i, m in ipairs(Challenge.marks(slot, mode)) do
+				buffer.writeu32(pixels, (m.y * 128 + m.x) * 4, 0xFF000002)
+				assert(Challenge.progress(3, pixels, slot, mode) == i)
 			end
 		end
 	end

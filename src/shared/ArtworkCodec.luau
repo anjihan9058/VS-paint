@@ -1,10 +1,13 @@
 --!strict
--- One printable ASCII byte per index or two per run. No binary strings enter a DataStore.
-local Codec = {}
+-- Read both the original indexed sheets and the larger full-colour composites.
+local ColorCodec = if script then require(script.Parent.ColorCodec) else require("./ColorCodec")
+local Codec = { maxBytes = ColorCodec.maxBytes }
 local count = 128 * 128
 
 function Codec.encode(image: buffer): string
-	assert(buffer.len(image) == count)
+	if buffer.len(image) ~= count then
+		return ColorCodec.encode(image)
+	end
 	local runs, raw = {}, {}
 	local p = 0
 	while p < count do
@@ -26,11 +29,14 @@ function Codec.encode(image: buffer): string
 end
 
 function Codec.decode(encoded: any): buffer?
-	if type(encoded) ~= "string" or #encoded > count + 1 or #encoded <= 1 then
+	if type(encoded) ~= "string" or #encoded <= 1 then
 		return nil
 	end
 	local kind = string.sub(encoded, 1, 1)
 	if kind ~= "P" and kind ~= "R" then
+		return ColorCodec.decode(encoded)
+	end
+	if #encoded > count + 1 then
 		return nil
 	end
 	if (kind == "P" and #encoded ~= count + 1) or (kind == "R" and #encoded % 2 ~= 1) then
