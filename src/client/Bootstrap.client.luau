@@ -29,6 +29,8 @@ local Plate = require(script.Parent.PlateController)
 local Trail = require(script.Parent.TrailController)
 local Peek = require(script.Parent.PeekController)
 local Arrival = require(script.Parent.ArrivalController)
+local Mission = require(script.Parent.MissionController)
+local Wipe = require(script.Parent.Wipe)
 
 for _, name in ipairs({
 	"ChatWindowConfiguration",
@@ -127,7 +129,7 @@ function app.confirm(title: string, action: () -> ())
 	UI.button(panel, "취소", 16, 90, w / 2 - 22, 50, UI.white, function()
 		cover:Destroy()
 	end)
-	UI.button(panel, "확인", w / 2 + 6, 90, w / 2 - 22, 50, UI.mint, function()
+	UI.button(panel, "확인", w / 2 + 6, 90, w / 2 - 22, 50, UI.pink, function()
 		cover:Destroy()
 		action()
 	end)
@@ -176,6 +178,8 @@ function app.render()
 		view = Peek.mount(app)
 	elseif app.page == "works" then
 		Collection.works(app)
+	elseif app.page == "missions" then
+		view = Mission.mount(app)
 	elseif app.page == "settings" then
 		Collection.settings(app)
 	elseif app.page == "admin" then
@@ -250,7 +254,9 @@ event("Menu").OnClientEvent:Connect(function(page, item)
 end)
 event("Notice").OnClientEvent:Connect(function(text, code)
 	app.toast(text)
-	if code == "saved" and app.state.state == "Reveal" then
+	if code == "claimed" then
+		Sound.play("win")
+	elseif code == "saved" and app.state.state == "Reveal" then
 		app.saved[app.state.id] = true
 		app.render()
 	elseif code == "deleted" and app.page == "art" then
@@ -261,6 +267,7 @@ event("Notice").OnClientEvent:Connect(function(text, code)
 end)
 event("MatchState").OnClientEvent:Connect(function(packet)
 	local wasMissing = app.state.missing
+	local before = app.state.state
 	app.state = packet
 	app.page = "lobby"
 	app.art = nil
@@ -282,6 +289,12 @@ event("MatchState").OnClientEvent:Connect(function(packet)
 		app.switchTo = nil
 		app.saved = {}
 		app.played = {}
+	end
+	-- Turn the page on the way into a round and back to the plaza.
+	local entering = packet.state == "Preparing" and before ~= "Preparing"
+	if (entering or (packet.state == "Lobby" and before == "Reveal")) and not app.settings.reduce then
+		Wipe.play(gui)
+		Sound.play("slide")
 	end
 	app.render()
 	if packet.state ~= "Drawing" then
@@ -393,6 +406,7 @@ Costume.start(app)
 Plate.start(app, player:WaitForChild("PlayerGui"))
 Trail.start(app)
 Peek.start(app)
+Wipe.taps(app)
 task.spawn(Arrival.start, app)
 task.spawn(function()
 	repeat

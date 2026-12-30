@@ -265,7 +265,8 @@ function Result.mount(app: any): any
 	local w, h = app.w, app.h
 	local live = app.state.state == "Reveal"
 	local art = if live then app.state else app.art
-	UI.backdrop(app, if not live then UI.lilac elseif art.mode == 2 then UI.coral else UI.mint)
+	local tint = if not live then UI.lilac elseif art.mode == 2 then UI.coral else UI.mint
+	UI.backdrop(app, tint:Lerp(UI.white, 0.3))
 	local root = UI.box(app.root, 0, 0, w, h, nil)
 	local wide = w >= 534 and w > h * 1.17
 	local detailW = math.min(if wide then math.min(w * 0.46, 440) else w - 22, 466)
@@ -287,9 +288,9 @@ function Result.mount(app: any): any
 		UI.card(root, dx - 16, dy - 9, detailW + 30, math.min(h - dy, detailH + 62), UI.paper, 22)
 	else
 		UI.box(root, -100, -100, w + 200, 150, UI.paper)
-		UI.box(root, -100, 48, w + 200, 3, UI.ink)
+		UI.box(root, -100, 48, w + 200, 3, UI.line)
 		UI.box(root, -100, dy - 11, w + 200, h - dy + 120, UI.paper)
-		UI.box(root, -100, dy - 11, w + 200, 3, UI.ink)
+		UI.box(root, -100, dy - 11, w + 200, 3, UI.line)
 	end
 	UI.text(root, label .. "  ·  " .. Topics[art.topicId], titleX + 4, titleY, titleW - 78, 40, 25, nil, true)
 	local timer = UI.text(root, "", titleX + titleW - 72, titleY, 68, 40, 20, UI.red)
@@ -370,7 +371,7 @@ function Result.mount(app: any): any
 	end
 	y += 54
 	if live then
-		UI.button(panel, "다시 하기", 4, y, half, 48, UI.mint, function()
+		UI.button(panel, "다시 하기", 4, y, half, 48, UI.pink, function()
 			app.send("ExitMatch", art.id, true)
 		end, "redo")
 		UI.button(panel, "광장으로", half + 11, y, half, 48, UI.paper, function()

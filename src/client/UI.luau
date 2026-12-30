@@ -7,19 +7,28 @@ local Sound = require(script.Parent.Sound)
 local UI = {}
 local rgb = Color3.fromHex
 
-UI.ink = rgb("2B2845")
-UI.ink2 = rgb("46435F")
-UI.muted = rgb("625E75")
-UI.paper = rgb("FFF9EC")
-UI.warm = rgb("F5EBCF")
+-- Warm brown pencil on cream paper. `line` is the lighter pencil for outlines, `shadow` the soft drop shadow.
+UI.ink = rgb("5E4238")
+UI.ink2 = rgb("70544A")
+UI.muted = rgb("806659")
+UI.line = rgb("94735F")
+UI.shadow = rgb("C7A98C")
+UI.paper = rgb("FFF8EA")
+UI.warm = rgb("F9E9CF")
 UI.white = rgb("FFFFFF")
 UI.coral = rgb("FF8266")
 UI.mint = rgb("62DDBC")
 UI.gold = rgb("FFD04F")
 UI.sky = rgb("7CC0FF")
 UI.red = rgb("D63A54")
-UI.faint = rgb("E3DCCF")
+UI.faint = rgb("EDDFC9")
 UI.lilac = rgb("CDB4FF")
+-- Pink marks the main action of a page, orange something new to look at.
+UI.pink = rgb("E9558A")
+UI.orange = rgb("FFA13D")
+UI.leaf = rgb("83C35B")
+UI.grass = rgb("C4E99B")
+UI.moss = rgb("4B7F36")
 
 function UI.place(obj: GuiObject, x: number, y: number, w: number, h: number)
 	obj.Position = UDim2.fromOffset(math.round(x), math.round(y))
@@ -36,7 +45,7 @@ end
 function UI.outline(obj: GuiObject, width: number, color: Color3?): UIStroke
 	local s = Instance.new("UIStroke")
 	s.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
-	s.Color = color or UI.ink
+	s.Color = color or UI.line
 	s.Thickness = width
 	s.Parent = obj
 	return s
@@ -66,10 +75,10 @@ function UI.card(
 	radius: number?
 ): Frame
 	local r = radius or 18
-	local shadow = UI.box(parent, x + 2, y + 4, width, height, UI.ink, r)
+	local shadow = UI.box(parent, x, y + 5, width, height, UI.shadow, r)
 	shadow.Name = "PrintShadow"
 	local panel = UI.box(parent, x, y, width, height, color or UI.paper, r)
-	UI.outline(panel, 3)
+	UI.outline(panel, 2.5)
 	return panel
 end
 
@@ -141,11 +150,50 @@ function UI.mark(parent: Instance, name: string, x: number, y: number, size: num
 	return holder
 end
 
+-- Five petals of plain circles. It decorates green headers and the menu lawn.
+function UI.flower(parent: Instance, x: number, y: number, size: number, color: Color3?): Frame
+	local flower = UI.box(parent, x, y, size, size, nil)
+	flower.Name = "Flower"
+	local petal = size * 0.42
+	for i = 1, 5 do
+		local a = i / 5 * math.pi * 2 - math.pi / 2
+		local px, py = size / 2 + math.cos(a) * size * 0.27, size / 2 + math.sin(a) * size * 0.27
+		UI.box(flower, px - petal / 2, py - petal / 2, petal, petal, color or UI.white, petal / 2)
+	end
+	local heart = math.max(2, size * 0.26)
+	UI.box(flower, (size - heart) / 2, (size - heart) / 2, heart, heart, UI.gold, heart / 2)
+	return flower
+end
+
+-- Loose rows of outlined stars, like the inside of a sticker book.
+function UI.stars(parent: Instance, w: number, h: number, color: Color3, clear: number)
+	local pitch = math.max(92, math.sqrt(w * h / 70))
+	local row = 0
+	for y = pitch * 0.3, h, pitch * 0.72 do
+		row += 1
+		for x = if row % 2 == 0 then pitch * 0.15 else pitch * 0.65, w, pitch do
+			local star = UI.text(parent, "☆", x - 18, y - 18, 36, 36, 30, color)
+			star.Name = "PaperStar"
+			star.TextTransparency = clear
+			star.Rotation = (row * 37 + math.floor(x)) % 50 - 25
+		end
+	end
+end
+
+-- Something here can be collected.
+function UI.dot(parent: Instance, x: number, y: number): Frame
+	local dot = UI.box(parent, x, y, 16, 16, UI.orange, 8)
+	dot.Name = "New"
+	dot.ZIndex = 6
+	UI.outline(dot, 2, UI.white)
+	return dot
+end
+
 -- A crisp darker lip along the bottom edge makes a flat button read as a raised key.
 function UI.shade(obj: GuiObject)
 	local h = math.max(12, obj.Size.Y.Offset)
 	local edge = 1 - (if h > 60 then 6 else 4.5) / h
-	local lip = Color3.fromHex("CFC6DA")
+	local lip = Color3.fromHex("DBCBBE")
 	local gradient = Instance.new("UIGradient")
 	gradient.Rotation = 90
 	gradient.Color = ColorSequence.new({
@@ -165,19 +213,7 @@ function UI.backdrop(app: any, color: Color3, plain: boolean?): Frame
 	back.Active = true
 	back.ClipsDescendants = true
 	if not plain then
-		-- Loose paint circles keep a flat colour from feeling empty.
-		for i, spot in ipairs({
-			{ 0.05, 0.1, 190 },
-			{ 0.94, 0.06, 250 },
-			{ 0.1, 0.96, 270 },
-			{ 0.9, 0.88, 180 },
-			{ 0.5, -0.05, 130 },
-		}) do
-			local d = spot[3]
-			local x, y = bleed + app.w * spot[1] - d / 2, bleed + app.h * spot[2] - d / 2
-			local dot = UI.box(back, x, y, d, d, UI.white, d / 2)
-			dot.BackgroundTransparency = if i % 2 == 0 then 0.8 else 0.87
-		end
+		UI.stars(back, back.Size.X.Offset, back.Size.Y.Offset, UI.white, 0.45)
 	end
 	return back
 end
@@ -232,10 +268,11 @@ function UI.button(
 	-- Scale from the middle so hover and press do not drag the button sideways.
 	b.AnchorPoint = Vector2.new(0.5, 0.5)
 	b.Position += UDim2.fromOffset(b.Size.X.Offset / 2, b.Size.Y.Offset / 2)
-	UI.corner(b, math.min(16, h / 3.2))
-	UI.outline(b, 2.5)
+	-- Bars are pills. Square tiles and tall cards keep a gentler corner.
+	UI.corner(b, if w > h * 1.7 and h <= 60 then h / 2 else math.min(18, h / 3))
+	UI.outline(b, 2)
 	UI.shade(b)
-	local fg = if color == UI.ink then UI.paper else UI.ink
+	local fg = if color == UI.ink or color == UI.pink then UI.white else UI.ink
 	if mark then
 		if caption == "" then
 			local size = math.floor(math.clamp(h * 0.46, 18, 30))
@@ -291,8 +328,8 @@ end
 function UI.selected(button: GuiObject, on: boolean)
 	local edge = button:FindFirstChildOfClass("UIStroke")
 	if edge then
-		edge.Thickness = if on then 4 else 2
-		edge.Color = if on then UI.ink else UI.muted
+		edge.Thickness = if on then 3.5 else 2
+		edge.Color = if on then UI.ink else UI.line
 	end
 end
 
@@ -322,12 +359,18 @@ function UI.modal(
 	UI.backdrop(app, UI.ink, true).BackgroundTransparency = 0.4
 	local shade = UI.box(app.root, 0, 0, app.w, app.h, nil)
 	local panel = UI.card(shade, (app.w - w) / 2, (app.h - h) / 2, w, h, UI.paper, 22)
-	-- Coloured header band. The lower strip squares off its rounded bottom corners.
-	UI.box(panel, 0, 0, w, 57, accent or UI.gold, 20)
-	UI.box(panel, 0, 32, w, 25, accent or UI.gold)
-	UI.box(panel, 0, 57, w, 3, UI.ink)
-	UI.text(panel, title, 20, 4, w - 88, 50, 24, nil, true)
-	UI.button(panel, "", w - 53, 6, 44, 44, UI.white, close, "close")
+	-- Grass header band. The lower strip squares off its rounded bottom corners.
+	local band = accent or UI.leaf
+	UI.box(panel, 0, 0, w, 57, band, 20)
+	UI.box(panel, 0, 32, w, 25, band)
+	UI.box(panel, 0, 57, w, 2.5, UI.line)
+	local span = math.min(w - 88, TextService:GetTextSize(title, 24, Enum.Font.GothamBold, Vector2.new(4096, 4096)).X)
+	UI.flower(panel, 14, 10, 20)
+	UI.flower(panel, 33, 31, 13)
+	UI.flower(panel, 60 + span, 12, 15)
+	local heading = UI.text(panel, title, 52, 4, w - 120, 50, 24, UI.white, true)
+	UI.sticker(heading, 2.5, if accent then UI.ink else UI.moss)
+	UI.button(panel, "", w - 53, 6, 44, 44, UI.paper, close, "close")
 	-- Animate only on opening. The same page is rebuilt whenever its data changes.
 	local key = app.page .. (if app.report then "/report" else "")
 	if app.modal ~= key and not app.settings.reduce then

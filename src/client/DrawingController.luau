@@ -180,11 +180,11 @@ function Drawing.mount(app: any): any
 	elseif not layout.wide then
 		local y = layout.tools[1].y - 9
 		UI.box(root, -100, y, w + 200, h - y + 100, UI.paper)
-		UI.box(root, -100, y, w + 200, 3, UI.ink)
+		UI.box(root, -100, y, w + 200, 3, UI.line)
 	end
 	if layout.strip then
 		UI.box(root, -100, -100, w + 200, 149, UI.paper)
-		UI.box(root, -100, 49, w + 200, 5, UI.ink)
+		UI.box(root, -100, 49, w + 200, 5, UI.line)
 	end
 	local track = UI.box(root, layout.bar.x, layout.bar.y, layout.bar.w, layout.bar.h, UI.faint, layout.wide and 2 or 0)
 	local bar = UI.box(track, 0, 0, layout.bar.w, layout.bar.h, UI.mint, layout.wide and 2 or 0)
@@ -382,8 +382,8 @@ function Drawing.mount(app: any): any
 	local ink = UI.box(pager, 9, (layout.page.h - chip) / 2 - 2, chip, chip, UI.ink, 8)
 	UI.outline(ink, 2)
 	local page = UI.text(pager, "", chip + 14, 0, layout.page.w - chip - 20, layout.page.h - 5, 16)
-	local done = button(layout.done, "", UI.mint, doc.complete)
-	local doneText = UI.text(done, "", 3, 0, layout.done.w - 6, layout.done.h - 5, 20)
+	local done = button(layout.done, "", UI.pink, doc.complete)
+	local doneText = UI.text(done, "", 3, 0, layout.done.w - 6, layout.done.h - 5, 20, UI.white)
 	local keys: { [Enum.KeyCode]: () -> () } = {
 		[Enum.KeyCode.LeftBracket] = function()
 			size(-1)
@@ -459,7 +459,8 @@ function Drawing.mount(app: any): any
 				app.toast("기기 표시 한도로 축소해 보여요. 원본은 유지돼요.")
 			end
 		end
-		done.BackgroundColor3 = if doc.ready then UI.gold else UI.mint
+		done.BackgroundColor3 = if doc.ready then UI.gold else UI.pink
+		doneText.TextColor3 = if doc.ready then UI.ink else UI.white
 		if doc.request ~= nil then
 			doneText.Text = "동기화 중"
 		elseif doc.ready then

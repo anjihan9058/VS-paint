@@ -172,3 +172,14 @@ PR의 Commits 탭에서 각 HD 번호를 선택하면 해당 범위의 변경만
 - [src/server/LookService.luau](../src/server/LookService.luau)
 - [src/server/PlazaShowcase.luau](../src/server/PlazaShowcase.luau)
 - [src/shared/Wardrobe.luau](../src/shared/Wardrobe.luau)
+
+## HD-017 · 그림책 화면과 오늘의 미션
+
+- [src/client/UI.luau](../src/client/UI.luau)
+- [src/client/LobbyController.luau](../src/client/LobbyController.luau)
+- [src/client/MissionController.luau](../src/client/MissionController.luau)
+- [src/client/Wipe.luau](../src/client/Wipe.luau)
+- [src/server/MissionRules.luau](../src/server/MissionRules.luau)
+- [src/shared/Missions.luau](../src/shared/Missions.luau)
+- [tests/Missions.spec.luau](../tests/Missions.spec.luau)
+- [docs/images/storybook.png](images/storybook.png)

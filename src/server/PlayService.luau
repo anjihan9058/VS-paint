@@ -279,6 +279,9 @@ local function reveal(m: any)
 			bots = m.bots == true,
 		})
 		if m.bots then
+			if Canvas.eligible(m.boards[id]) then
+				task.defer(hooks.mission, player, "draw")
+			end
 			return
 		end
 		log(player, "match_complete")
@@ -390,6 +393,7 @@ function Play.start(adapters: any)
 			return
 		end
 		log(player, "recommend")
+		task.defer(hooks.mission, player, "praise")
 		local totals = Honor.count(m)
 		forEach(m, function(other, otherId)
 			Net.send(other, "Votes", m.id, totals, m.votes[otherId])

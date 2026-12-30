@@ -58,7 +58,7 @@ local function action(app: any, parent: Instance, row: any, item: any, x: number
 		UI.text(parent, text, x + 6, y, w - 12, h, 16, UI.muted)
 	end
 	if row.own and item.kind ~= "tools" then
-		local caption, color = "착용하기", UI.mint
+		local caption, color = "착용하기", UI.pink
 		if row.wearing then
 			caption, color = "벗기", UI.white
 		end
@@ -72,7 +72,7 @@ local function action(app: any, parent: Instance, row: any, item: any, x: number
 		if short > 0 then
 			note(string.format("%d코인 더 모으면 살 수 있어요", short))
 		else
-			UI.button(parent, row.cost .. "코인으로 사기", x, y, w, h, UI.gold, function()
+			UI.button(parent, row.cost .. "코인으로 사기", x, y, w, h, UI.pink, function()
 				app.confirm(item.label .. "  ·  " .. row.cost .. "코인으로 살까요?", function()
 					app.send("Shop", "buy", row.id, row.cost)
 				end)
@@ -229,7 +229,7 @@ function Shop.mount(app: any): any
 		local selected = app.category == kind
 		local x = gridX + pitch * ((i - 1) % perRow)
 		local y = tabTop + math.floor((i - 1) / perRow) * 47
-		local color = if selected then UI.mint else UI.white
+		local color = if selected then UI.orange else UI.white
 		local caption = (Catalog.names :: any)[kind]
 		local b = UI.button(panel, caption, x, y, pitch - 5, 42, color, function()
 			app.category = kind

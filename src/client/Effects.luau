@@ -40,6 +40,32 @@ function Effects.confetti(parent: GuiObject, x: number, y: number, spread: numbe
 	end
 end
 
+-- Stars and notes that hop out of a point and fade.
+function Effects.burst(parent: Instance, x: number, y: number, count: number, reach: number)
+	local colors = { UI.gold, UI.pink, UI.sky, UI.orange, UI.mint }
+	for i = 1, count do
+		local glyph =
+			UI.text(parent, if i % 3 == 0 then "♪" else "★", x - 14, y - 14, 28, 28, 22, colors[i % 5 + 1])
+		glyph.Name = "Spark"
+		glyph.ZIndex = 40
+		UI.sticker(glyph, 1.5, UI.white)
+		local angle = i / count * math.pi * 2 + rng:NextNumber(-0.3, 0.3)
+		local away = reach * rng:NextNumber(0.7, 1.1)
+		tween(glyph, 0.45, Enum.EasingStyle.Quint, Enum.EasingDirection.Out, {
+			Position = UDim2.fromOffset(x - 14 + math.cos(angle) * away, y - 14 + math.sin(angle) * away),
+			Rotation = rng:NextInteger(-50, 50),
+		})
+		task.delay(0.25, function()
+			local edge = glyph:FindFirstChildOfClass("UIStroke")
+			tween(glyph, 0.3, Enum.EasingStyle.Quad, Enum.EasingDirection.In, { TextTransparency = 1 })
+			if edge then
+				tween(edge, 0.3, Enum.EasingStyle.Quad, Enum.EasingDirection.In, { Transparency = 1 })
+			end
+		end)
+		Debris:AddItem(glyph, 0.7)
+	end
+end
+
 function Effects.emoji(parent: GuiObject, emoji: string, x: number, y: number)
 	local drift = rng:NextInteger(-34, 34)
 	local label = UI.text(parent, emoji, x - 22 + drift / 2, y, 44, 44, 38)

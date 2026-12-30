@@ -29,10 +29,14 @@ function Arrival.cover(gui: ScreenGui): (Frame, (number, number) -> ())
 	cover.BorderSizePixel = 0
 	cover.Active = true
 	cover.Parent = gui
+	local view = workspace.CurrentCamera and workspace.CurrentCamera.ViewportSize or Vector2.new(1280, 720)
+	UI.stars(cover, view.X, view.Y, UI.gold, 0.35)
 	local w = 300
-	local group = UI.box(cover, 0, 0, w, 250)
+	-- Its own paper keeps the stars out of the lettering.
+	local group = UI.box(cover, 0, 0, w + 40, 280, UI.paper, 40)
 	group.AnchorPoint = Vector2.new(0.5, 0.5)
 	group.Position = UDim2.fromScale(0.5, 0.48)
+	group = UI.box(group, 20, 15, w, 250)
 	UI.mark(group, "cat", (w - 136) / 2, 0, 136)
 	for i, word in ipairs({ "HALF", "DRAW" }) do
 		local logo = UI.text(group, word, (i - 1) * w / 2, 110, w / 2, 56, 46, if i == 1 then UI.coral else UI.sky)

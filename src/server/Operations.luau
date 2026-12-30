@@ -3,11 +3,14 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("HalfDraw")
 local Catalog = require(Shared.Catalog)
+local Missions = require(Shared.Missions)
 local Codec = require(Shared.ArtworkCodec)
 local Admin = require(script.Parent.AdminService)
 local Accounts = require(script.Parent.Accounts)
 local Profile = require(script.Parent.ProfileService)
 local Rules = require(script.Parent.ProfileRules)
+local Mission = require(script.Parent.MissionRules)
+local Honor = require(script.Parent.HonorRules)
 local Commerce = require(script.Parent.MonetizationService)
 local Economy = require(script.Parent.Economy)
 local Net = require(script.Parent.Network)
@@ -235,6 +238,23 @@ local function try(player: Player, id: any)
 	end
 end
 
+local function claim(player: Player, id: any)
+	local mission = type(id) == "string" and Missions.byId[id]
+	if not mission or not Play.inLobby(player) or not Profile.get(player.UserId) then
+		return
+	end
+	local ok, msg = Profile.update(player.UserId, function(p)
+		return Mission.claim(p, mission.id, os.time())
+	end)
+	Accounts.send(player)
+	if ok then
+		log(player, "mission_claim", mission.id)
+		Net.notice(player, mission.coins .. "코인을 받았어요!", "claimed")
+	else
+		Net.notice(player, msg)
+	end
+end
+
 local function dashboard(player: Player)
 	Net.send(player, "AdminState", "catalog", Admin.settings(), Commerce.linked)
 end
@@ -311,15 +331,20 @@ function Operations.start()
 	library()
 	Net.listen("Shop", serialize(shop))
 	Net.listen("TryOn", try)
+	Net.listen("Claim", serialize(claim))
 	Net.listen("Admin", serialize(admin))
 	task.spawn(function()
 		local tickCount = 0
+		local day = Honor.day(os.time())
 		while true do
 			task.wait(60)
 			tickCount += 1
-			if Admin.refresh() then
+			local today = Honor.day(os.time())
+			-- A new day brings new missions to everyone who is still here.
+			if Admin.refresh() or today ~= day then
 				Accounts.all()
 			end
+			day = today
 			if tickCount % 5 == 1 then
 				Moderation.sweep()
 			end
