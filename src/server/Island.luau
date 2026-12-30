@@ -23,21 +23,53 @@ local hills = {
 
 -- Footpaths as line segments: x, z to x, z.
 local paths = {
-	{ 0, 62, 0, 140 },
-	{ -58, 34, -104, 52 },
-	{ -104, 52, -150, 96 },
-	{ 58, 34, 104, 48 },
-	{ 104, 48, 152, 78 },
+	{ 0, 90, 0, 140 },
+	{ -92, 54, -150, 96 },
+	{ 94, 54, 152, 78 },
 }
 
--- Level ground under buildings: x, z, radius. Nothing grows through their floors.
+-- Everything in the lobby that has a floor of its own: x, z, radius. Nothing grows through these.
 local pads = {
-	{ 0, 0, 65 },
-	{ -72, -4, 17 },
-	{ 72, -4, 17 },
-	{ -62, -38, 10 },
-	{ 62, -38, 10 },
+	{ 0, 0, 31 },
+	{ 0, 72, 20 },
+	{ -50, 4, 15 },
+	{ 50, 4, 15 },
+	{ -106, 0, 17 },
+	{ 106, 0, 17 },
+	{ -84, -44, 10 },
+	{ 84, -44, 10 },
+	{ 82, 46, 9 },
+	{ -80, 48, 13 },
 }
+
+-- Wide roads that lie on the lawn and join the pads. PlazaRoads paints them.
+Island.roads = {
+	centre = { width = 17, points = { { 0, 56 }, { 0, 28 } } },
+	two = { width = 15, points = { { -12, 60 }, { -42, 52 }, { -50, 14 } } },
+	four = { width = 15, points = { { 12, 60 }, { 42, 52 }, { 50, 14 } } },
+	hall = { width = 26, points = { { 0, -28 }, { 0, -40 } } },
+	left = { width = 13, points = { { -60, 2 }, { -76, -2 }, { -92, 4 } } },
+	right = { width = 13, points = { { 60, 2 }, { 76, -2 }, { 92, 4 } } },
+	cafe = { width = 12, points = { { -48, 38 }, { -58, 48 }, { -72, 48 } } },
+	stage = { width = 12, points = { { 48, 38 }, { 58, 47 }, { 74, 46 } } },
+	leftEasel = { width = 12, points = { { -52, -44 }, { -66, -46 }, { -78, -44 } } },
+	rightEasel = { width = 12, points = { { 52, -44 }, { 66, -46 }, { 78, -44 } } },
+} :: { [string]: { width: number, points: { { number } } } }
+
+-- Point on a road's curve, t from 0 to 1.
+function Island.along(road: { points: { { number } } }, t: number): Vector3
+	local points = {}
+	for i, p in ipairs(road.points) do
+		points[i] = V(p[1], 0, p[2])
+	end
+	while #points > 1 do
+		for i = 1, #points - 1 do
+			points[i] = points[i]:Lerp(points[i + 1], t)
+		end
+		points[#points] = nil
+	end
+	return points[1]
+end
 
 local function smooth(from: number, to: number, value: number): number
 	local t = math.clamp((value - from) / (to - from), 0, 1)
@@ -69,6 +101,22 @@ function Island.built(x: number, z: number, margin: number?): boolean
 	return false
 end
 
+-- True on or near anything players walk on or up to. Planting keeps off it.
+function Island.busy(x: number, z: number, margin: number): boolean
+	if Island.built(x, z, margin) or Island.path(x, z) < 4 + margin then
+		return true
+	end
+	for _, road in pairs(Island.roads) do
+		for i = 0, 8 do
+			local spot = Island.along(road, i / 8)
+			if (spot.X - x) ^ 2 + (spot.Z - z) ^ 2 < (road.width / 2 + margin) ^ 2 then
+				return true
+			end
+		end
+	end
+	return false
+end
+
 function Island.height(x: number, z: number): number
 	local dz = z + 46
 	local angle = math.atan2(dz, x)
@@ -94,13 +142,14 @@ function Island.height(x: number, z: number): number
 	local cliff = (math.floor(level) + smooth(0.32, 0.72, level % 1)) * step - shift
 	h += (rise * 0.45 + math.max(0, cliff) * 0.55) * land
 	-- Keep the ground level around the plaza, the terrace and the footpaths.
-	local plaza = smooth(78, 108, math.sqrt(x * x + z * z))
-	local terrace = math.max(smooth(60, 84, math.abs(x)), smooth(112, 138, -z), smooth(-50, -30, z))
+	local plaza = smooth(122, 150, math.sqrt(x * x + z * z))
+	local terrace = math.max(smooth(72, 100, math.abs(x)), smooth(112, 138, -z), smooth(-50, -30, z))
 	h = -0.6 + (h + 0.6) * math.min(plaza, terrace)
 	if h > -0.6 then
 		h = -0.6 + (h + 0.6) * smooth(5, 14, Island.path(x, z))
 	end
-	return if Island.built(x, z) then -3 else h
+	-- Dug out well inside each floor, so no dip shows around its edge.
+	return if Island.built(x, z, -5) then -3 else h
 end
 
 local function skin(x: number, z: number, h: number): Enum.Material
@@ -108,7 +157,7 @@ local function skin(x: number, z: number, h: number): Enum.Material
 		math.abs(Island.height(x + 3, z) - Island.height(x - 3, z)),
 		math.abs(Island.height(x, z + 3) - Island.height(x, z - 3))
 	) / 6
-	if Island.built(x, z) then
+	if Island.built(x, z, -5) then
 		return Material.Ground
 	elseif h < Island.sea + 2.1 + math.noise(x / 14, z / 14, 5) then
 		return Material.Sand

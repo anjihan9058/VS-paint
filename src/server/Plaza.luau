@@ -33,30 +33,30 @@ local wheel = {
 	"FF8DB8",
 }
 
+local cream, edge = "FFF6E3", "E9CFA0"
+
+-- Round floors joined by wide roads, with open lawn in between. Each road to a portal has its colour.
 local function floor()
-	disc("Paving", C(0, -1, 0), 128, 2, "FFFAEE", true)
-	-- Kerb with openings for the footpaths.
-	Build.ring("Kerb", C(0, -0.8, 0), 63.6, 1.8, 1.4, 60, { "FFF4DA", "F0DDB8" }, true, Material.Limestone)
-	-- The colour wheel runs on in a painted ring. Three stones share each hue.
-	local hues = {}
-	for i = 0, 47 do
-		hues[i + 1] = wheel[math.floor(((i + 2) % 48) / 4) + 1]
-	end
-	Build.ring("Band", C(0, -0.1, 0), 52, 2.4, 0.16, 48, hues, false)
-	Build.ring("Band", C(0, -0.1, 0), 31.5, 1.6, 0.16, 36, { ink }, false)
-	-- The ground is a page of squared paper.
-	for i = -9, 9 do
-		local across = i * 6.6
-		local long = 2 * math.sqrt(62.5 * 62.5 - across * across)
-		part("Grid", V(0.28, 0.06, long), C(across, 0, 0), "A6CBE8")
-		part("Grid", V(long, 0.06, 0.28), C(0, 0.004, across), "A6CBE8")
-	end
+	disc("CourtEdge", C(0, -1.1, 0), 68, 2, edge, true)
+	disc("Court", C(0, -1, 0), 65, 2, cream, true)
 	for i = 0, 11 do
 		local turn = CFrame.Angles(0, (i + 0.5) * math.pi / 6, 0)
-		Build.slice("Wheel", C(0, -0.42, 0) * turn, 14.8, 30, math.pi / 6 - 0.03, 1, wheel[i + 1])
+		Build.slice("Wheel", C(0, -0.42, 0) * turn, 14.8, 28, math.pi / 6 - 0.03, 1, wheel[i + 1])
 	end
-	Build.ring("WheelEdge", C(0, -0.1, 0), 30.2, 0.7, 0.24, 36, { "FFFFFF" }, false)
 	disc("WheelHeart", C(0, -0.4, 0), 30.4, 1.1, "FFF8E8", true)
+	disc("FrontEdge", C(0, -1.12, 72), 47, 2, edge, true)
+	disc("Front", C(0, -1.02, 72), 44, 2, cream, true)
+	disc("CafeEdge", C(-80, -1.12, 48), 33, 2, edge, true)
+	disc("Cafe", C(-80, -1.02, 48), 30, 2, cream, true)
+	-- The apron in front of the hall.
+	part("ApronEdge", V(112, 2, 26), C(0, -1.12, -47), edge, true)
+	part("Apron", V(110, 2, 24), C(0, -1.02, -47), cream, true)
+	local roads = Island.roads
+	for i, name in ipairs({ "centre", "hall", "left", "right", "cafe", "stage", "leftEasel", "rightEasel" }) do
+		Art.road(roads[name], cream, edge, -0.004 * i)
+	end
+	Art.road(roads.two, "FFB49E", coral, 0.02)
+	Art.road(roads.four, "A4E8D3", mint, 0.02)
 end
 
 -- Two paints, one basin: the left half is orange and the right half is blue.
@@ -112,27 +112,19 @@ local function fountain()
 	end
 end
 
--- Cat paws lead from the arrival mat to each portal, and paint footprints to the hall.
+-- Cat paws lead from the arrival mat to each portal.
 local function trails()
 	for _, side in ipairs({ -1, 1 }) do
-		local tint = if side < 0 then "FFE9DC" else "E6FFF6"
-		local a, b, c = V(side * 4, 0, 42), V(side * 27, 0, 38), V(side * 31, 0, 8)
-		-- One wide brush stroke lies under the prints, so the way reads from the first look.
-		local points = {}
-		for i = 0, 22 do
-			local t = i / 22
-			points[i + 1] = a:Lerp(b, t):Lerp(b:Lerp(c, t), t)
-		end
-		Art.road(points, if side < 0 then "FF9478" else "6FDDBE", if side < 0 then "F0674A" else "2FB892")
-		for i = 0, 11 do
-			local t = i / 11
-			local spot = a:Lerp(b, t):Lerp(b:Lerp(c, t), t)
-			local ahead = a:Lerp(b, t + 0.02):Lerp(b:Lerp(c, t + 0.02), t + 0.02)
-			local base = CFrame.lookAt(spot, ahead) * C(if i % 2 == 0 then 0.9 else -0.9, 0.17, 0)
-			local steps = { disc("Paw", base, 1.9, 0.1, tint) }
+		local tint = if side < 0 then "FFF1EA" else "F0FFFA"
+		local road = if side < 0 then Island.roads.two else Island.roads.four
+		for i = 0, 8 do
+			local t = 0.12 + i * 0.09
+			local spot, ahead = Island.along(road, t), Island.along(road, t + 0.02)
+			local base = CFrame.lookAt(spot, ahead) * C(if i % 2 == 0 then 1.7 else -1.7, -0.04, 0)
+			local steps = { disc("Paw", base, 3.2, 0.1, tint) }
 			for k = -1, 1 do
-				local toe = base * C(k * 0.85, 0, -1.35 + math.abs(k) * 0.4)
-				table.insert(steps, disc("Paw", toe, 0.78, 0.1, tint))
+				local toe = base * C(k * 1.45, 0, -2.3 + math.abs(k) * 0.65)
+				table.insert(steps, disc("Paw", toe, 1.3, 0.1, tint))
 			end
 			-- Clients light the paws one after another, towards the portal.
 			for _, p in ipairs(steps) do
@@ -141,12 +133,12 @@ local function trails()
 			end
 		end
 	end
-	disc("ArrivalInk", C(0, -0.36, 50), 17, 1, ink, true)
-	disc("Arrival", C(0, -0.3, 50), 16, 1, gold, true)
-	disc("ArrivalPaper", C(0, -0.25, 50), 13.6, 1, paper, true)
+	disc("ArrivalInk", C(0, -0.36, 72), 17, 1, ink, true)
+	disc("Arrival", C(0, -0.3, 72), 16, 1, gold, true)
+	disc("ArrivalPaper", C(0, -0.25, 72), 13.6, 1, paper, true)
 	Build.pixels(
 		"ArrivalMark",
-		C(0, 0.26, 54.6) * CFrame.Angles(rad(-90), 0, 0),
+		C(0, 0.26, 76.6) * CFrame.Angles(rad(-90), 0, 0),
 		{
 			".##......##.",
 			".#a#....#b#.",
@@ -167,60 +159,27 @@ local function trails()
 end
 
 local function garden()
-	-- Two arcs of lamps. The gaps leave the arrival view and the hall clear.
 	for _, side in ipairs({ -1, 1 }) do
-		local posts = {}
-		for i = 0, 6 do
-			local a = side * rad(42 + i * 17.5)
-			local hex = ({ coral, gold, mint, sky, lilac, pink })[i % 6 + 1]
-			posts[i + 1] = Props.lamp(at(math.sin(a) * 59.5, math.cos(a) * 59.5), hex)
-		end
-		Props.strings(posts, 2.4)
-		Art.gallery(posts, if side < 0 then 0 else 3)
-	end
-	for i = 0, 35 do
-		local degree = i * 10
-		-- Openings face the hall, the houses and the three footpaths.
-		local open = degree > 140 and degree < 220
-			or degree < 11
-			or degree > 349
-			or math.abs(degree - 60) < 9
-			or math.abs(degree - 300) < 9
-			or math.abs(degree - 90) < 19
-			or math.abs(degree - 270) < 19
-			or math.abs(degree - 120) < 9
-			or math.abs(degree - 240) < 9
-		if not open then
-			local a = rad(degree)
-			local spot = at(math.sin(a) * 66.6, math.cos(a) * 66.6, degree + 180)
-			Props.hedge(spot * C(0, -0.5, 0), 10.4, ({ pink, "FFFFFF", gold })[i % 3 + 1])
-		end
-	end
-	for _, side in ipairs({ -1, 1 }) do
-		Props.bed(at(side * 22, 36.5), 3.6, pink, "FFFFFF")
-		Props.bed(at(side * 14, -39), 3.2, gold, if side < 0 then coral else sky)
-		Props.bed(at(side * 45, -26), 3, lilac, pink)
-		Town.smallEasel(at(side * 31, 52, 180 + side * 30))
+		Props.lamp(at(side * 30, -34), if side < 0 then gold else mint)
+		Props.lamp(at(side * 74, 9), if side < 0 then pink else lilac)
+		-- One bed on each lawn beside the middle road.
+		Props.bed(at(side * 25, 40), 4.6, if side < 0 then pink else gold, "FFFFFF")
 		-- Front seats for the winners' podium.
-		Props.bench(at(side * 28, -34, -side * 140), if side < 0 then "F28C6C" else "4FCFAE")
+		Props.bench(at(side * 40, -40, -side * 150), if side < 0 then "F28C6C" else "4FCFAE")
 	end
-	Props.bench(at(-50, 14, 104), "8FA8F0")
-	Props.bench(at(46, 38, 182), "F2BD4B")
-	for _, spot in ipairs({ { -43, 33 }, { -34, 43 }, { -47, 44 } }) do
-		local odd = spot[1] == -34
-		Props.parasol(at(spot[1], spot[2], spot[1] * 7), if odd then sky else coral, "FFFFFF")
-	end
-	Props.splat(at(-40, 18), pink, 5)
-	Props.splat(at(42, 0), gold, 4.6)
-	Props.splat(at(-8, -36), mint, 4.6)
-	Props.splat(at(8, -41), pink, 4)
-	Props.bucket(at(-44, 20), pink, 3.4, true)
+	Props.parasol(at(-86, 44, 20), coral, "FFFFFF")
+	Props.parasol(at(-74, 55, 60), sky, "FFFFFF")
+	-- Big puddles where the roads start, large enough to read as paint from far away.
+	Props.splat(at(-6, 90), coral, 4.6)
+	Props.splat(at(2, 41), gold, 5)
+	Props.splat(at(-38, -44), mint, 7)
+	Props.splat(at(38, -46), pink, 6.4)
 end
 
 -- HALF and DRAW stand on two hills. One painted rainbow joins them behind the hall.
 local function skyline()
 	-- High enough to clear the hilltops and the roof of the hall from the arrival mat.
-	local left, right = C(-98, 71, -176) * CFrame.Angles(0, rad(10), 0), C(98, 71, -176) * CFrame.Angles(0, rad(-10), 0)
+	local left, right = C(-98, 88, -176) * CFrame.Angles(0, rad(10), 0), C(98, 88, -176) * CFrame.Angles(0, rad(-10), 0)
 	Props.letters(left, "HALF", 3.1, { "FF7A59", "FF9152" }, Island.height)
 	Props.letters(right, "DRAW", 3.1, { "5AA9F7", "4FBFE8" }, Island.height)
 	for i, hex in ipairs({ "FF7A6B", "FFB457", "FFE169", "7FD88F", "6FB6F7", "B493F3" }) do
@@ -240,7 +199,7 @@ local function spawnPoint()
 	spot.Transparency = 1
 	spot.CanCollide = false
 	spot.Size = V(10, 1, 10)
-	spot.CFrame = C(0, 0.6, 50)
+	spot.CFrame = C(0, 0.6, 72)
 	spot.Neutral = true
 	spot.Duration = 0
 	spot.Parent = Build.root
@@ -256,10 +215,10 @@ function Plaza.build(join: (Player, number) -> (), menu: (Player, string, string
 	fountain()
 	trails()
 	Hall.build()
-	Town.portal(2, at(-32, -6, 20), { hex = coral, dark = "E8503A", light = "FFD0A8" }, join)
-	Town.portal(4, at(32, -6, -20), { hex = mint, dark = "1FA98A", light = "C4FFE9" }, join)
+	Town.portal(2, at(-50, 4, 32), { hex = coral, dark = "E8503A", light = "FFD0A8" }, join)
+	Town.portal(4, at(50, 4, -32), { hex = mint, dark = "1FA98A", light = "C4FFE9" }, join)
 	Town.house(
-		at(-72, -5, 74),
+		at(-106, 0, 62),
 		{
 			wall = "FFE3EA",
 			roof = "E9708F",
@@ -273,7 +232,7 @@ function Plaza.build(join: (Player, number) -> (), menu: (Player, string, string
 		end
 	)
 	Town.house(
-		at(72, -5, -74),
+		at(106, 0, -62),
 		{
 			wall = "FFF0CC",
 			roof = "F08A4B",
@@ -286,10 +245,10 @@ function Plaza.build(join: (Player, number) -> (), menu: (Player, string, string
 			menu(player, "shop")
 		end
 	)
-	Town.easel(at(-62, -38, 44), coral)
-	Town.easel(at(62, -38, -44), sky)
-	-- Between the four-player portal and the shop, whole in the view of arriving players.
-	Showcase.build(at(45.4, 15.8, -64), function(player, id)
+	Town.easel(at(-84, -44, 36), coral)
+	Town.easel(at(84, -44, -36), sky)
+	-- On its own lawn beside the road to the four-player portal.
+	Showcase.build(at(82, 46, -62), function(player, id)
 		menu(player, "try", id)
 	end)
 	garden()

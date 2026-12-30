@@ -23,7 +23,7 @@ type Look = { hex: string, dark: string, light: string }
 
 -- Walking into the ring joins, so nobody has to aim for a small button on a phone. It fires on the way in only:
 -- after a round or a cancelled wait, the player first has to step out again.
-local function doorway(base: CFrame, enter: (Player) -> ())
+local function doorway(base: CFrame, size: number, enter: (Player) -> ())
 	local inside: { [Player]: boolean } = {}
 	Players.PlayerRemoving:Connect(function(player)
 		inside[player] = nil
@@ -36,7 +36,10 @@ local function doorway(base: CFrame, enter: (Player) -> ())
 				local within = false
 				if body and body:IsA("BasePart") then
 					local spot = base:PointToObjectSpace(body.Position)
-					within = math.abs(spot.X) < 6.5 and math.abs(spot.Z) < 2.4 and spot.Y > 0 and spot.Y < 14
+					within = math.abs(spot.X) < 6.5 * size
+						and math.abs(spot.Z) < 2.4 * size
+						and spot.Y > 0
+						and spot.Y < 14 * size
 				end
 				local before = inside[player]
 				inside[player] = within or nil
@@ -48,7 +51,19 @@ local function doorway(base: CFrame, enter: (Player) -> ())
 	end)
 end
 
+-- Large enough to read from the arrival mat, across the lawn.
+local portalSize = 1.35
+
 function Town.portal(mode: number, base: CFrame, look: Look, join: (Player, number) -> ())
+	Build.enlarge(base, portalSize, function()
+		Town.gate(mode, base, look, join)
+	end)
+	doorway(base, portalSize, function(player)
+		join(player, mode)
+	end)
+end
+
+function Town.gate(mode: number, base: CFrame, look: Look, join: (Player, number) -> ())
 	disc("PortalStep", base * C(0, 0.1, 0), 26, 1, "EADCC0", true, Material.Limestone)
 	disc("PortalStep", base * C(0, 0.6, 0), 23.5, 1, look.hex, true)
 	disc("PortalFloor", base * C(0, 0.9, 0), 20.5, 1, paper, true)
@@ -118,9 +133,6 @@ function Town.portal(mode: number, base: CFrame, look: Look, join: (Player, numb
 	})
 	local anchor = Build.hidden("Join", V(1, 1, 1), base * C(0, 3.4, 4))
 	Build.prompt(anchor, tostring(mode) .. "인 참가", 14, function(player)
-		join(player, mode)
-	end)
-	doorway(base, function(player)
 		join(player, mode)
 	end)
 	-- Clients hang a start sign here. See GuideController.

@@ -414,11 +414,7 @@ function Props.landscape()
 		return C(x, Island.height(x, z) - 0.2, z) * CFrame.Angles(0, x * 0.37 + z, 0)
 	end
 	local function clear(x: number, z: number): boolean
-		if Island.path(x, z) < 9 or Island.built(x, z, 5) then
-			return false
-		end
-		-- The mugs in PlazaArt stand on open lawn.
-		if (math.abs(x) - 55) ^ 2 + (z - 62) ^ 2 < 15 ^ 2 then
+		if Island.busy(x, z, 5) then
 			return false
 		end
 		-- Nothing tall stands in front of the hall or the hill letters.
@@ -428,11 +424,11 @@ function Props.landscape()
 	local planted = 0
 	for i = 0, 150 do
 		local a = i * 2.39996
-		local r = 80 + 104 * math.sqrt(i / 150)
+		local r = 128 + 58 * math.sqrt(i / 150)
 		local x, z = math.sin(a) * r, -20 + math.cos(a) * r * 0.94
 		local h = Island.height(x, z)
 		local letters = z < -120 and math.abs(math.abs(x) - 98) < 50
-		if h > -1.2 and clear(x, z) and not letters and planted < 62 then
+		if h > -1.2 and clear(x, z) and not letters and planted < 54 then
 			planted += 1
 			local size = rng:NextNumber(10, 16)
 			if h > 14 or i % 7 == 2 then
@@ -445,9 +441,23 @@ function Props.landscape()
 			end
 		end
 	end
-	for i = 0, 43 do
-		local a = i * math.pi * 2 / 44 + 0.07
-		local r = 71 + (i % 3) * 5
+	-- A few round trees frame the lobby. The lawns between the roads stay open.
+	for i, spot in ipairs({
+		{ -132, 22 },
+		{ 134, 20 },
+		{ -74, 98 },
+		{ 76, 100 },
+		{ -100, 82 },
+		{ 98, 84 },
+		{ -118, -38 },
+		{ 118, -38 },
+	}) do
+		local tone = if i % 5 == 3 then { "F59ABB", "FFC4D6" } else greens[i % 3 + 1]
+		Props.tree(ground(spot[1], spot[2]), 14 + i % 3 * 1.5, tone[1], tone[2])
+	end
+	for i = 0, 27 do
+		local a = i * math.pi * 2 / 28 + 0.07
+		local r = 120 + (i % 3) * 5
 		local x, z = math.sin(a) * r, math.cos(a) * r
 		if clear(x, z) then
 			local base = C(x, -0.6, z) * CFrame.Angles(0, a, 0)

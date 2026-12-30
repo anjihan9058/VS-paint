@@ -1,6 +1,7 @@
 --!strict
 -- Giant art supplies around the rim of the plaza. They stay off the routes to the portals and the hall.
 local Build = require(script.Parent.Build)
+local Island = require(script.Parent.Island)
 local Props = require(script.Parent.PlazaProps)
 local Art = {}
 local V = Vector3.new
@@ -28,77 +29,20 @@ local function stroke(cf: CFrame, hex: string, light: string, width: number, len
 	end
 end
 
--- A painted path: a wet edge, a lighter middle and a few drops beside it.
-function Art.road(points: { Vector3 }, hex: string, edge: string)
-	for i = 1, #points - 1 do
-		local a, b = points[i], points[i + 1]
+-- A wide road of paint on the lawn: a darker edge and a plain middle.
+function Art.road(road: any, hex: string, edge: string, level: number)
+	local steps = if #road.points > 2 then 9 else 1
+	local width = road.width
+	for i = 1, steps do
+		local a, b = Island.along(road, (i - 1) / steps), Island.along(road, i / steps)
 		local cf = CFrame.lookAt((a + b) / 2, b)
 		local long = (b - a).Magnitude
-		-- The width wavers a little, as it does by hand.
-		local wide = 5.6 + math.sin(i * 1.7) * 0.35
-		part("Road", V(wide, 0.08, long + 0.7), cf * C(0, 0.045, 0), edge)
-		part("Road", V(wide - 0.9, 0.08, long + 0.5), cf * C(math.sin(i * 0.9) * 0.12, 0.08, 0), hex)
-		if i % 4 == 2 then
-			local out = if i % 8 == 2 then 1 else -1
-			disc("RoadDrop", cf * C(out * (wide / 2 + 1.1), 0.05, 0), 1.1, 0.08, edge)
-			disc("RoadDrop", cf * C(out * (wide / 2 + 2.1), 0.05, 0.9), 0.55, 0.08, edge)
+		part("RoadEdge", V(width + 2.2, 1, long), cf * C(0, -0.74 + level, 0), edge, true)
+		part("Road", V(width, 1, long), cf * C(0, -0.6 + level, 0), hex, true)
+		if i > 1 then
+			disc("RoadEdge", C(a) * C(0, -0.74 + level, 0), width + 2.2, 1, edge, true)
+			disc("Road", C(a) * C(0, -0.6 + level, 0), width, 1, hex, true)
 		end
-	end
-end
-
--- Crayon lines on the ground. Points are in studs around cf.
-local function line(cf: CFrame, points: { { number } }, hex: string, wide: number)
-	for i = 1, #points - 1 do
-		local a = V(points[i][1], 0.09, points[i][2])
-		local b = V(points[i + 1][1], 0.09, points[i + 1][2])
-		local spot = CFrame.lookAt((a + b) / 2, b)
-		part("Crayon", V(wide, 0.08, (b - a).Magnitude + wide * 0.6), cf * spot, hex)
-	end
-end
-
-local function star(cf: CFrame, hex: string, size: number)
-	local points = {}
-	for i = 0, 10 do
-		local a = i * math.pi / 5
-		local r = if i % 2 == 0 then size else size * 0.45
-		points[i + 1] = { math.sin(a) * r, -math.cos(a) * r }
-	end
-	line(cf, points, hex, size * 0.13)
-end
-
-local function curl(cf: CFrame, hex: string, size: number)
-	local points = {}
-	for i = 0, 17 do
-		local a, r = i * 0.75, size * (i + 1) / 18
-		points[i + 1] = { math.sin(a) * r, -math.cos(a) * r }
-	end
-	line(cf, points, hex, size * 0.12)
-end
-
-local function sun(cf: CFrame, hex: string, size: number)
-	local points = {}
-	for i = 0, 10 do
-		local a = i * math.pi / 5
-		points[i + 1] = { math.sin(a) * size * 0.5, -math.cos(a) * size * 0.5 }
-		if i > 0 then
-			local x, z = math.sin(a), -math.cos(a)
-			line(cf, { { x * size * 0.72, z * size * 0.72 }, { x * size, z * size } }, hex, size * 0.1)
-		end
-	end
-	line(cf, points, hex, size * 0.1)
-end
-
--- Two players, one heart: each half has its own colour.
-local function heart(cf: CFrame, size: number)
-	for _, side in ipairs({ -1, 1 }) do
-		local points = {}
-		for i = 0, 11 do
-			local a = i * math.pi / 11
-			local x = 16 * math.sin(a) ^ 3
-			local y = 13 * math.cos(a) - 5 * math.cos(2 * a) - 2 * math.cos(3 * a) - math.cos(4 * a)
-			points[i + 1] = { side * (x / 16 * size + 0.12), -y / 16 * size }
-		end
-		line(cf, points, if side < 0 then "FF9A52" else "76B4FF", size * 0.15)
 	end
 end
 
@@ -129,7 +73,7 @@ end
 
 -- A brush lying on its side. The bristles end at cf and the handle runs towards +Z.
 local function brush(cf: CFrame, hex: string, wood: string, size: number)
-	local lie = cf * C(0, size * 0.52, 0) * CFrame.Angles(rad(80), 0, 0)
+	local lie = cf * C(0, size * 0.52, 0) * CFrame.Angles(rad(84), 0, 0)
 	local function along(y: number): CFrame
 		return lie * C(0, y * size, 0)
 	end
@@ -205,74 +149,6 @@ local function mug(cf: CFrame, hex: string, size: number)
 	end
 end
 
--- Children's drawings: a few flat shapes on a sheet. x and y run from -1 to 1.
-type Shape = { string | number }
-local drawings: { { Shape } } = {
-	-- Sun over a hill
-	{
-		{ "b", 0.45, 0.45, 0.6, 0.6, gold },
-		{ "b", -0.2, -0.7, 1.9, 0.8, mint },
-		{ "p", -0.4, -0.1, 0.1, 0.5, "8D5B3A" },
-		{ "b", -0.4, 0.25, 0.6, 0.6, "5CB56A" },
-	},
-	-- House
-	{
-		{ "p", 0, -0.35, 1, 0.8, pink },
-		{ "d", 0, 0.12, 0.72, 0.72, coral },
-		{ "p", 0, -0.5, 0.26, 0.5, ink },
-		{ "b", 0.62, 0.62, 0.36, 0.36, gold },
-	},
-	-- Flower
-	{
-		{ "p", 0, -0.45, 0.1, 0.9, "5CB56A" },
-		{ "b", 0, 0.62, 0.5, 0.5, lilac },
-		{ "b", -0.34, 0.22, 0.5, 0.5, lilac },
-		{ "b", 0.34, 0.22, 0.5, 0.5, lilac },
-		{ "b", 0, 0.3, 0.4, 0.4, gold },
-	},
-	-- Fish
-	{
-		{ "b", -0.12, 0, 1.2, 0.8, sky },
-		{ "d", 0.62, 0, 0.5, 0.5, coral },
-		{ "b", -0.42, 0.12, 0.16, 0.16, ink },
-		{ "b", -0.7, 0.62, 0.18, 0.18, sky },
-	},
-	-- Cat in two halves
-	{
-		{ "p", -0.3, -0.1, 0.6, 0.9, "FF9A52" },
-		{ "p", 0.3, -0.1, 0.6, 0.9, "76B4FF" },
-		{ "d", -0.4, 0.38, 0.36, 0.36, "FF9A52" },
-		{ "d", 0.4, 0.38, 0.36, 0.36, "76B4FF" },
-		{ "b", -0.28, 0, 0.16, 0.24, ink },
-		{ "b", 0.28, 0, 0.16, 0.24, ink },
-	},
-	-- Heart
-	{
-		{ "b", -0.27, 0.2, 0.72, 0.72, coral },
-		{ "b", 0.27, 0.2, 0.72, 0.72, coral },
-		{ "d", 0, -0.08, 0.7, 0.7, coral },
-	},
-}
-
-function Art.sheet(cf: CFrame, index: number, size: number)
-	local half = size / 2
-	part("Sheet", V(size, size, 0.12), cf, "FFFFFF")
-	for i, shape in ipairs(drawings[(index - 1) % #drawings + 1]) do
-		local kind, x, y = shape[1], shape[2] :: number, shape[3] :: number
-		local spot = cf * C(x * half * 0.86, y * half * 0.86, 0.07 + i * 0.012)
-		local wide, high = (shape[4] :: number) * half * 0.86, (shape[5] :: number) * half * 0.86
-		local hex = shape[6] :: string
-		local mark: Part
-		if kind == "b" then
-			mark = blob("Doodle", spot, V(wide, high, 0.08), hex)
-		else
-			local turn = if kind == "d" then CFrame.Angles(0, 0, rad(45)) else C(0, 0, 0)
-			mark = part("Doodle", V(wide, high, 0.06), spot * turn, hex)
-		end
-		mark.CastShadow = false
-	end
-end
-
 -- A brush as long as a bridge, touching the rainbow it has just painted. `tip` points along the handle.
 local function skyBrush(tip: CFrame, size: number)
 	local colours = { "FF7A6B", "FFB457", "FFE169", "7FD88F", "6FB6F7", "B493F3" }
@@ -296,54 +172,29 @@ local function skyBrush(tip: CFrame, size: number)
 	ball("SkyBrush", tip * C(0, size * 4.95, 0), size * 0.5, coral)
 end
 
--- Finished pictures pegged to a line between neighbouring lamps.
-function Art.gallery(points: { Vector3 }, first: number)
-	for i = 1, #points - 1 do
-		local a, b = points[i] - V(0, 3.4, 0), points[i + 1] - V(0, 3.4, 0)
-		local wire = Build.rod("Line", a, b, 0.1, ink)
-		wire.CastShadow = false
-		for k = 1, 2 do
-			local spot = a:Lerp(b, k / 3)
-			-- The drawn side faces the fountain.
-			local face = CFrame.lookAt(spot, V(spot.X * 2, spot.Y, spot.Z * 2))
-			local tilt = CFrame.Angles(0, 0, rad(if (i + k) % 2 == 0 then 4 else -5))
-			Art.sheet(face * tilt * C(0, -1.85, 0), first + i * 2 + k, 3.4)
-			part("Peg", V(0.26, 0.7, 0.36), face * C(0, -0.1, 0), crayons[(i * 2 + k) % 6 + 1])
-		end
+-- Wax crayons standing in the grass, tall enough to steer by.
+local function crayonGroup(x: number, z: number, hexes: { string })
+	for i, hex in ipairs(hexes) do
+		local lean = CFrame.Angles(rad((i % 2) * 8 - 4), 0, rad((i - 2) * -9))
+		local base = at(x + (i - 2) * 6, z + (i % 2) * 3) * lean
+		Build.enlarge(base, 3.2, function()
+			Props.crayon(base * C(0, 2.6, 0), hex, 6.4 - (i % 2) * 1.2)
+		end)
 	end
 end
 
 function Art.build()
-	-- Both sides of the arrival mat: a brush that has just finished a stroke, and a bucket that fell over.
-	stroke(at(-22.5, 55, -75), sky, "A9D4FF", 3.4, 8.4)
-	brush(at(-22, 54.4, -30), sky, coral, 2.4)
-	spill(at(27, 57, 80), lilac, 5.4)
-	tube(at(38, 42, 45), mint, "B9F3E3", 3)
-	-- Props.landscape leaves the lawn around these two clear.
-	mug(at(-55, 62, 20) * C(0, -0.8, 0), sky, 9)
-	mug(at(55, 62, -20) * C(0, -0.8, 0), pink, 9)
-	tin(at(-50, 1, 54), 11)
-	-- Crayon doodles on the squared paper. The heart in the middle is drawn by two people.
-	heart(at(0, 36.6), 3.1)
-	star(at(-12.5, 47, 12), gold, 2.3)
-	sun(at(13, 47.5), "FF9A52", 2.6)
-	curl(at(13.5, 58.5), sky, 2.4)
-	star(at(-10, 59, -14), pink, 1.8)
-	curl(at(-38, 27), lilac, 2.4)
-	star(at(39, 26, 20), coral, 2.2)
-	sun(at(44, 9), gold, 2.4)
+	-- One big thing in each place, and open lawn between them.
+	stroke(at(-29, 85, -70), sky, "A9D4FF", 5.4, 7)
+	brush(at(-29, 85, -70) * C(0, 0, -2), sky, coral, 4.6)
+	spill(at(33, 82, 104), lilac, 7.4)
+	tube(at(64, 74, 118), mint, "B9F3E3", 6)
+	tin(at(-112, 58, 62), 18)
+	crayonGroup(-62, 74, { coral, gold, pink })
+	crayonGroup(112, 36, { mint, sky, lilac })
+	mug(at(-128, 14, 70) * C(0, -0.8, 0), gold, 12)
 	-- Above HALF, where the rainbow shows between the hall and the hill.
-	skyBrush(C(-54, 111, -203) * CFrame.Angles(0, 0, rad(62)), 13)
-	-- Colour pencils stand along the kerb, except at the footpaths and the buildings.
-	for i = 0, 35 do
-		local degree = i * 10 + 5
-		local side = math.min(degree, 360 - degree)
-		if side > 13 and side < 72 and math.abs(side - 60) > 7 then
-			local a = rad(degree)
-			local tint = crayons[i % 6 + 1]
-			Build.pencil(at(math.sin(a) * 63.6, math.cos(a) * 63.6), tint, 1.3, 2.6 + (i % 3) * 0.7)
-		end
-	end
+	skyBrush(C(-50, 124, -210) * CFrame.Angles(0, 0, rad(62)), 13)
 end
 
 return Art
