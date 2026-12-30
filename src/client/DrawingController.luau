@@ -379,6 +379,8 @@ function Drawing.mount(app: any): any
 			return
 		end
 		doc.finish()
+		-- Leaving the hand for the eraser only picks it up again. It must not count towards the double tap.
+		local wasMoving = doc.moving
 		if tool == "move" then
 			doc.moving = not doc.moving
 			if doc.moving then
@@ -387,7 +389,7 @@ function Drawing.mount(app: any): any
 		else
 			doc.moving = false
 		end
-		if tool == "eraser" and doc.tool == "eraser" then
+		if tool == "eraser" and doc.tool == "eraser" and not wasMoving then
 			if wipe then
 				wipe = false
 				doc.clear()
@@ -501,7 +503,7 @@ function Drawing.mount(app: any): any
 			end
 			doc.finish()
 			doc.color = (doc.page - 1) * perPage + i
-			if doc.moving or doc.tool == "eraser" then
+			if doc.moving or doc.tool == "eraser" or doc.tool == "picker" then
 				selectTool("pen")
 			end
 			recolor()
@@ -550,7 +552,7 @@ function Drawing.mount(app: any): any
 	for code, tool in pairs({ B = "pen", E = "eraser", G = "fill", Y = "redo", H = "grid", C = "picker" }) do
 		keys[(Enum.KeyCode :: any)[code]] = function()
 			-- Repeating a key must not count as the double tap that clears the sheet.
-			if tool ~= "eraser" or doc.tool ~= "eraser" then
+			if tool ~= "eraser" or doc.tool ~= "eraser" or doc.moving then
 				selectTool(tool)
 			end
 		end

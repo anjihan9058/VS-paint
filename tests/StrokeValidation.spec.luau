@@ -39,4 +39,19 @@ return function()
 	assert(CanvasService.receive(free, 1, 2, 3, { first }) == "closed")
 	assert(CanvasService.setReady(free, false, 2))
 	assert(CanvasService.receive(free, 2, 2, 3, { first }) == "closed")
+
+	-- A drawing on a painted background counts. Fills alone leave one colour and do not.
+	local painted = CanvasService.new(4, { fine = false, paint = false }, 0)
+	local function send(seq: number, batch: any)
+		assert(CanvasService.receive(painted, seq, 45, seq, batch) == "")
+	end
+	send(1, { { kind = "fill", color = 10, points = { 0 } } })
+	send(2, { { kind = "fill", color = 12, points = { 0 } } })
+	assert(not CanvasService.eligible(painted))
+	send(3, {
+		{ kind = "start", color = 2, tool = "pen", size = 8, points = { 1300 } },
+		{ kind = "drag", points = { 2600 } },
+		stop,
+	})
+	assert(CanvasService.eligible(painted))
 end

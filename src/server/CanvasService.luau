@@ -71,13 +71,17 @@ function Service.eligible(slot: any): boolean
 		return false
 	end
 	local pixels = slot.board.pixels
-	local ink = 0
+	local ink, plain = 0, true
+	local first = buffer.readu8(pixels, 0)
 	for i = 0, buffer.len(pixels) - 1 do
-		if buffer.readu8(pixels, i) ~= 1 then
+		local color = buffer.readu8(pixels, i)
+		if color ~= 1 then
 			ink += 1
 		end
+		plain = plain and color == first
 	end
-	return ink >= 12 and ink < buffer.len(pixels)
+	-- A painted background leaves no white. Only a sheet of one single colour counts as empty.
+	return ink >= 12 and not plain
 end
 
 return table.freeze(Service)
