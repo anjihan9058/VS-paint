@@ -15,17 +15,16 @@ local Codec = require(shared.ArtworkCodec)
 for _, mode in ipairs({ 2, 4 }) do
 	local pieces = {}
 	for slot = 1, mode do
-		local region = CanvasMath.region(mode, slot)
-		local board = Canvas.new(region.h)
-		Canvas.apply(board, { kind = "fill", color = slot + 1, points = { 0 } }, 2)
+		local board = Canvas.new()
+		Canvas.apply(board, { kind = "fill", color = slot + 1, points = { 0 } })
 		pieces[slot] = board.pixels
 	end
 	local image = CanvasMath.compose(mode, pieces)
-	assert(buffer.len(image) == 128 * 128, "Unexpected canvas dimensions")
-	for y = 0, 127 do
-		for x = 0, 127 do
-			local expected = 2 + math.floor(x / 64) + (if mode == 4 then 2 * math.floor(y / 64) else 0)
-			assert(buffer.readu8(image, y * 128 + x) == expected, "Region boundary mismatch")
+	assert(buffer.len(image) == mode * 65536, "Unexpected canvas dimensions")
+	for y = 0, mode * 64 - 1 do
+		for x = 0, 255 do
+			local expected = 2 + math.floor(x / 128) + (if mode == 4 then 2 * math.floor(y / 128) else 0)
+			assert(buffer.readu32(image, (y * 256 + x) * 4) == 0xFF000000 + expected, "Region boundary mismatch")
 		end
 	end
 	local decoded = assert(Codec.decode(Codec.encode(image)), "Unable to decode artwork")

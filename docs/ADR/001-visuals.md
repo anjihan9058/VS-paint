@@ -8,6 +8,10 @@
 - [Kenney Nature Kit](https://www.kenney.nl/assets/nature-kit)와 [Carl Myhrén의 섬 디오라마](https://sketchfab.com/models/9bc861a647d142fd85355de5c1f3e987)에서 작은 입체 풍경의 수목 밀도, 바닥 단차, 큰 실루엣을 참고했다. 광장은 Part, 표지판과 직접 만든 도형으로 구성한다.
 - 모든 아이콘은 자체 픽셀 패턴이다. 파일, 메시, 소스 또는 외부 게임 ID를 가져오지 않는다. 글꼴은 Roblox가 제공하는 나눔고딕(rbxassetid://12187361718)이며 영문 로고에만 Fredoka One을 쓴다. 배경음악은 Roblox가 모든 경험에 허용한 APM 음원 9038622067(광장)과 9047837288(그림판)이고 설정에서 끈다. 색상은 용도별로 고정한다. 상점의 도구와 그림판 아이콘은 448×64 한 장을 공유하고 상점이 닫힐 때 해제한다.
 
+## 모바일 그림판 배치
+
+제공받은 두 영상에서 첫 번째의 중앙 정사각형 종이·색상환·별도 휴지통과 두 번째의 빠른 색 선택·굵기와 불투명도·레이어 목록을 참고했다. 가로형에서 그리는 손이 그림을 가리지 않도록 색과 레이어는 왼쪽, 도구와 완료는 오른쪽에 둔다. 짧은 라운드에 맞춰 기본 팔레트를 먼저 보여 주고, 색상환과 레이어는 같은 자리에서 전환한다. 영상을 게임 파일에 포함하지 않는다.
+
 ## 화면과 광장
 
 - 글자 크기는 TextSize로 직접 정한다. TextScaled와 UITextSizeConstraint를 함께 쓰면 실제 클라이언트에서 최소 크기로 줄어드는 것을 확인해 쓰지 않는다. UI.text가 칸 너비에 맞춰 크기를 계산한다.
@@ -30,9 +34,11 @@
 
 ## 캔버스
 
+가로 화면은 왼쪽에 색·레이어, 오른쪽에 시간·도전·도구·완료를 모은다. 종이는 정사각형이다. Roblox 버튼이 없는 상단 여유 공간도 이용한다. 좁고 긴 창의 도구 막대는 아래로 이동한다. 색상환은 HSV 원판과 세로 밝기 막대이며 대체 모드에서 직사각형 색상·채도 그라데이션을 쓴다. 레이어 미리보기의 격자와 그리기 안내선은 그림에 포함되지 않는다.
+
 [EditableImage](https://create.roblox.com/docs/reference/engine/classes/EditableImage)와 [AssetService](https://create.roblox.com/docs/reference/engine/classes/AssetService) 문서를 기준으로 빈 이미지를 생성하고 Content.fromObject와 WritePixelsBuffer를 사용한다. RGBA 채널 순서와 255 불투명도를 사용하며 가장 가까운 픽셀로 확대한다. [ResamplerMode](https://create.roblox.com/docs/reference/engine/enums/ResamplerMode)
 
-메모리 부족, nil 반환 또는 예외 시 인접 색을 가로 및 세로로 합쳐 최대 1,024개 Frame으로 표시한다. 복잡한 이미지는 표시용 샘플 간격을 2 또는 4로 늘린다. 세부점이 미리보기에서 사라질 수 있다. 서버 합성이나 저장은 128×128 원본이다. 기본 배경 ID는 1이다. 사용자에게 축소 표시를 안내한다. 픽셀 프레임마다 새 객체를 만들지 않고 기존 풀을 재사용한다.
+메모리 부족, nil 반환 또는 예외 시 인접 색을 가로 및 세로로 합쳐 최대 1,024개 Frame으로 표시한다. 복잡한 이미지는 표시용 샘플 간격을 2배씩 늘린다. 세부점이 미리보기에서 사라질 수 있다. 서버가 각 128×128 레이어 묶음을 흰 바탕에 합친 후 2인은 256×128, 4인은 256×256으로 저장한다. 구형 그림과 봇 스케치에서는 ID 1이 흰색이다. 사용자에게 축소 표시를 안내한다. 픽셀 프레임마다 새 객체를 만들지 않고 기존 풀을 재사용한다.
 
 [ScreenGui](https://create.roblox.com/docs/reference/engine/classes/ScreenGui)와 [GuiBase2d](https://create.roblox.com/docs/reference/engine/classes/GuiBase2d)의 CoreUISafeInsets 좌표를 따른다. InputObject.Position에서 AbsolutePosition만 뺀다. 같은 상단 여백을 두 번 보정하지 않는다.
 

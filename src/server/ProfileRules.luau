@@ -1,6 +1,7 @@
 --!strict
 local shared = if script then game:GetService("ReplicatedStorage"):WaitForChild("HalfDraw") else nil
 local Config = if shared then require(shared.Config) else require("../shared/Config")
+local Codec = if shared then require(shared.ArtworkCodec) else require("../shared/ArtworkCodec")
 local Rules = {}
 
 function Rules.make(): any
@@ -75,7 +76,7 @@ function Rules.save(p: any, art: any): string
 	if #p.works >= Config.MaxSaved then
 		return "작품함이 가득 찼어요. 한 장을 지우고 다시 시도해 주세요."
 	end
-	if type(art.pixels) ~= "string" or #art.pixels > 16385 then
+	if type(art.pixels) ~= "string" or #art.pixels > Codec.maxBytes then
 		return "작품 크기를 확인할 수 없어요."
 	end
 	table.insert(p.works, 1, art)

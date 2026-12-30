@@ -19,23 +19,22 @@ local goals = {
 Challenge.goals = goals
 
 -- Marks are centred on the partner-facing edge, in logical paper coordinates.
-function Challenge.marks(slot: number, height: number)
-	local x = if slot % 2 == 1 then 63 else 0
-	if height == 128 then
+function Challenge.marks(slot: number, mode: number)
+	local x = if slot % 2 == 1 then 127 else 0
+	if mode == 2 then
 		return { { x = x, y = 32 }, { x = x, y = 96 } }
 	end
-	return { { x = x, y = 32 }, { x = 32, y = if slot <= 2 then 63 else 0 } }
+	return { { x = x, y = 64 }, { x = 64, y = if slot <= 2 then 127 else 0 } }
 end
 
-function Challenge.progress(id: number, pixels: buffer, slot: number): number
-	local height = buffer.len(pixels) / 64
+function Challenge.progress(id: number, pixels: buffer, slot: number, mode: number): number
 	local total = 0
 	if id == 3 then
-		for _, mark in ipairs(Challenge.marks(slot, height)) do
-			local vertical = mark.x ~= 32
-			for d = -5, 4 do
-				local index = mark.y * 64 + mark.x + d * (if vertical then 64 else 1)
-				if buffer.readu8(pixels, index) ~= 1 then
+		for _, mark in ipairs(Challenge.marks(slot, mode)) do
+			local vertical = mark.x ~= 64
+			for d = -8, 7 do
+				local index = mark.y * 128 + mark.x + d * (if vertical then 128 else 1)
+				if buffer.readu32(pixels, index * 4) ~= 0xFFFFFFFF then
 					total += 1
 					break
 				end
@@ -44,10 +43,10 @@ function Challenge.progress(id: number, pixels: buffer, slot: number): number
 		return total
 	end
 	local counts: { [number]: number } = {}
-	for i = 0, buffer.len(pixels) - 1 do
-		local color = buffer.readu8(pixels, i)
-		if color ~= 1 then
-			local key = if id == 1 then color else math.floor(i % 64 / 32) + (if i >= height * 32 then 2 else 0)
+	for i = 0, 128 * 128 - 1 do
+		local color = buffer.readu32(pixels, 4 * i)
+		if color ~= 0xFFFFFFFF then
+			local key = if id == 1 then color else math.floor(i % 128 / 64) + (if i >= 8192 then 2 else 0)
 			counts[key] = (counts[key] or 0) + 1
 			if counts[key] == 4 then
 				total += 1

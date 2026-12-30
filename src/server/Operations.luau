@@ -41,7 +41,11 @@ end
 
 local function picture(player: Player, art: any, review: boolean)
 	local image = Codec.decode(art.pixels)
-	if not image then
+	if
+		not image
+		or (art.mode ~= 2 and art.mode ~= 4)
+		or (buffer.len(image) ~= 16384 and buffer.len(image) ~= art.mode * 65536)
+	then
 		Net.notice(player, "그림을 읽을 수 없어요.")
 		return
 	end

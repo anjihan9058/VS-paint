@@ -380,10 +380,15 @@ local items: { Item } = {
 		goal = 25,
 	},
 }
+-- Keep retired drawing pass IDs readable for saved grants and audit records.
+local available: { Item } = {}
 local byId: { [string]: Item } = {}
 for _, item in ipairs(items) do
 	assert(not byId[item.id], "Duplicate item ID")
 	byId[item.id] = table.freeze(item)
+	if item.kind ~= "tools" then
+		table.insert(available, item)
+	end
 end
 
 -- Three items for the plaza turntables. Every day has a costume and back gear from the special shelf,
@@ -399,11 +404,11 @@ local function featured(day: number): { string }
 end
 
 return table.freeze({
-	items = table.freeze(items),
+	items = table.freeze(available),
 	byId = table.freeze(byId),
 	featured = featured,
 	-- Shop order. The first five are worn in the plaza, where other players see them.
-	kinds = table.freeze({ "outfit", "gear", "trail", "title", "plaza", "tools", "paper", "frame" }),
+	kinds = table.freeze({ "outfit", "gear", "trail", "title", "plaza", "paper", "frame" }),
 	names = {
 		tools = "도구",
 		title = "칭호",

@@ -4,35 +4,34 @@ local CanvasMath = {}
 export type Rect = { x: number, y: number, w: number, h: number, label: string }
 local labels = { "왼쪽 위", "오른쪽 위", "왼쪽 아래", "오른쪽 아래" }
 
-function CanvasMath.region(mode: number, slot: number): Rect
+function CanvasMath.region(mode: number, slot: number, legacy: boolean?): Rect
 	assert((mode == 2 or mode == 4) and slot % 1 == 0 and slot >= 1 and slot <= mode)
-	local height = if mode == 2 then 128 else 64
+	local width = if legacy then 64 else 128
+	local height = if legacy and mode == 4 then 64 else 128
 	local name = if mode == 2 then (if slot == 1 then "왼쪽" else "오른쪽") else labels[slot]
 	return {
-		x = (slot - 1) % 2 * 64,
-		y = math.floor((slot - 1) / 2) * 64,
-		w = 64,
+		x = (slot - 1) % 2 * width,
+		y = math.floor((slot - 1) / 2) * height,
+		w = width,
 		h = height,
 		label = name,
 	}
 end
 
 -- px,py are relative to the near corner. Dragging off the sheet keeps the last pixel in bounds.
-function CanvasMath.point(px: number, py: number, width: number, height: number, h: number, unit: number): number
-	assert(width > 0 and height > 0 and (unit == 1 or unit == 2))
-	local x = math.clamp(math.floor(px * 64 / width / unit) * unit, 0, 64 - unit)
-	local y = math.clamp(math.floor(py * h / height / unit) * unit, 0, h - unit)
-	return y * 64 + x
+function CanvasMath.point(px: number, py: number, width: number, height: number): number
+	assert(width > 0 and height > 0)
+	return math.clamp(math.floor(py * 128 / height), 0, 127) * 128 + math.clamp(math.floor(px * 128 / width), 0, 127)
 end
 
-function CanvasMath.line(a: number, b: number, unit: number, stamp: (number, number) -> ())
-	local x, y = math.floor(a % 64 / unit), math.floor(a / 64 / unit)
-	local tx, ty = math.floor(b % 64 / unit), math.floor(b / 64 / unit)
+function CanvasMath.line(a: number, b: number, stamp: (number, number) -> ())
+	local x, y = a % 128, math.floor(a / 128)
+	local tx, ty = b % 128, math.floor(b / 128)
 	local dx, dy = math.abs(tx - x), -math.abs(ty - y)
 	local sx, sy = math.sign(tx - x), math.sign(ty - y)
 	local err = dx + dy
 	while true do
-		stamp(x * unit, y * unit)
+		stamp(x, y)
 		if x == tx and y == ty then
 			break
 		end
@@ -49,28 +48,28 @@ function CanvasMath.line(a: number, b: number, unit: number, stamp: (number, num
 end
 
 function CanvasMath.compose(mode: number, pieces: { [number]: buffer }): buffer
-	local image = buffer.create(128 * 128)
-	buffer.fill(image, 0, 1)
+	assert(mode == 2 or mode == 4)
+	local image = buffer.create(mode * 128 * 128 * 4)
+	buffer.fill(image, 0, 255)
 	for index = 1, mode do
 		local rect = CanvasMath.region(mode, index)
 		local data = pieces[index]
 		if data then
-			assert(buffer.len(data) == rect.w * rect.h)
-			for y = 0, rect.h - 1 do
-				buffer.copy(image, rect.x + (y + rect.y) * 128, data, y * rect.w, rect.w)
+			assert(buffer.len(data) == 128 * 128 * 4)
+			for y = 0, 127 do
+				buffer.copy(image, ((y + rect.y) * 256 + rect.x) * 4, data, y * 512, 512)
 			end
 		end
 	end
 	return image
 end
 
--- Cut one participant's region back out of the finished sheet.
 function CanvasMath.crop(image: buffer, mode: number, slot: number): buffer
-	assert(buffer.len(image) == 128 * 128)
+	assert(buffer.len(image) == mode * 128 * 128 * 4)
 	local rect = CanvasMath.region(mode, slot)
-	local output = buffer.create(rect.w * rect.h)
-	for y = 0, rect.h - 1 do
-		buffer.copy(output, y * rect.w, image, rect.x + (y + rect.y) * 128, rect.w)
+	local output = buffer.create(128 * 128 * 4)
+	for y = 0, 127 do
+		buffer.copy(output, y * 512, image, ((y + rect.y) * 256 + rect.x) * 4, 512)
 	end
 	return output
 end

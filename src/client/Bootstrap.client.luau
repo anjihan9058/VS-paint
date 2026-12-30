@@ -122,6 +122,7 @@ function app.confirm(title: string, action: () -> ())
 	local cover = UI.backdrop(app, UI.ink, true)
 	cover.BackgroundTransparency = 0.35
 	cover.ZIndex = 40
+	cover.Name = "Confirmation"
 	local w = math.min(400, app.w - 30)
 	-- The cover bleeds past the safe area, so centre on the cover itself.
 	local x, y = (cover.Size.X.Offset - w) / 2, (cover.Size.Y.Offset - 158) / 2

@@ -2,6 +2,7 @@
 local AssetService = game:GetService("AssetService")
 local Shared = game:GetService("ReplicatedStorage"):WaitForChild("HalfDraw")
 local palette = require(Shared.Palette)
+local Ink = require(Shared.Ink)
 
 local Renderer = {}
 local colors: { Color3 } = {}
@@ -16,17 +17,24 @@ end
 type Run = { x: number, y: number, w: number, h: number, color: number }
 local function rectangles(data: buffer, w: number, h: number, step: number): { Run }?
 	local result: { Run } = {}
+	local full = buffer.len(data) == w * h * 4
+	local function read(index: number): number
+		if full then
+			return buffer.readu32(data, index * 4)
+		end
+		return rgba[buffer.readu8(data, index)] or rgba[1]
+	end
 	local previous: { [number]: Run } = {}
 	for y = 0, h - 1, step do
 		local row: { [number]: Run } = {}
 		local x = 0
 		while x < w do
 			local first = x
-			local c = buffer.readu8(data, y * w + x)
+			local c = read(y * w + x)
 			repeat
 				x += step
-			until x == w or buffer.readu8(data, y * w + x) ~= c
-			if c ~= 1 then
+			until x == w or read(y * w + x) ~= c
+			if c ~= 0xFFFFFFFF then
 				local old = previous[first]
 				if old and old.w == x - first and old.color == c then
 					old.h += step
@@ -57,7 +65,7 @@ function Renderer.new(parent: GuiObject, w: number, h: number, forceFallback: bo
 	label.Image = ""
 	label.Parent = parent
 	local pool: { Frame } = {}
-	local bytes = buffer.create(w * h * 4)
+	local converted: buffer? = nil
 	local function release()
 		if image then
 			image:Destroy()
@@ -79,11 +87,17 @@ function Renderer.new(parent: GuiObject, w: number, h: number, forceFallback: bo
 	end
 	label.Destroying:Connect(release)
 	local function write(data: buffer)
-		assert(buffer.len(data) == w * h)
+		local full = buffer.len(data) == w * h * 4
+		assert(full or buffer.len(data) == w * h)
 		local canvas = image
 		if canvas then
-			for i = 0, w * h - 1 do
-				buffer.writeu32(bytes, i * 4, rgba[buffer.readu8(data, i)] or rgba[1])
+			local bytes = data
+			if not full then
+				bytes = converted or buffer.create(w * h * 4)
+				converted = bytes
+				for i = 0, w * h - 1 do
+					buffer.writeu32(bytes, i * 4, rgba[buffer.readu8(data, i)] or rgba[1])
+				end
 			end
 			local ok = pcall(function()
 				canvas:WritePixelsBuffer(Vector2.zero, Vector2.new(w, h), bytes)
@@ -110,7 +124,7 @@ function Renderer.new(parent: GuiObject, w: number, h: number, forceFallback: bo
 			end
 			bar.Position = UDim2.fromScale(r.x / w, r.y / h)
 			bar.Size = UDim2.fromScale(r.w / w, r.h / h)
-			bar.BackgroundColor3 = colors[r.color] or colors[1]
+			bar.BackgroundColor3 = Color3.fromRGB(Ink.channels(r.color))
 			bar.Visible = true
 		end
 		for i = #runs + 1, #pool do

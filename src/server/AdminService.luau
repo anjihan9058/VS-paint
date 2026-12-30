@@ -43,7 +43,7 @@ function Admin.configure(player: Player, action: string, id: string, value: any,
 		return false, "권한 또는 상점 설정을 확인해 주세요."
 	end
 	local item = Catalog.byId[id]
-	if not item then
+	if not item or item.kind == "tools" then
 		return false, "등록되지 않은 아이템이에요."
 	end
 	if action == "price" then

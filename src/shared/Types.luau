@@ -9,6 +9,9 @@ export type Command = {
 	tool: string?,
 	size: number?,
 	color: number?,
+	alpha: number?,
+	op: string?,
+	index: number?,
 }
 export type Match = {
 	id: string,

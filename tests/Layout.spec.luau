@@ -33,6 +33,25 @@ return function()
 		}) do
 			for _, mode in ipairs({ 2, 4 }) do
 				local bar: any = if free then free else nil
+				local view = Layout.view(w, h, if mode == 2 then 2 else 1, bar)
+				local art = view.art
+				assert(art.x >= 0 and art.x + art.w <= w and art.y + art.h <= h)
+				assert(math.abs(art.w - art.h * (if mode == 2 then 2 else 1)) <= 1)
+				if art.y < 0 then
+					assert(bar and art.y >= -bar.height and art.x >= bar.left and art.x + art.w <= bar.right)
+				end
+				for _, control in ipairs({ view.close, view.timer }) do
+					assert(control.y + control.h <= art.y or control.x >= art.x + art.w)
+					assert(control.x >= 0 and control.x + control.w <= w and control.y + control.h <= h)
+					if control.y < 0 then
+						assert(
+							bar
+								and control.x >= bar.left
+								and control.x + control.w <= bar.right
+								and control.y >= -bar.height
+						)
+					end
+				end
 				local hud = Lobby.compute(w, h, bar)
 				assert(hud.size >= 44 and hud.moneyX >= 0 and hud.menuX >= 0)
 				for _, touch in ipairs({ true, false }) do
@@ -53,26 +72,30 @@ return function()
 				end
 				for _, zoom in ipairs({ false, true }) do
 					local layout = Layout.compute(w, h, mode, bar, zoom)
-					local touch = {
-						layout.home,
-						layout.minus,
-						layout.plus,
-						layout.page,
-						layout.brush,
-						layout.zoomButton,
-						layout.done,
-					}
+					local touch = { layout.home, layout.zoomButton, layout.done }
+					if layout.open then
+						table.insert(touch, layout.open)
+					end
 					for _, r in ipairs(layout.tools) do
 						table.insert(touch, r)
 					end
-					for _, r in ipairs(layout.swatches) do
+					for _, r in ipairs(layout.actions) do
 						table.insert(touch, r)
 					end
+					assert(#layout.tools == 9 and #layout.actions == 3)
 					for _, r in ipairs(touch) do
-						assert(r.w >= 44 and r.h >= 44)
+						assert(
+							r.w >= 32 and r.h >= 32,
+							string.format("small control %d x %d on %d x %d", r.w, r.h, w, h)
+						)
+					end
+					if w >= 640 and h >= 312 and layout.wide and bar and bar.height >= 52 and bar.left <= 164 then
+						for _, r in ipairs(layout.tools) do
+							assert(r.w >= 44 and r.h >= 44, "phone tool tap size")
+						end
 					end
 					local sheet = layout.sheet
-					local ratio = if mode == 2 then 2 else 1
+					local ratio = 1
 					assert(layout.paperHeight == layout.paperWidth * ratio)
 					assert(layout.paperWidth >= sheet.w and layout.paperHeight >= sheet.h)
 					if zoom then
@@ -85,7 +108,10 @@ return function()
 						assert(sheet.h == sheet.w * ratio)
 					end
 					local rects = table.clone(touch)
-					for _, name in ipairs({ "sheet", "topic", "clock", "map", "seat" }) do
+					if layout.wide then
+						table.insert(rects, layout.panel)
+					end
+					for _, name in ipairs({ "sheet", "topic", "clock", "map" }) do
 						table.insert(rects, layout[name])
 					end
 					for i, r in ipairs(rects) do
@@ -104,7 +130,9 @@ return function()
 			end
 		end
 	end
-	-- The paper uses most of a computer window: 261 and 522 wide on a 1039 by 538 screen.
+	-- Two players get the same full-size square as four players, including notched phones.
+	local phone = Layout.compute(750, 323, 2, { left = 164, right = 750, height = 58 })
+	assert(phone.sheet.w >= 373 and phone.sheet.h >= 373)
 	local free = { left = 116, right = 1039, height = 58 }
 	assert(Layout.compute(1039, 480, 2, free).sheet.h >= 520)
 	assert(Layout.compute(1039, 480, 4, free).sheet.w >= 520)

@@ -26,6 +26,9 @@ function Economy.owns(p: any, item: any, passes: any): boolean
 end
 
 function Economy.listing(item: any, settings: any): (boolean, number?)
+	if item.kind == "tools" then
+		return false, nil
+	end
 	local active = settings.listed[item.id]
 	if active == nil then
 		active = not item.hidden
