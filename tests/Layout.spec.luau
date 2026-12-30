@@ -60,10 +60,15 @@ return function()
 					assert(a.w >= 44 and a.h >= 44 and a.x + a.w < b.x and b.x + b.w <= w and b.y + b.h <= h)
 					-- Clear of the menu, the wallet, the jump button and most of the joystick's side.
 					assert(a.y >= start.y + 13 and a.x >= w * 0.3)
-					local q = start.queue
-					assert(q.x >= 0 and q.x + q.w <= w and q.y >= 0 and q.y + q.h <= h and q.w >= 280)
+					for _, q in ipairs({ start.queue, start.welcome }) do
+						assert(q.x >= 0 and q.x + q.w <= w and q.y >= 0 and q.y + q.h <= h)
+						-- Thin enough to leave the avatar in view, tall enough for a thumb-sized button.
+						assert(q.w >= 280 and q.h >= 52 and q.h <= 56)
+						if start.jump then
+							assert(q.x + q.w <= w - start.jump.w or q.y + q.h <= h - start.jump.h)
+						end
+					end
 					if start.jump then
-						assert(q.x + q.w <= w - start.jump.w or q.y + q.h <= h - start.jump.h)
 						assert(b.x + b.w <= w - start.jump.w or b.y + b.h <= h - start.jump.h)
 					end
 				end

@@ -1,6 +1,5 @@
 --!strict
 local UI = require(script.Parent.UI)
-local Players = game:GetService("Players")
 local Input = game:GetService("UserInputService")
 local Shared = game:GetService("ReplicatedStorage"):WaitForChild("HalfDraw")
 local Catalog = require(Shared.Catalog)
@@ -131,40 +130,25 @@ end
 local function queueHud(app: any): any
 	local mode = app.state.mode
 	app.cancelShown = false
-	-- Low and small, so the portals and the hall stay in view during the wait.
-	local r = LobbyLayout.compute(app.w, app.h, app.free, Input.TouchEnabled).queue
-	local width = r.w
-	local card = UI.card(app.root, r.x, r.y, width, r.h, UI.paper, 18)
-	card.Name = "Queue"
-	-- One seat per player. Filled seats change colour as people join.
-	-- A newcomer's card explains the game across the full width, so its seats move down beside a smaller button.
-	-- Only the automatic first round gets it. A newcomer who looks around and then presses start sees the usual card.
+	-- Only the automatic first round explains the game. A newcomer who looks around and then presses start
+	-- sees the usual card.
 	local whole = app.state.first and app.welcome
-	local rowY = r.h - 52
-	local seatSize, gap = if whole then 34 else 28, 5
-	local seatX = if whole then 14 else width - 12 - mode * seatSize - (mode - 1) * gap
-	local seatY = if whole then rowY + 5 else 8
-	local status = UI.text(card, "", 14, 8, if whole then width - 28 else seatX - 20, 28, 17, nil, true)
-	local seats: { [number]: TextLabel } = {}
-	for i = 1, mode do
-		local seat = UI.box(card, seatX + (i - 1) * (seatSize + gap), seatY, seatSize, seatSize, UI.warm, 9)
-		UI.outline(seat, 2)
-		if i == 1 then
-			seat.BackgroundColor3 = UI.gold
-			UI.portrait(seat, Players.LocalPlayer.UserId, 3, 3, seatSize - 6)
-		else
-			seats[i] = UI.text(seat, "?", 0, 0, seatSize, seatSize - 2, 15, UI.muted)
-		end
-	end
-	local tip = UI.text(card, "", 14, 39, width - 28, 20, 14, nil, true)
-	local half = (width - 28) / 2
+	-- One thin strip at the bottom, so the avatar, the floor art and the portals stay in view during the wait.
+	local layout = LobbyLayout.compute(app.w, app.h, app.free, Input.TouchEnabled)
+	local r = if whole then layout.welcome else layout.queue
+	local width = r.w
+	local card = UI.card(app.root, r.x, r.y, width, r.h, UI.paper, 16)
+	card.Name = "Queue"
+	local leaveW, otherW = if whole then 106 else 76, if whole then 0 else 98
+	local room = width - 12 - 6 - leaveW - 4 - (if whole then 0 else otherW + 4)
+	local status = UI.text(card, "", 12, 6, room, 22, 15, nil, true)
+	local tip = UI.text(card, "", 12, 27, room, 18, 12, nil, true)
 	-- The card opens under the finger that pressed start, so a double tap must not cancel or switch.
 	local function ready(): boolean
 		return workspace:GetServerTimeNow() - app.state.since > 0.7
 	end
 	local leave = if whole then "먼저 구경할래요" else "대기 취소"
-	local leaveW = if whole then 142 else half
-	UI.button(card, leave, if whole then width - leaveW - 10 else 10, rowY, leaveW, 44, UI.white, function()
+	UI.button(card, leave, 12 + room + 6, 4, leaveW, 44, UI.white, function()
 		if ready() then
 			app.welcome = false
 			app.leftAt = os.clock()
@@ -173,7 +157,7 @@ local function queueHud(app: any): any
 	end)
 	local other = if mode == 2 then 4 else 2
 	if not whole then
-		UI.button(card, other .. "인으로 변경", 18 + half, rowY, half, 44, UI.gold, function()
+		UI.button(card, other .. "인으로 변경", width - otherW - 4, 4, otherW, 44, UI.gold, function()
 			if ready() then
 				app.switchTo = other
 				app.send("QueueLeave")
@@ -183,28 +167,19 @@ local function queueHud(app: any): any
 	local shown = 1
 	local function tick()
 		local stamp = workspace:GetServerTimeNow()
-		local waited = math.max(0, math.floor(stamp - app.state.since))
 		local left = math.max(0, math.ceil(app.state.due - stamp))
 		local current = math.clamp(if mode == 2 then app.two else app.four, 1, mode)
 		status.Text = if whole
 			then "반쪽만 그려요! 나머지는 짝이 그려요"
-			else mode .. "인 친구 찾는 중" .. string.rep(".", waited % 3 + 1)
-		tip.Text = if left > 0
-			then left .. "초 뒤 시작해요. 빈자리는 봇이 채워요."
-			else "지금 시작할게요!"
-		if current ~= shown then
-			for i, label in pairs(seats) do
-				local on = i <= current
-				local seat = label.Parent :: Frame
-				seat.BackgroundColor3 = if on then UI.mint else UI.warm
-				label.Text = if on then "!" else "?"
-				label.TextColor3 = if on then UI.ink else UI.muted
-			end
-			if current > shown then
-				Sound.play("pop")
-			end
-			shown = current
+			else string.format("%d인 친구 찾는 중 %d/%d", mode, current, mode)
+		tip.Text = if left <= 0
+			then "지금 시작할게요!"
+			elseif whole then left .. "초 뒤 시작해요. 빈자리는 봇이 채워요."
+			else left .. "초 뒤 시작, 빈자리는 봇"
+		if current > shown then
+			Sound.play("pop")
 		end
+		shown = current
 	end
 	tick()
 	return { tick = tick }

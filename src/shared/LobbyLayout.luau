@@ -28,11 +28,15 @@ function Layout.compute(w: number, h: number, free: { left: number, right: numbe
 	local above = jump and w * 0.4 + both + 14 + jump.w > w
 	local startX = w - pad - both - (if jump and not above then jump.w + 14 - pad else 0)
 	local startY = h - pad - startH - (if jump and above then jump.h + 14 - pad else 0)
-	-- The waiting card takes the same corner, a little wider.
-	local queueRight = startX + both
-	local queueW = math.min(math.clamp(queueRight - w * 0.36, 290, 340), w - pad * 2)
-	local queueH = 114
-	local queueX = math.max(pad, queueRight - queueW)
+	-- The waiting card is a thin strip along the bottom, in the middle, between the joystick and jump.
+	local bottom = startY + startH
+	local from = if above then pad else math.floor(w * 0.3)
+	local to = if jump and not above then w - jump.w - 14 else w - pad
+	local function strip(want: number): { x: number, y: number, w: number, h: number }
+		local width = math.min(want, math.max(300, to - from), w - pad * 2)
+		local x = math.min(math.max(math.floor((w - width) / 2), from), to - width)
+		return { x = x, y = bottom - 52, w = width, h = 52 }
+	end
 	return {
 		menuX = right - menu,
 		menuY = top,
@@ -43,7 +47,8 @@ function Layout.compute(w: number, h: number, free: { left: number, right: numbe
 		wallet = wallet,
 		y = y,
 		jump = jump,
-		queue = { x = queueX, y = startY + startH - queueH, w = queueW, h = queueH },
+		queue = strip(356),
+		welcome = strip(336),
 		start = {
 			{ x = startX, y = startY, w = startW, h = startH },
 			{ x = startX + startW + gap + 2, y = startY, w = startW, h = startH },
