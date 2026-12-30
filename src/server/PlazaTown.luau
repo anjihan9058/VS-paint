@@ -2,6 +2,7 @@
 -- Things players walk up to: portals, shop houses and picture easels.
 local Players = game:GetService("Players")
 local Build = require(script.Parent.Build)
+local Island = require(script.Parent.Island)
 local Props = require(script.Parent.PlazaProps)
 local Town = {}
 local V = Vector3.new
@@ -79,7 +80,11 @@ end
 
 function Town.gate(mode: number, base: CFrame, look: Look, join: (Player, number) -> ())
 	-- The gate stands in its own puddle of paint.
-	Props.blot(base, look.hex, 19)
+	Props.blot(base, look.hex, 19, function(tip)
+		-- Arms that would run off the big floor are left out: grass would grow through them.
+		local spot = base.Position + (tip - base.Position) * portalSize
+		return (spot - V(Island.floor.x, 0, Island.floor.z)).Magnitude < Island.floor.radius - 6
+	end)
 	disc("PortalStep", base * C(0, 0.35, 0), 24.5, 1, look.hex, true)
 	disc("PortalFloor", base * C(0, 0.9, 0), 21.5, 1, paper, true)
 	-- Upright ring of thick wet paint: a narrow layer on a wide one rounds its edge.
@@ -98,14 +103,20 @@ function Town.gate(mode: number, base: CFrame, look: Look, join: (Player, number
 		disc("PortalDrip", hub * C(run[1], top - run[2] / 2, 0.9), 0.8, run[2], look.hex)
 		ball("PortalDrip", hub * C(run[1], top - run[2], 0.9), 1.05, look.hex)
 	end
-	-- Two paints stirred together. The arms turn around the hub.
+	-- Two paints stirred together, seen from both sides. The arms turn around the hub. Paler neon burns out to white.
 	local pool = disc("PortalPool", hub * CFrame.Angles(math.pi / 2, 0, 0), 15.4, 0.3, look.dark, false, Material.Neon)
 	pool.CastShadow = false
 	for arm = 0, 2 do
 		for i = 0, 10 do
 			local turn = hub * CFrame.Angles(0, 0, arm * math.pi * 2 / 3 + i * 0.24)
 			local size = 0.8 + i * 0.17
-			local puff = blob("PortalSwirl", turn * C(0, i * 0.64, 0.1), V(size * 1.35, size, 0.3), look.light)
+			local puff = disc(
+				"PortalSwirl",
+				turn * C(0, i * 0.64, 0) * CFrame.Angles(math.pi / 2, 0, 0),
+				size * 1.25,
+				0.5,
+				look.light
+			)
 			puff.Material = Material.Neon
 			puff.CastShadow = false
 			animate(puff, "spin", 0, hub)
@@ -116,8 +127,10 @@ function Town.gate(mode: number, base: CFrame, look: Look, join: (Player, number
 		Props.brush(base * C(side * 13.4, 0, 0), look.hex, 2.6, 21)
 	end
 	local high = 22.6
-	part("SignRail", V(25, 0.8, 0.8), base * C(0, high, 0), "B9783F")
-	part("SignFace", V(20, 5, 1), base * C(0, high, 0.7), look.dark, true)
+	part("SignFace", V(20, 5, 1.1), base * C(0, high, 0.75), look.dark, true)
+	for _, side in ipairs({ -1, 1 }) do
+		part("SignRail", V(3, 0.8, 0.8), base * C(side * 11.5, high, 0.7), "B9783F")
+	end
 	for i = 0, 4 do
 		local y, long = high + 2 - i, 0.9 + (i * 3 % 5) * 0.34
 		for _, side in ipairs({ -1, 1 }) do
@@ -132,7 +145,7 @@ function Town.gate(mode: number, base: CFrame, look: Look, join: (Player, number
 	end
 	-- The hall side is signed as well.
 	for _, front in ipairs({ true, false }) do
-		local face = part("SignText", V(19.6, 4.6, 0.1), base * C(0, high, if front then 1.2 else 0.2), look.dark)
+		local face = part("SignText", V(19.6, 4.6, 0.1), base * C(0, high, if front then 1.32 else 0.18), look.dark)
 		local text = tostring(mode) .. "인 플레이"
 		Build.label(face, if front then Back else Enum.NormalId.Front, text, "FFFFFF", 0.05)
 	end

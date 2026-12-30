@@ -60,8 +60,8 @@ function Art.build()
 	stroke(at(-27, 78, -32), sky, "A9D4FF", 4.6, 6)
 	brush(at(-27, 78, -32) * C(0, 0, -2), sky, coral, 4)
 	crayonGroup(-88, -22, { coral, gold, pink })
-	Props.bucket(at(84, -26, -50), sky, 11)
-	Props.bucket(at(93, -17, -50), pink, 9)
+	Props.bucket(at(84, -26, -50) * C(0, -0.6, 0), sky, 11)
+	Props.bucket(at(93, -17, -50) * C(0, -0.6, 0), pink, 9)
 end
 
 return Art

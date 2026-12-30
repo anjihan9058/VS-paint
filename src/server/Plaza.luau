@@ -21,7 +21,9 @@ local sky, lilac, pink = "5AA9F7", "B48CF2", "FF8FB8"
 local function floor()
 	local base = C(Island.floor.x, 0, Island.floor.z)
 	local radius = Island.floor.radius
-	disc("Floor", base * C(0, -1, 0), radius * 2, 2, "B0CDEF", true)
+	disc("Floor", base * C(0, -1, 0), radius * 2, 2, "9DC3EE", true)
+	-- Joins the floor to the foot of the hall, so no lawn shows in between.
+	Build.part("Floor", V(106, 2, 22), C(0, -1.06, -49), "9DC3EE", true)
 	-- The lighter middle has a wavy outline, like paint poured from a tin.
 	for i, spot in ipairs({ { 0, 2, 104 }, { -16, -6, 90 }, { 17, 8, 88 }, { 14, -14, 78 } }) do
 		disc("FloorMiddle", base * C(spot[1], -0.95 + i * 0.001, spot[2]), spot[3], 2, "FBE6C6", true)
@@ -48,6 +50,8 @@ end
 
 -- Two paints, one basin: the left half is orange and the right half is blue.
 local function fountain(base: CFrame)
+	-- Half of it stands on the lawn, which lies a little lower than the floor.
+	disc("BasinFoot", base * C(0, -0.7, 0), 26, 1.48, "F3E3C2", true, Material.Limestone)
 	Build.ring("Basin", base * C(0, 0, 0), 12, 1.9, 2.3, 26, { "FFF8E8", "F3E3C2" }, true, Material.Limestone)
 	Build.ring("BasinCap", base * C(0, 2.2, 0), 11.7, 2.5, 0.4, 26, { "FFFFFF" }, true)
 	for i = 0, 11 do
@@ -172,8 +176,8 @@ function Plaza.build(join: (Player, number) -> (), menu: (Player, string, string
 	fountain(at(-56, 62))
 	trails()
 	Hall.build()
-	Town.portal(2, at(-54, -4, 32), { hex = coral, dark = "E8503A", light = "FFD0A8" }, join)
-	Town.portal(4, at(54, -4, -32), { hex = mint, dark = "1FA98A", light = "C4FFE9" }, join)
+	Town.portal(2, at(-54, -4, 32), { hex = coral, dark = "E8503A", light = "FFB27A" }, join)
+	Town.portal(4, at(54, -4, -32), { hex = mint, dark = "1FA98A", light = "7FEAC6" }, join)
 	Town.house(
 		at(-94, 8, 66),
 		{

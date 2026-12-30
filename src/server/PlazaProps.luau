@@ -216,8 +216,8 @@ function Props.splat(base: CFrame, hex: string, size: number)
 	shine.Transparency = 0.35
 end
 
--- A big flat puddle with a few round arms, in one colour.
-function Props.blot(base: CFrame, hex: string, size: number)
+-- A big flat puddle with a few round arms, in one colour. `keep` can leave out an arm by the place of its tip.
+function Props.blot(base: CFrame, hex: string, size: number, keep: ((Vector3) -> boolean)?)
 	layer = (layer + 1) % 9
 	local y = 0.1 + layer * 0.012
 	disc("Splat", base * C(0, y, 0), size * 1.15, 0.12, hex)
@@ -226,8 +226,10 @@ function Props.blot(base: CFrame, hex: string, size: number)
 		local reach = size * (0.62 + (i * 5 % 4) * 0.13)
 		local d = size * (0.3 + (i * 3 % 4) * 0.045)
 		local turn = base * CFrame.Angles(0, a, 0)
-		part("Splat", V(d * 0.86, 0.12, reach), turn * C(0, y, reach / 2), hex)
-		disc("Splat", turn * C(0, y, reach), d * 1.12, 0.12, hex)
+		if not keep or keep((turn * C(0, 0, reach + d * 0.56)).Position) then
+			part("Splat", V(d * 0.86, 0.12, reach), turn * C(0, y, reach / 2), hex)
+			disc("Splat", turn * C(0, y, reach), d * 1.12, 0.12, hex)
+		end
 	end
 end
 
