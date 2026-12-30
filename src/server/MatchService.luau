@@ -115,21 +115,32 @@ function Match.topic(
 	return picked
 end
 
--- Bots sit on seat 0, the same id as an empty seat. They hold no board, so only the real player is counted.
+-- Bots sit on seat 0, the same id as an empty seat. They hold no board, so only real players are counted.
+-- One person with bots is practice (`bots`). Two or more people keep the rules of a round between people,
+-- and `filled` lists the seats that bots took.
 function Match.withBots(
-	id: number,
+	people: { number },
 	mode: number,
 	key: string,
 	topic: number,
 	now: number,
 	random: (number) -> number
 ): any
-	local ids = { id }
-	for _ = 2, mode do
+	local ids = table.clone(people)
+	for _ = #people + 1, mode do
 		table.insert(ids, 0)
 	end
 	local match = Match.new(ids, key, topic, now, random)
-	match.bots = true
+	if #people == 1 then
+		match.bots = true
+	else
+		match.filled = {}
+		for slot, id in ipairs(match.participants) do
+			if id == 0 then
+				table.insert(match.filled, slot)
+			end
+		end
+	end
 	match.left[0] = true
 	return match
 end
@@ -175,6 +186,7 @@ function Match.view(match: any, id: number): any
 		deadline = match.deadline,
 		missing = match.missing,
 		bots = match.bots == true,
+		filled = match.filled,
 		remaining = active,
 		readyCount = ready,
 		ready = slot.ready,

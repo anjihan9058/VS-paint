@@ -55,6 +55,11 @@ function Rules.reward(p: any, key: string, mode: number, achieved: boolean?): st
 	return "ok"
 end
 
+-- Someone who has never been in a round. Their first one starts by itself.
+function Rules.first(p: any): boolean
+	return p.started ~= true and p.stats.completed == 0
+end
+
 function Rules.find(p: any, key: string): (any, number?)
 	for index, item in ipairs(p.works) do
 		if item.id == key then

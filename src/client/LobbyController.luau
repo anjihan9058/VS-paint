@@ -1,6 +1,6 @@
 --!strict
 local UI = require(script.Parent.UI)
-local Players = game:GetService("Players")
+local Input = game:GetService("UserInputService")
 local Shared = game:GetService("ReplicatedStorage"):WaitForChild("HalfDraw")
 local Catalog = require(Shared.Catalog)
 local Config = require(Shared.Config)
@@ -24,56 +24,25 @@ local function play(app: any, event: string, mode: number)
 	end
 end
 
--- The preview sheet shows the cat with the unknown regions covered.
-local function sheet(parent: Instance, mode: number, x: number, y: number, size: number)
-	local page = UI.box(parent, x, y, size, size, UI.white, 8)
-	UI.outline(page, 2.5)
-	UI.mark(page, "cat", size * 0.06, size * 0.17, size * 0.88)
-	local rows = if mode == 2 then 1 else 2
-	for i = 1, mode - 1 do
-		local cell = UI.box(
-			page,
-			(i % 2) * size / 2,
-			math.floor(i / 2) * size / 2,
-			size / 2,
-			size / rows,
-			if i % 2 == 1 then UI.gold else UI.sky,
-			5
-		)
-		UI.text(cell, "?", 0, 0, size / 2, size / rows, math.floor(size * 0.36))
-	end
-end
-
-local function modeCard(app: any, layout: any, mode: number, y: number): TextLabel
-	local x, row, gap = layout.x, layout.row, layout.gap
-	local w = layout.width - row - gap
+-- Walking into a portal is the main way in. These start the same round from anywhere with the right thumb.
+local function startButton(app: any, spot: any, mode: number): (number) -> ()
 	local color = if mode == 2 then UI.coral else UI.mint
-	local main = UI.button(app.root, "", x, y, w, row, color, function()
-		play(app, "QueueJoin", mode)
+	local main = UI.button(app.root, mode .. "인 시작", spot.x, spot.y, spot.w, spot.h, color, function()
+		-- These come up under the finger that just left the queue, so a double tap must not join again.
+		if os.clock() - (app.leftAt or 0) > 1 then
+			play(app, "QueueJoin", mode)
+		end
 	end)
-	main.Name = mode .. "인 플레이"
-	local art = row - 20
-	local left = art + 17
-	sheet(main, mode, 10, 8, art)
-	local title = UI.text(
-		main,
-		mode .. "인 플레이",
-		left,
-		1,
-		w - left - 6,
-		row * 0.48,
-		if layout.small then 15 else 21,
-		nil,
-		true
-	)
-	title.Name = "Title"
-	local pill = UI.box(main, left, row * 0.48, w - left - 8, row * 0.37, UI.ink, 13)
-	local status = UI.text(pill, "", 3, 0, w - left - 14, row * 0.37, 14, UI.white)
-	local bot = UI.button(app.root, "봇 연습", x + w + gap, y, row, row, UI.lilac, function()
-		play(app, "BotJoin", mode)
-	end, "bot")
-	bot.Name = "Bot" .. mode
-	return status
+	main.Name = mode .. "인 시작"
+	-- A count appears only while somebody waits, so it reads as an invitation.
+	local badge = UI.box(main, spot.w - 48, -13, 54, 22, UI.ink, 11)
+	badge.Name = "Waiting"
+	UI.outline(badge, 1.5, UI.white)
+	local label = UI.text(badge, "", 2, 0, 50, 22, 13, UI.white)
+	return function(count: number)
+		badge.Visible = count > 0
+		label.Text = count .. "명 대기"
+	end
 end
 
 -- Counts down while a borrowed item is worn, then offers the shop.
@@ -83,10 +52,10 @@ local function trialBanner(app: any): (() -> ())?
 	if not trial or not item then
 		return nil
 	end
-	local layout = LobbyLayout.compute(app.w, app.h, app.free)
+	local layout = LobbyLayout.compute(app.w, app.h, app.free, Input.TouchEnabled)
 	local width = math.min(300, app.w - 24)
 	local x = if app.w >= 570 then 12 else app.w - width - 12
-	local y = if app.w >= 570 then math.max(8, layout.moneyY + 44) else layout.y + 2 * (layout.row + layout.gap) + 6
+	local y = if app.w >= 570 then math.max(8, layout.moneyY + 44) else layout.y
 	local card = UI.card(app.root, x, y, width, 58, UI.paper, 18)
 	card.Name = "Trial"
 	local icon = UI.box(card, 8, 8, 42, 42, Color3.fromHex(item.tint), 12)
@@ -114,7 +83,7 @@ local function trialBanner(app: any): (() -> ())?
 end
 
 local function lobbyHud(app: any): any
-	local r = LobbyLayout.compute(app.w, app.h, app.free)
+	local r = LobbyLayout.compute(app.w, app.h, app.free, Input.TouchEnabled)
 	for i, item in
 		ipairs({
 			{ "상점", "shop", UI.gold, "shop" },
@@ -141,15 +110,15 @@ local function lobbyHud(app: any): any
 		end
 	end
 	local trial = trialBanner(app)
-	local two = modeCard(app, r, 2, r.y)
-	local four = modeCard(app, r, 4, r.y + r.row + r.gap + 2)
+	local two = startButton(app, r.start[1], 2)
+	local four = startButton(app, r.start[2], 4)
 	if app.state.cancelled and not app.cancelShown then
 		app.cancelShown = true
 		app.toast("매칭이 취소됐어요. 인원을 골라 다시 시작해요.")
 	end
 	local function tick()
-		two.Text = string.format(if r.small then "%d/2 · %d초" else "%d/2 대기 · %d초", app.two, Config.Draw[2])
-		four.Text = string.format(if r.small then "%d/4 · %d초" else "%d/4 대기 · %d초", app.four, Config.Draw[4])
+		two(app.two)
+		four(app.four)
 		if trial then
 			trial()
 		end
@@ -159,68 +128,58 @@ local function lobbyHud(app: any): any
 end
 
 local function queueHud(app: any): any
-	local w, h = app.w, app.h
 	local mode = app.state.mode
-	local compact = h < 380
-	local width = math.min(440, w - 24)
-	local height = if compact then 156 else 204
 	app.cancelShown = false
-	local card = UI.card(app.root, w - width - 12, 10, width, height, UI.paper, 22)
-	local status = UI.text(card, "", 18, 8, width - 110, 34, 22, nil, true)
-	local clock = UI.text(card, "", width - 86, 8, 68, 34, 18, UI.muted)
-	-- One seat per player. Filled seats pop in as people join.
-	local seatSize = if compact then 42 else 60
-	local gap = 14
-	local seatX = (width - mode * seatSize - (mode - 1) * gap) / 2
-	local seats: { [number]: TextLabel } = {}
-	for i = 1, mode do
-		local seat = UI.box(card, seatX + (i - 1) * (seatSize + gap), 48, seatSize, seatSize, UI.warm, 16)
-		UI.outline(seat, 2.5)
-		if i == 1 then
-			seat.BackgroundColor3 = UI.gold
-			UI.portrait(seat, Players.LocalPlayer.UserId, 5, 5, seatSize - 10)
-		else
-			seats[i] = UI.text(seat, "?", 0, 0, seatSize, seatSize - 2, math.floor(seatSize * 0.5), UI.muted)
-		end
+	-- Only the automatic first round explains the game. A newcomer who looks around and then presses start
+	-- sees the usual card.
+	local whole = app.state.first and app.welcome
+	-- One thin strip at the bottom, so the avatar, the floor art and the portals stay in view during the wait.
+	local layout = LobbyLayout.compute(app.w, app.h, app.free, Input.TouchEnabled)
+	local r = if whole then layout.welcome else layout.queue
+	local width = r.w
+	local card = UI.card(app.root, r.x, r.y, width, r.h, UI.paper, 16)
+	card.Name = "Queue"
+	local leaveW, otherW = if whole then 106 else 76, if whole then 0 else 98
+	local room = width - 12 - 6 - leaveW - 4 - (if whole then 0 else otherW + 4)
+	local status = UI.text(card, "", 12, 6, room, 22, 15, nil, true)
+	local tip = UI.text(card, "", 12, 27, room, 18, 12, nil, true)
+	-- The card opens under the finger that pressed start, so a double tap must not cancel or switch.
+	local function ready(): boolean
+		return workspace:GetServerTimeNow() - app.state.since > 0.7
 	end
-	local tip = UI.text(card, "", 14, height - 91, width - 28, 26, 15, UI.muted)
-	tip.Visible = not compact
-	local third = (width - 44) / 3
-	local rowY = height - 60
-	UI.button(card, "대기 취소", 14, rowY, third, 46, UI.white, function()
-		app.send("QueueLeave")
-	end)
-	UI.button(card, "봇이랑 하기", 22 + third, rowY, third, 46, UI.lilac, function()
-		play(app, "BotJoin", mode)
+	local leave = if whole then "먼저 구경할래요" else "대기 취소"
+	UI.button(card, leave, 12 + room + 6, 4, leaveW, 44, UI.white, function()
+		if ready() then
+			app.welcome = false
+			app.leftAt = os.clock()
+			app.send("QueueLeave")
+		end
 	end)
 	local other = if mode == 2 then 4 else 2
-	local suggest = UI.button(card, other .. "인으로 변경", 30 + third * 2, rowY, third, 46, UI.gold, function()
-		app.switchTo = other
-		app.send("QueueLeave")
-	end)
+	if not whole then
+		UI.button(card, other .. "인으로 변경", width - otherW - 4, 4, otherW, 44, UI.gold, function()
+			if ready() then
+				app.switchTo = other
+				app.send("QueueLeave")
+			end
+		end)
+	end
 	local shown = 1
 	local function tick()
-		local waited = math.max(0, math.floor(workspace:GetServerTimeNow() - app.state.since))
+		local stamp = workspace:GetServerTimeNow()
+		local left = math.max(0, math.ceil(app.state.due - stamp))
 		local current = math.clamp(if mode == 2 then app.two else app.four, 1, mode)
-		status.Text = mode .. "인 친구 찾는 중" .. string.rep(".", waited % 3 + 1)
-		clock.Text = string.format("%d:%02d", math.floor(waited / 60), waited % 60)
-		suggest.Visible = waited >= Config.SuggestAfter
-		tip.Text = if suggest.Visible
-			then "다른 인원이나 봇과 바로 시작할 수도 있어요."
-			else "같이 그릴 사람을 기다리고 있어요."
-		if current ~= shown then
-			for i, label in pairs(seats) do
-				local on = i <= current
-				local seat = label.Parent :: Frame
-				seat.BackgroundColor3 = if on then UI.mint else UI.warm
-				label.Text = if on then "!" else "?"
-				label.TextColor3 = if on then UI.ink else UI.muted
-			end
-			if current > shown then
-				Sound.play("pop")
-			end
-			shown = current
+		status.Text = if whole
+			then "반쪽만 그려요! 나머지는 짝이 그려요"
+			else string.format("%d인 친구 찾는 중 %d/%d", mode, current, mode)
+		tip.Text = if left <= 0
+			then "지금 시작할게요!"
+			elseif whole then left .. "초 뒤 시작해요. 빈자리는 봇이 채워요."
+			else left .. "초 뒤 시작, 빈자리는 봇"
+		if current > shown then
+			Sound.play("pop")
 		end
+		shown = current
 	end
 	tick()
 	return { tick = tick }
@@ -265,7 +224,7 @@ function Lobby.intermission(app: any): any
 	local label = require(Shared.CanvasMath).region(packet.mode, packet.region).label
 	local rowY = height - 88
 	UI.box(note, 18, rowY - 8, width - 36, 2, UI.faint)
-	UI.minimap(note, 22, rowY + 6, 66, packet.mode, packet.region, packet.bots)
+	UI.minimap(note, 22, rowY + 6, 66, packet.mode, packet.region, packet.bots or packet.filled)
 	local where = if preparing then "나는 " .. label else "잠시만요!"
 	UI.text(note, where, 100, rowY + 6, width - 200, 38, 25, UI.red)
 	UI.text(

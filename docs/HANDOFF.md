@@ -8,7 +8,7 @@
 
 - [도구와 화면](../README.md#그림판)이 달라졌다. 개인 128×128, 최대 3개 레이어, 2인 256×128, 4인 256×256이다. 그리기 기능은 전부 무료다. 기존 상품 키는 호환용으로 보존한다.
 - 클라이언트·서버·공유 모듈을 함께 반영한다. [명령](ADR/002-protocol.md)과 [저장 형식](ADR/004-storage.md)이 바뀌었다. 과거 P/R과 신규 A/B를 모두 읽으며 저장본은 보이는 층을 합친 결과다. 롤백 시 A/B 읽기 지원을 유지한다.
-- [#4](https://github.com/anjihan9058/VS-paint/pull/4)에는 휴대폰 추천 버튼의 글자 배치만 남았다. 지우개·색 고르기·채색 배경 판정은 새 그림판의 처리를 그대로 쓴다. 다음 다중 클라이언트 확인에서 휴대폰 결과 화면의 "추천"이 잘리지 않는지 본다. [#5](https://github.com/anjihan9058/VS-paint/pull/5)의 자동 매칭과 합칠 때 미니맵 호출은 이제 `DrawingPaper`에 있다. 혼합 매치의 `filled` 슬롯 표시와 `PlayService`의 `Artist.tile` 호출을 함께 확인한다.
+- [#4](https://github.com/anjihan9058/VS-paint/pull/4)에는 휴대폰 추천 버튼의 글자 배치만 남았다. 지우개·색 고르기·채색 배경 판정은 새 그림판의 처리를 그대로 쓴다. 다음 다중 클라이언트 확인에서 휴대폰 결과 화면의 "추천"이 잘리지 않는지 본다. [#5](https://github.com/anjihan9058/VS-paint/pull/5)의 자동 매칭은 이 그림판 위에 합쳤다. `DrawingPaper`의 미니맵은 혼합 매치의 `filled` 슬롯도 표시하고, `PlayService`는 봇 자리를 `Artist.tile`로 채운다.
 - Studio 편집본, 로컬 Rojo 빌드와 [게임 코드 35c726b](https://github.com/anjihan9058/VS-paint/commit/35c726be12a1ec9e59a5f086ed994f11fad17c21)의 스크립트 81개를 대조했다. [로컬 검증](QA.md#새-그림판-studio-검증)은 Studio 메모리 저장소에서 진행했다. Roblox 라이브 게시와 실판매 설정 변경은 하지 않았다. 새 환경에서는 [개발 절차](../README.md#개발)로 빌드한 `dist/HalfDraw.rbxlx`를 연다. `dist/`는 Git 추적에서 제외한다.
 
 ## 기능별 시작점
@@ -16,7 +16,8 @@
 | 작업 | 먼저 볼 파일 | 회귀 확인 |
 | --- | --- | --- |
 | 종료 후 이동 | [PlayService](../src/server/PlayService.luau), [RoundLock](../src/server/RoundLock.luau), [InputLock](../src/client/InputLock.luau) | 자동 종료, 직접 복귀, 재시작 중 리스폰 뒤 키보드와 조이스틱 이동 |
-| 모바일 화면과 도화지 | [DrawingLayout](../src/shared/DrawingLayout.luau), [DrawingPaper](../src/client/DrawingPaper.luau), [PaintPanel](../src/client/PaintPanel.luau), [PaintTools](../src/client/PaintTools.luau) | 노치, 종이 끝, 2배 확대와 지도 이동, 도형 미리보기, 대체 렌더러 |
+| 시작 방식과 봇 채우기 | [PlayService](../src/server/PlayService.luau), [QueueService](../src/server/QueueService.luau), [PlazaTown](../src/server/PlazaTown.luau), [GuideController](../src/client/GuideController.luau) | 첫 판 3초, 이후 10초, 포털 걸어 들어가기, 사람 둘 이상과 봇이 섞인 판의 보상과 추천 |
+| 모바일 화면과 도화지 | [LobbyLayout](../src/shared/LobbyLayout.luau), [DrawingLayout](../src/shared/DrawingLayout.luau), [DrawingPaper](../src/client/DrawingPaper.luau), [PaintPanel](../src/client/PaintPanel.luau), [PaintTools](../src/client/PaintTools.luau) | 노치, 종이 끝, 2배 확대와 지도 이동, 도형 미리보기, 대체 렌더러 |
 | 편집과 동기화 | [DrawingSession](../src/client/DrawingSession.luau), [Canvas](../src/shared/Canvas.luau), [StrokeValidation](../src/shared/StrokeValidation.luau), [CanvasService](../src/server/CanvasService.luau) | 반투명 획, 레이어 복제·숨김·복원, ACK 유실, 마감 직전의 제출, 흰 여백 없는 그림의 보상 |
 | 결과와 저장 | [CanvasMath](../src/shared/CanvasMath.luau), [ColorCodec](../src/shared/ColorCodec.luau), [ResultController](../src/client/ResultController.luau) | 좌우·사분면 접합, 구형 정사각형, 4,096색 경계, 작품 확대 중 자동 복귀 |
 | 라운드 도전 | [Challenge](../src/shared/Challenge.luau), [MatchService](../src/server/MatchService.luau), [ProfileRules](../src/server/ProfileRules.luau) | 연속 도전 배정, 중복 보상 방지, 봇전 제외, 5회·25회 칭호 |

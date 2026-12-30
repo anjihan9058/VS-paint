@@ -53,8 +53,25 @@ return function()
 					end
 				end
 				local hud = Lobby.compute(w, h, bar)
-				assert(hud.size >= 44 and hud.moneyX >= 0 and hud.menuX >= 0 and hud.x >= 0)
-				assert(hud.y + hud.row * 2 + hud.gap + 2 <= h and hud.x + hud.width <= w)
+				assert(hud.size >= 44 and hud.moneyX >= 0 and hud.menuX >= 0)
+				for _, touch in ipairs({ true, false }) do
+					local start = Lobby.compute(w, h, bar, touch)
+					local a, b = start.start[1], start.start[2]
+					assert(a.w >= 44 and a.h >= 44 and a.x + a.w < b.x and b.x + b.w <= w and b.y + b.h <= h)
+					-- Clear of the menu, the wallet, the jump button and most of the joystick's side.
+					assert(a.y >= start.y + 13 and a.x >= w * 0.3)
+					for _, q in ipairs({ start.queue, start.welcome }) do
+						assert(q.x >= 0 and q.x + q.w <= w and q.y >= 0 and q.y + q.h <= h)
+						-- Thin enough to leave the avatar in view, tall enough for a thumb-sized button.
+						assert(q.w >= 280 and q.h >= 52 and q.h <= 56)
+						if start.jump then
+							assert(q.x + q.w <= w - start.jump.w or q.y + q.h <= h - start.jump.h)
+						end
+					end
+					if start.jump then
+						assert(b.x + b.w <= w - start.jump.w or b.y + b.h <= h - start.jump.h)
+					end
+				end
 				if hud.menuY < 0 then
 					assert(bar and hud.menuX >= bar.left and hud.menuY >= -bar.height)
 				end

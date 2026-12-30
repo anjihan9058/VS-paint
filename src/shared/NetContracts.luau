@@ -4,7 +4,6 @@ return table.freeze({
 	Hello = 0.5,
 	QueueJoin = 1,
 	QueueLeave = 2,
-	BotJoin = 1,
 	ExitMatch = 2,
 	StrokeBatch = 16,
 	SetReady = 3,

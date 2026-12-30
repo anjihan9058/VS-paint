@@ -2,7 +2,7 @@
 -- Coordinates are relative to the safe area below Roblox's own controls.
 local Layout = {}
 
-function Layout.compute(w: number, h: number, free: { left: number, right: number, height: number }?)
+function Layout.compute(w: number, h: number, free: { left: number, right: number, height: number }?, touch: boolean?)
 	local small = h < 440 or w < 640
 	local size = if small then 44 else 50
 	local gap = if small then 6 else 9
@@ -14,12 +14,28 @@ function Layout.compute(w: number, h: number, free: { left: number, right: numbe
 	local top = if raised and free then -math.floor((free.height + size) / 2) else pad
 	local stack = right - menu - gap - wallet < (if raised and free then free.left else 0) + pad
 	local y = math.max(pad, top + size + gap + 3)
-	local row = if small then 54 else 72
-	local width = if small then menu else 286
 	local moneyX = if stack then right - wallet else right - menu - gap - wallet
 	local moneyY = if stack then y else top + math.floor((size - 36) / 2)
 	if stack then
 		y += 43
+	end
+	-- Start buttons sit next to the jump button, under the right thumb. Roblox draws jump smaller on phones.
+	local phone = math.min(w, h) <= 500
+	local jump = if touch then (if phone then { w = 95, h = 90 } else { w = 170, h = 210 }) else nil
+	local startW, startH = if small then 92 else 124, if small then 48 else 56
+	local both = startW * 2 + gap + 2
+	-- Upright screens have no room between the joystick and jump, so there the buttons go above jump.
+	local above = jump and w * 0.4 + both + 14 + jump.w > w
+	local startX = w - pad - both - (if jump and not above then jump.w + 14 - pad else 0)
+	local startY = h - pad - startH - (if jump and above then jump.h + 14 - pad else 0)
+	-- The waiting card is a thin strip along the bottom, in the middle, between the joystick and jump.
+	local bottom = startY + startH
+	local from = if above then pad else math.floor(w * 0.3)
+	local to = if jump and not above then w - jump.w - 14 else w - pad
+	local function strip(want: number): { x: number, y: number, w: number, h: number }
+		local width = math.min(want, math.max(330, to - from), w - pad * 2)
+		local x = math.min(math.max(math.floor((w - width) / 2), from), to - width)
+		return { x = x, y = bottom - 52, w = width, h = 52 }
 	end
 	return {
 		menuX = right - menu,
@@ -29,10 +45,14 @@ function Layout.compute(w: number, h: number, free: { left: number, right: numbe
 		moneyX = moneyX,
 		moneyY = moneyY,
 		wallet = wallet,
-		x = right - width,
 		y = y,
-		width = width,
-		row = row,
+		jump = jump,
+		queue = strip(356),
+		welcome = strip(376),
+		start = {
+			{ x = startX, y = startY, w = startW, h = startH },
+			{ x = startX + startW + gap + 2, y = startY, w = startW, h = startH },
+		},
 		small = small,
 	}
 end

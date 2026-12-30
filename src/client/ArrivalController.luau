@@ -79,6 +79,33 @@ local function hint(gui: ScreenGui): TextLabel
 	return label
 end
 
+-- Newcomers get only the last stretch, from above the footpath, so their first round is not held up.
+local shortFlight = 2
+local function approach(t: number, rest: CFrame): CFrame
+	return Arrival.view(0.55 + t * 0.45, rest)
+end
+
+-- Once in the plaza, a newcomer goes straight into a first round for two. Everyone later starts from a portal or a button.
+local function firstRound(app: any)
+	local began = os.clock()
+	while not app.profile and os.clock() - began < 15 do
+		task.wait(0.1)
+	end
+	local profile = app.profile
+	if profile and profile.first and profile.playOpen and app.state.state == "Lobby" and app.page == "lobby" then
+		app.welcome = true
+		app.root.Visible = false
+		app.send("QueueJoin", 2)
+		-- Keep the start buttons from flashing before the card. A refused join shows them after a second.
+		local sent = os.clock()
+		while app.state.state == "Lobby" and os.clock() - sent < 1 do
+			task.wait()
+		end
+		app.welcome = app.state.state ~= "Lobby"
+	end
+	app.root.Visible = true
+end
+
 function Arrival.start(app: any)
 	local gui = Instance.new("ScreenGui")
 	gui.Name = "HalfDrawArrival"
@@ -95,21 +122,25 @@ function Arrival.start(app: any)
 	end
 	fill(0.5, 0.25)
 	task.wait(0.35)
+	local first = app.profile ~= nil and app.profile.first == true
 	local lift = TweenInfo.new(0.7, Enum.EasingStyle.Quint, Enum.EasingDirection.In)
 	local rise = TweenService:Create(cover, lift, { Position = UDim2.fromScale(0, -1.05) })
 	if app.settings.reduce or app.state.state ~= "Lobby" then
+		app.root.Visible = not (first and app.state.state == "Lobby")
 		Lock.spawnView()
 		rise:Play()
 		rise.Completed:Wait()
 		gui:Destroy()
+		firstRound(app)
 		return
 	end
 	app.root.Visible = false
 	local skip: RBXScriptConnection
-	local hurry = Lock.fly(5.5, Arrival.view, function()
-		app.root.Visible = true
+	local hurry = Lock.fly(if first then shortFlight else 5.5, if first then approach else Arrival.view, function()
 		skip:Disconnect()
 		gui:Destroy()
+		app.root.Visible = not first
+		task.spawn(firstRound, app)
 	end)
 	skip = Input.InputBegan:Connect(function(input)
 		local kind = input.UserInputType
@@ -124,7 +155,7 @@ function Arrival.start(app: any)
 	end)
 	rise:Play()
 	rise.Completed:Wait()
-	if gui.Parent then
+	if gui.Parent and not first then
 		hint(gui)
 	end
 end
