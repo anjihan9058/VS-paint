@@ -7,19 +7,19 @@ local Sound = require(script.Parent.Sound)
 local UI = {}
 local rgb = Color3.fromHex
 
-UI.ink = rgb("2B2845")
+UI.ink = rgb("242143")
 UI.ink2 = rgb("46435F")
 UI.muted = rgb("625E75")
-UI.paper = rgb("FFF9EC")
+UI.paper = rgb("FFFBF2")
 UI.warm = rgb("F5EBCF")
 UI.white = rgb("FFFFFF")
-UI.coral = rgb("FF8266")
-UI.mint = rgb("62DDBC")
-UI.gold = rgb("FFD04F")
+UI.coral = rgb("FF867C")
+UI.mint = rgb("54E3C9")
+UI.gold = rgb("FFD451")
 UI.sky = rgb("7CC0FF")
 UI.red = rgb("D63A54")
 UI.faint = rgb("E3DCCF")
-UI.lilac = rgb("CDB4FF")
+UI.lilac = rgb("CABEFD")
 
 function UI.place(obj: GuiObject, x: number, y: number, w: number, h: number)
 	obj.Position = UDim2.fromOffset(math.round(x), math.round(y))
@@ -68,6 +68,7 @@ function UI.card(
 	local r = radius or 18
 	local shadow = UI.box(parent, x + 2, y + 4, width, height, UI.ink, r)
 	shadow.Name = "PrintShadow"
+	shadow.BackgroundTransparency = 0.18
 	local panel = UI.box(parent, x, y, width, height, color or UI.paper, r)
 	UI.outline(panel, 3)
 	return panel
@@ -77,17 +78,24 @@ end
 UI.font = Font.new("rbxassetid://12187361718", Enum.FontWeight.ExtraBold)
 UI.logoFont = Font.fromEnum(Enum.Font.FredokaOne)
 
+-- Gotham's Hangul fallback reports much narrower text than the Nanum face in Studio.
+-- Measure a one-em box per Korean glyph and use the engine for Latin text and numbers.
+local function textWidth(text: string, size: number): number
+	local latin, korean = text:gsub("[\234-\237][\128-\191][\128-\191]", "")
+	return korean * size + TextService:GetTextSize(latin, size, Enum.Font.GothamBold, Vector2.new(4096, 4096)).X
+end
+
 -- TextScaled combined with UITextSizeConstraint collapsed to the minimum size on real clients,
 -- so the size is measured here and set explicitly.
 function UI.fit(label: TextLabel, limit: number)
 	local w, h = label.Size.X.Offset, label.Size.Y.Offset
 	local size = math.max(9, math.min(limit, math.floor(h * 0.96)))
 	if label.Text ~= "" then
-		local bounds = TextService:GetTextSize(label.Text, size, Enum.Font.GothamBold, Vector2.new(4096, 4096))
+		local width = textWidth(label.Text, size)
 		local lines = if label.TextWrapped then math.max(1, math.floor(h / (size * 1.15))) else 1
 		local room = w * lines * (if lines > 1 then 0.88 else 0.98)
-		if bounds.X > room then
-			size = math.max(9, math.floor(size * room / bounds.X))
+		if width > room then
+			size = math.max(9, math.floor(size * room / width))
 		end
 	end
 	label.TextSize = size
@@ -119,6 +127,8 @@ function UI.text(
 	label:GetPropertyChangedSignal("Size"):Connect(function()
 		UI.fit(label, size)
 	end)
+	-- Recheck after the font loads. Very long display names must stay within their chips.
+	label.TextTruncate = Enum.TextTruncate.AtEnd
 	label.Parent = parent
 	return label
 end
@@ -145,12 +155,13 @@ end
 function UI.shade(obj: GuiObject)
 	local h = math.max(12, obj.Size.Y.Offset)
 	local edge = 1 - (if h > 60 then 6 else 4.5) / h
-	local lip = Color3.fromHex("CFC6DA")
+	local lip = Color3.fromHex("C5BFDA")
 	local gradient = Instance.new("UIGradient")
 	gradient.Rotation = 90
 	gradient.Color = ColorSequence.new({
 		ColorSequenceKeypoint.new(0, Color3.new(1, 1, 1)),
-		ColorSequenceKeypoint.new(edge - 0.004, Color3.new(1, 1, 1)),
+		ColorSequenceKeypoint.new(0.32, UI.white),
+		ColorSequenceKeypoint.new(edge - 0.004, rgb("F3F0FA")),
 		ColorSequenceKeypoint.new(edge, lip),
 		ColorSequenceKeypoint.new(1, lip),
 	})
@@ -165,18 +176,20 @@ function UI.backdrop(app: any, color: Color3, plain: boolean?): Frame
 	back.Active = true
 	back.ClipsDescendants = true
 	if not plain then
-		-- Loose paint circles keep a flat colour from feeling empty.
-		for i, spot in ipairs({
-			{ 0.05, 0.1, 190 },
-			{ 0.94, 0.06, 250 },
-			{ 0.1, 0.96, 270 },
-			{ 0.9, 0.88, 180 },
-			{ 0.5, -0.05, 130 },
-		}) do
+		-- A cool wash and oversized print motifs frame the page, leaving the centre quiet.
+		local wash = Instance.new("UIGradient")
+		wash.Rotation = 55
+		wash.Color = ColorSequence.new(UI.white, rgb("C9C1FA"))
+		wash.Parent = back
+		for i, spot in ipairs({ { 0, 0.1, 260 }, { 1, 0.78, 320 }, { 0.12, 1, 180 }, { 0.89, 0, 156 } }) do
 			local d = spot[3]
-			local x, y = bleed + app.w * spot[1] - d / 2, bleed + app.h * spot[2] - d / 2
-			local dot = UI.box(back, x, y, d, d, UI.white, d / 2)
-			dot.BackgroundTransparency = if i % 2 == 0 then 0.8 else 0.87
+			local x, y = bleed + app.w * spot[1], bleed + app.h * spot[2]
+			local ring = UI.box(back, x - d / 2, y - d / 2, d, d, nil, d / 2)
+			UI.outline(ring, d * 0.14, UI.white).Transparency = 0.8
+			for k = 1, 3 do
+				local dot = UI.box(back, x + (k - 2) * 21, y + math.sin(i + k) * 18, 11, 11, UI.white, 6)
+				dot.BackgroundTransparency = 0.38
+			end
 		end
 	end
 	return back
@@ -232,7 +245,7 @@ function UI.button(
 	-- Scale from the middle so hover and press do not drag the button sideways.
 	b.AnchorPoint = Vector2.new(0.5, 0.5)
 	b.Position += UDim2.fromOffset(b.Size.X.Offset / 2, b.Size.Y.Offset / 2)
-	UI.corner(b, math.min(16, h / 3.2))
+	UI.corner(b, math.min(18, h / 3))
 	UI.outline(b, 2.5)
 	UI.shade(b)
 	local fg = if color == UI.ink then UI.paper else UI.ink
@@ -240,7 +253,7 @@ function UI.button(
 		if caption == "" then
 			local size = math.floor(math.clamp(h * 0.46, 18, 30))
 			UI.mark(b, mark, (w - size) / 2, (h - size) / 2 - 2, size, fg)
-		elseif w < 72 then
+		elseif w < 74 then
 			local size = math.floor(math.clamp(h * 0.38, 17, 30))
 			local line = math.floor(math.clamp(h * 0.24, 12, 16))
 			local top = math.max(4, math.floor((h - size - line - 6) / 2))
@@ -250,8 +263,7 @@ function UI.button(
 			-- Centre the icon and caption together instead of pinning the icon to the edge.
 			local size = if h > 52 then 24 else 20
 			local limit = if h > 48 then 20 else 17
-			local bounds = TextService:GetTextSize(caption, limit, Enum.Font.GothamBold, Vector2.new(4096, 4096))
-			local span = math.min(w - 16, size + 8 + bounds.X + 4)
+			local span = math.min(w - 12, size + 8 + textWidth(caption, limit) + 5)
 			local start = math.floor((w - span) / 2)
 			UI.mark(b, mark, start, (h - size) / 2 - 2, size, fg)
 			UI.text(b, caption, start + size + 8, 0, span - size - 8, h - 5, limit, fg, true)
@@ -326,7 +338,10 @@ function UI.modal(
 	UI.box(panel, 0, 0, w, 57, accent or UI.gold, 20)
 	UI.box(panel, 0, 32, w, 25, accent or UI.gold)
 	UI.box(panel, 0, 57, w, 3, UI.ink)
-	UI.text(panel, title, 20, 4, w - 88, 50, 24, nil, true)
+	local crest = UI.box(panel, 12, 10, 37, 37, UI.ink, 13)
+	local icon = ({ shop = "shop", hall = "trophy", works = "works", settings = "settings" })[app.page] or "star"
+	UI.mark(crest, icon, 8, 8, 21, UI.white)
+	UI.text(panel, title, 58, 4, if app.page == "hall" and w >= 440 then w - 312 else w - 124, 50, 24, nil, true)
 	UI.button(panel, "", w - 53, 6, 44, 44, UI.white, close, "close")
 	-- Animate only on opening. The same page is rebuilt whenever its data changes.
 	local key = app.page .. (if app.report then "/report" else "")

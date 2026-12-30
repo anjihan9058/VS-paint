@@ -82,6 +82,7 @@ local app: any = {
 	reacted = {},
 	votes = {},
 	tried = {},
+	zoomByMode = {},
 }
 local view: any = nil
 
@@ -97,7 +98,8 @@ function app.toast(text: string)
 	noticeNumber += 1
 	local id = noticeNumber
 	local width = math.min(480, root.AbsoluteSize.X - 16)
-	UI.place(banner, (root.AbsoluteSize.X - width) / 2, 55, width, 45)
+	local y = if app.state.state == "Drawing" then 2 else 55
+	UI.place(banner, (root.AbsoluteSize.X - width) / 2, y, width, 45)
 	if not app.settings.reduce then
 		local home = banner.Position
 		banner.Position = home - UDim2.fromOffset(0, 18)
@@ -170,6 +172,8 @@ function app.render()
 		view = Lobby.intermission(app)
 	elseif phase == "Reveal" or app.page == "art" then
 		view = Result.mount(app)
+	elseif app.page == "hall" then
+		Hall.mount(app)
 	elseif app.page == "shop" then
 		view = Shop.mount(app)
 	elseif app.page == "peek" then
@@ -274,6 +278,7 @@ event("MatchState").OnClientEvent:Connect(function(packet)
 			return
 		end
 		app.doc = Session.new(packet, app.send, app.toast)
+		app.doc.zoom = app.zoomByMode[packet.mode] == true
 	elseif packet.state == "Lobby" and app.switchTo then
 		local mode = app.switchTo
 		app.switchTo = nil
@@ -315,11 +320,17 @@ end)
 event("Votes").OnClientEvent:Connect(function(id, totals, slot)
 	if app.state.id == id then
 		app.votes = totals
+		if slot and not app.voted then
+			app.toast("추천 완료! 라운드가 끝나면 전당에 반영돼요.")
+		end
 		app.voted = slot
 	end
 end)
 event("Hall").OnClientEvent:Connect(function(packet)
 	app.hall = packet
+	if app.page == "hall" then
+		app.render()
+	end
 	if app.hallChanged then
 		app.hallChanged()
 	end

@@ -11,6 +11,7 @@ local Admin = require(script.Parent.AdminService)
 local Economy = require(script.Parent.Economy)
 local Commerce = require(script.Parent.MonetizationService)
 local Honor = require(script.Parent.HonorService)
+local HonorRules = require(script.Parent.HonorRules)
 local Look = require(script.Parent.LookService)
 local Net = require(script.Parent.Network)
 local log = require(script.Parent.Analytics)
@@ -53,6 +54,8 @@ function Accounts.send(player: Player)
 		memory = Store.isMemory(),
 		coins = profile.coins,
 		stats = profile.stats,
+		weekly = HonorRules.weekly(profile, os.time()),
+		weekId = HonorRules.week(os.time()),
 		works = Rules.catalog(profile),
 		blocked = profile.blocked,
 		shop = shop,
@@ -145,9 +148,9 @@ Accounts.adapters = {
 			Accounts.send(player)
 		end
 	end,
-	reward = function(player: Player, key: string, mode: number)
+	reward = function(player: Player, key: string, mode: number, achieved: boolean)
 		local ok, reason = Profile.update(player.UserId, function(p)
-			return Rules.reward(p, key, mode)
+			return Rules.reward(p, key, mode, achieved)
 		end)
 		if ok then
 			Accounts.send(player)

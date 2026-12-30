@@ -4,6 +4,8 @@ local Players = game:GetService("Players")
 local Shared = game:GetService("ReplicatedStorage"):WaitForChild("HalfDraw")
 local Catalog = require(Shared.Catalog)
 local Config = require(Shared.Config)
+local LobbyLayout = require(Shared.LobbyLayout)
+local Challenge = require(Shared.Challenge)
 local Topics = require(Shared.Topics)
 local Effects = require(script.Parent.Effects)
 local Sound = require(script.Parent.Sound)
@@ -42,33 +44,35 @@ local function sheet(parent: Instance, mode: number, x: number, y: number, size:
 	end
 end
 
-local function modeCard(app: any, mode: number, x: number, y: number, w: number, mainH: number, botH: number): TextLabel
-	UI.box(app.root, x, y + 4, w, mainH + botH + 9, UI.ink, 20)
+local function modeCard(app: any, layout: any, mode: number, y: number): TextLabel
+	local x, row, gap = layout.x, layout.row, layout.gap
+	local w = layout.width - row - gap
 	local color = if mode == 2 then UI.coral else UI.mint
-	local main = UI.button(app.root, "", x, y, w, mainH, color, function()
+	local main = UI.button(app.root, "", x, y, w, row, color, function()
 		play(app, "QueueJoin", mode)
 	end)
 	main.Name = mode .. "인 플레이"
-	local art = mainH - 24
-	sheet(main, mode, 12, 9, art)
-	local left = art + 24
+	local art = row - 20
+	local left = art + 17
+	sheet(main, mode, 10, 8, art)
 	local title = UI.text(
 		main,
 		mode .. "인 플레이",
 		left,
-		if mainH < 80 then 4 else 10,
-		w - left - 10,
-		if mainH < 80 then 26 else 32,
-		25,
+		1,
+		w - left - 6,
+		row * 0.48,
+		if layout.small then 15 else 21,
 		nil,
 		true
 	)
 	title.Name = "Title"
-	local pill = UI.box(main, left, mainH - (if mainH < 80 then 36 else 38), w - left - 12, 25, UI.ink, 13)
-	local status = UI.text(pill, "", 8, 0, w - left - 28, 25, 14, UI.white)
-	UI.button(app.root, "봇이랑 하기", x + 5, y + mainH + 4, w - 10, botH, UI.lilac, function()
+	local pill = UI.box(main, left, row * 0.48, w - left - 8, row * 0.37, UI.ink, 13)
+	local status = UI.text(pill, "", 3, 0, w - left - 14, row * 0.37, 14, UI.white)
+	local bot = UI.button(app.root, "봇 연습", x + w + gap, y, row, row, UI.lilac, function()
 		play(app, "BotJoin", mode)
 	end, "bot")
+	bot.Name = "Bot" .. mode
 	return status
 end
 
@@ -79,16 +83,10 @@ local function trialBanner(app: any): (() -> ())?
 	if not trial or not item then
 		return nil
 	end
-	local narrow, compact = app.w < 640, app.h < 380
-	local width = if narrow then math.min(300, app.w - 108) else 400
-	local x = if narrow then app.w - width - 14 else (app.w - width) / 2
-	local y = if narrow then 106 else 12
-	if compact and not narrow then
-		-- Between the menu buttons and the counters.
-		x = 218
-		width = math.min(360, app.w - 236 - 10 - x)
-		y = 6
-	end
+	local layout = LobbyLayout.compute(app.w, app.h, app.free)
+	local width = math.min(300, app.w - 24)
+	local x = if app.w >= 570 then 12 else app.w - width - 12
+	local y = if app.w >= 570 then math.max(8, layout.moneyY + 44) else layout.y + 2 * (layout.row + layout.gap) + 6
 	local card = UI.card(app.root, x, y, width, 58, UI.paper, 18)
 	card.Name = "Trial"
 	local icon = UI.box(card, 8, 8, 42, 42, Color3.fromHex(item.tint), 12)
@@ -116,72 +114,42 @@ local function trialBanner(app: any): (() -> ())?
 end
 
 local function lobbyHud(app: any): any
-	local w, h = app.w, app.h
-	local compact = h < 380
-	local size = if compact then 58 else 70
+	local r = LobbyLayout.compute(app.w, app.h, app.free)
 	for i, item in
 		ipairs({
-			{ "내 작품", "works", UI.paper, "works" },
 			{ "상점", "shop", UI.gold, "shop" },
+			{ "전당", "hall", UI.mint, "crown" },
+			{ "내 작품", "works", UI.paper, "works" },
 			{ "설정", "settings", UI.paper, "settings" },
 		} :: { { any } })
 	do
-		local x = if compact then 12 + (i - 1) * (size + 8) else 14
-		local y = if compact then 6 else 10 + (i - 1) * (size + 10)
-		UI.box(app.root, x, y + 4, size, size, UI.ink, 17)
-		UI.button(app.root, item[1], x, y, size, size, item[3], function()
+		local x = r.menuX + (i - 1) * (r.size + r.gap)
+		UI.button(app.root, item[1], x, r.menuY, r.size, r.size, item[3], function()
 			app.open(item[2])
 		end, item[4])
 	end
 	if app.profile then
-		local purse = UI.box(app.root, w - 128, 10, 114, 42, UI.ink, 21)
-		local coin = UI.box(purse, 5, 5, 32, 32, UI.gold, 16)
-		UI.mark(coin, "star", 7, 7, 18, UI.ink)
-		UI.text(purse, tostring(app.profile.coins), 42, 0, 62, 42, 19, UI.white)
-		-- Recommendations received so far. They are never for sale.
-		local likes = UI.box(
-			app.root,
-			if compact then w - 236 else w - 128,
-			if compact then 10 else 58,
-			if compact then 100 else 114,
-			if compact then 42 else 38,
-			UI.ink,
-			19
-		)
-		likes.Name = "Likes"
-		local tall = likes.Size.Y.Offset
-		local dot = UI.box(likes, 5, 5, tall - 10, tall - 10, UI.coral, tall / 2 - 5)
-		UI.mark(dot, "thumb", (tall - 28) / 2, (tall - 28) / 2, 18, UI.white)
-		local count = tostring(app.profile.stats.likes or 0)
-		UI.text(likes, count, tall, 0, likes.Size.X.Offset - tall - 10, tall, 18, UI.white)
+		local purse = UI.box(app.root, r.moneyX, r.moneyY, r.wallet, 36, UI.ink, 18)
+		purse.Name = "Wallet"
+		UI.outline(purse, 1.5, UI.white)
+		local half = r.wallet / 2
+		for i, value in ipairs({ app.profile.coins, app.profile.stats.likes or 0 }) do
+			local x = (i - 1) * half + 5
+			local badge = UI.box(purse, x, 6, 24, 24, if i == 1 then UI.gold else UI.coral, 12)
+			UI.mark(badge, if i == 1 then "star" else "thumb", 5, 5, 14)
+			UI.text(purse, tostring(value), x + 25, 0, half - 34, 36, 16, UI.white)
+		end
 	end
 	local trial = trialBanner(app)
-	local cardW = math.floor(math.min(262, (w - 34) / 2))
-	local mainH = if compact then 70 else 88
-	local botH = if compact then 40 else 46
-	local y = h - mainH - botH - 24
-	local two = modeCard(app, 2, w / 2 - 6 - cardW, y, cardW, mainH, botH)
-	local four = modeCard(app, 4, w / 2 + 6, y, cardW, mainH, botH)
-	if app.state.cancelled and app.state.mode then
-		local mode = app.state.mode
-		UI.button(
-			app.root,
-			"매칭 취소됨 · " .. mode .. "인 다시 대기",
-			w / 2 - 145,
-			y - 58,
-			290,
-			46,
-			UI.paper,
-			function()
-				app.send("QueueJoin", mode)
-			end,
-			"redo"
-		)
+	local two = modeCard(app, r, 2, r.y)
+	local four = modeCard(app, r, 4, r.y + r.row + r.gap + 2)
+	if app.state.cancelled and not app.cancelShown then
+		app.cancelShown = true
+		app.toast("매칭이 취소됐어요. 인원을 골라 다시 시작해요.")
 	end
 	local function tick()
-		local short = cardW < 220
-		two.Text = string.format(if short then "%d/2 대기" else "%d/2 대기 · 35초", app.two)
-		four.Text = string.format(if short then "%d/4 대기" else "%d/4 대기 · 45초", app.four)
+		two.Text = string.format(if r.small then "%d/2 · %d초" else "%d/2 대기 · %d초", app.two, Config.Draw[2])
+		four.Text = string.format(if r.small then "%d/4 · %d초" else "%d/4 대기 · %d초", app.four, Config.Draw[4])
 		if trial then
 			trial()
 		end
@@ -196,7 +164,8 @@ local function queueHud(app: any): any
 	local compact = h < 380
 	local width = math.min(440, w - 24)
 	local height = if compact then 156 else 204
-	local card = UI.card(app.root, (w - width) / 2, h - height - 18, width, height, UI.paper, 22)
+	app.cancelShown = false
+	local card = UI.card(app.root, w - width - 12, 10, width, height, UI.paper, 22)
 	local status = UI.text(card, "", 18, 8, width - 110, 34, 22, nil, true)
 	local clock = UI.text(card, "", width - 86, 8, 68, 34, 18, UI.muted)
 	-- One seat per player. Filled seats pop in as people join.
@@ -285,15 +254,28 @@ function Lobby.intermission(app: any): any
 	tape.BackgroundTransparency = 0.1
 	local caption = if preparing then "이번에 그릴 주제" else "그림을 합치고 있어요"
 	UI.text(note, caption, 10, 20, width - 20, 28, 18, UI.muted)
-	local topicH = height - 146
+	local topicH = height - 168
 	local topic = UI.text(note, Topics[packet.topicId], 16, 48, width - 32, topicH, 68)
+	local goal = Challenge.goals[packet.challenge]
+	local mission = UI.box(note, 14, height - 130, width - 28, 28, UI.ink, 14)
+	UI.text(mission, goal.title .. "  ·  " .. goal.hint, 6, 0, width - 40, 28, 15, UI.gold)
 	local label = require(Shared.CanvasMath).region(packet.mode, packet.region).label
 	local rowY = height - 88
 	UI.box(note, 18, rowY - 8, width - 36, 2, UI.faint)
 	UI.minimap(note, 22, rowY + 6, 66, packet.mode, packet.region, packet.bots)
 	local where = if preparing then "나는 " .. label else "잠시만요!"
 	UI.text(note, where, 100, rowY + 6, width - 200, 38, 25, UI.red)
-	UI.text(note, "이 부분만 그려요", 100, rowY + 42, width - 200, 24, 15, UI.muted).Visible = preparing
+	UI.text(
+		note,
+		if packet.bots then "봇과 연습" else "도전 성공 +" .. Config.ChallengeBonus .. "코인",
+		100,
+		rowY + 42,
+		width - 200,
+		24,
+		15,
+		UI.muted
+	).Visible =
+		preparing
 	local badge = UI.box(note, width - 55, rowY + 39, 66, 66, UI.ink, 33)
 	badge.AnchorPoint = Vector2.new(0.5, 0.5)
 	badge.Visible = preparing

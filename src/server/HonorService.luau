@@ -18,7 +18,7 @@ local ranks: { [number]: any } = {}
 local names: { [number]: string } = {}
 local onPodium: { [number]: string } = {}
 local dirty = false
-local changed: (Player) -> () = function() end
+local changed: (Player) -> () = function(_player: Player) end
 
 local function nameOf(id: number): string
 	local player = Players:GetPlayerByUserId(id)
@@ -153,7 +153,7 @@ local function refresh()
 			row.value *= 7
 		end
 	end
-	packet = { week = week, all = all, sample = sample }
+	packet = { week = week, all = all, sample = sample, weekId = number }
 	local winners, past = Rules.winners(week, last)
 	local before = ranks
 	ranks = {}
@@ -173,7 +173,6 @@ local function refresh()
 			table.insert(statues, row)
 		end
 	end
-	podium(statues, if sample then " (예시)" elseif past then " (지난주)" else "")
 	for _, player in ipairs(Players:GetPlayers()) do
 		Net.send(player, "Hall", packet)
 		local old, new = before[player.UserId] or {}, ranks[player.UserId] or {}
@@ -181,6 +180,8 @@ local function refresh()
 			task.spawn(changed, player)
 		end
 	end
+	-- Avatar loading may yield. The board should be usable before statues finish loading.
+	podium(statues, if sample then " (예시)" elseif past then " (지난주)" else "")
 end
 
 -- Rank flags in the same shape as passes, so the shop treats both alike.
@@ -197,8 +198,12 @@ end
 function Honor.settle(m: any, free: (Player) -> boolean)
 	local now = os.time()
 	for _, gift in ipairs(Rules.settle(m)) do
-		local ok, _, p = Profile.update(gift.id, function(p)
-			return Rules.apply(p, m.id, gift.voters, gift.win, now)
+		local gain = 0
+		local ok, _, p = Profile.update(gift.id, function(profile)
+			local before = profile.stats.likes or 0
+			local result = Rules.apply(profile, m.id, gift.voters, gift.win, now)
+			gain = profile.stats.likes - before
+			return result
 		end)
 		local player = Players:GetPlayerByUserId(gift.id)
 		if ok then
@@ -209,7 +214,9 @@ function Honor.settle(m: any, free: (Player) -> boolean)
 		if player and ok then
 			changed(player)
 			if free(player) then
-				local text = "추천 " .. #gift.voters .. "개를 받았어요."
+				local text = if gain > 0
+					then "추천 +" .. gain .. "  ·  " .. gain * Config.LikeCoins .. "코인"
+					else "오늘 같은 작가에게 받을 수 있는 추천을 모두 받았어요."
 				Net.notice(player, if gift.win then "이번 판 최고의 조각이에요! " .. text else text)
 			end
 		end
@@ -220,13 +227,13 @@ function Honor.start(onChange: (Player) -> ())
 	changed = onChange
 	task.spawn(function()
 		while true do
+			dirty = false
 			refresh()
 			-- A fresh vote shows up quickly on its own server. Other servers catch up within two minutes.
 			local waited = 0
-			dirty = false
 			repeat
 				waited += task.wait(5)
-			until waited >= 110 or (dirty and waited >= 20) or (packet.sample and waited >= 10)
+			until waited >= 110 or (dirty and waited >= 10) or (packet.sample and waited >= 10)
 		end
 	end)
 end

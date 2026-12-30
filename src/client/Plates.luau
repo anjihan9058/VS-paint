@@ -17,6 +17,15 @@ type Look = {
 }
 
 local looks: { [string]: Look } = {
+	prism = {
+		fill = { "9AF7EC", "B6ACFF", "FFB3D7" },
+		text = "FFFFFF",
+		line = "493576",
+		edge = "493576",
+		mark = "star",
+		stars = { "FFFFFF", "FFE190" },
+		motion = "shine",
+	},
 	mint = { fill = { "8CF0CF", "3CC9A6" }, text = "FFFFFF", line = "146B58", edge = "146B58" },
 	candy = { fill = { "FFB3CC", "FF6F9F" }, text = "FFFFFF", line = "9C2F5C", edge = "9C2F5C" },
 	ember = {

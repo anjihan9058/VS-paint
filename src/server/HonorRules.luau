@@ -18,8 +18,11 @@ function Rules.vote(m: any, id: number, slot: any): boolean
 	if type(slot) ~= "number" or m.bots or m.state ~= "Reveal" or m.votes[id] then
 		return false
 	end
+	if not table.find(m.art.participants, id) or id == 0 or (m.flagged and m.flagged[slot]) then
+		return false
+	end
 	local target = m.art.participants[slot]
-	if not target or target == 0 or target == id then
+	if not target or target == 0 or target == id or (m.eligible and not m.eligible[slot]) then
 		return false
 	end
 	m.votes[id] = slot

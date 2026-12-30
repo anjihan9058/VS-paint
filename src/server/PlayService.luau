@@ -5,6 +5,7 @@ local RunService = game:GetService("RunService")
 local Shared = game:GetService("ReplicatedStorage"):WaitForChild("HalfDraw")
 local Config = require(Shared.Config)
 local Math = require(Shared.CanvasMath)
+local Challenge = require(Shared.Challenge)
 local Codec = require(Shared.ArtworkCodec)
 local Topics = require(Shared.Topics)
 local Queue = require(script.Parent.QueueService)
@@ -23,6 +24,7 @@ local queue = Queue.new()
 local matches: { [string]: any } = {}
 local byId: { [number]: any } = {}
 local joining: { [Player]: number } = {}
+local previousChallenge: { [number]: number } = {}
 local recent: { [number]: { number } } = {}
 local tokens = 0
 local rng = Random.new()
@@ -94,6 +96,7 @@ local function start(ids: { number }, botMode: number?)
 	local m = if botMode
 		then Match.withBots(ids[1], botMode, key, topic, stamp, roll)
 		else Match.new(ids, key, topic, stamp, roll)
+	Match.rotateChallenge(m, previousChallenge)
 	matches[m.id] = m
 	for _, id in ipairs(ids) do
 		local player = assert(get(id))
@@ -246,6 +249,16 @@ local function reveal(m: any)
 			end
 		end
 	end
+	local achieved, team = {}, not m.missing and not m.bots
+	m.eligible = table.create(m.mode, false)
+	for slot, id in ipairs(participants) do
+		if id ~= 0 then
+			m.eligible[slot] = Canvas.eligible(m.boards[id])
+			achieved[id] = m.eligible[slot]
+				and Challenge.progress(m.challenge, pieces[slot], slot) >= Challenge.goals[m.challenge].target
+			team = team and achieved[id]
+		end
+	end
 	local pixels = Math.compose(m.mode, pieces)
 	m.art = {
 		id = m.id,
@@ -263,6 +276,10 @@ local function reveal(m: any)
 	forEach(m, function(player, id)
 		Net.send(player, "RevealResult", {
 			state = "Reveal",
+			challenge = m.challenge,
+			achieved = achieved[id],
+			team = team,
+			eligible = m.eligible,
 			id = m.id,
 			mode = m.mode,
 			deadline = m.deadline,
@@ -276,8 +293,8 @@ local function reveal(m: any)
 			return
 		end
 		log(player, "match_complete")
-		if Canvas.eligible(m.boards[id]) then
-			task.defer(hooks.reward, player, m.id, m.mode)
+		if m.eligible[m.regions[id]] then
+			task.defer(hooks.reward, player, m.id, m.mode, achieved[id])
 		end
 	end)
 end
@@ -313,6 +330,7 @@ function Play.remove(player: Player)
 		leaveMatch(player, m, false)
 	end
 	RoundLock.release(player.UserId)
+	previousChallenge[player.UserId] = nil
 	recent[player.UserId] = nil
 end
 

@@ -1,6 +1,7 @@
 --!strict
 local shared = if script then game:GetService("ReplicatedStorage"):WaitForChild("HalfDraw") else nil
 local Config = if shared then require(shared.Config) else require("../shared/Config")
+local Challenge = if shared then require(shared.Challenge) else require("../shared/Challenge")
 local Match = {}
 
 -- Immutable slot order is also the order of composition and report attribution.
@@ -18,6 +19,7 @@ function Match.new(ids: { number }, key: string, topic: number, now: number, ran
 		id = key,
 		mode = #ids,
 		topicId = topic,
+		challenge = random(#Challenge.goals),
 		state = "Preparing",
 		deadline = now + Config.Prepare,
 		participants = slots,
@@ -28,6 +30,29 @@ function Match.new(ids: { number }, key: string, topic: number, now: number, ran
 		reactions = {},
 		hidden = {},
 	}
+end
+
+-- Try the random pick first, then minimise repeats across the party.
+function Match.rotateChallenge(m: any, previous: { [number]: number })
+	local best, least = m.challenge, math.huge
+	for i = 0, #Challenge.goals - 1 do
+		local candidate = (m.challenge - 1 + i) % #Challenge.goals + 1
+		local repeats = 0
+		for _, id in ipairs(m.participants) do
+			if id ~= 0 and previous[id] == candidate then
+				repeats += 1
+			end
+		end
+		if repeats < least then
+			best, least = candidate, repeats
+		end
+	end
+	m.challenge = best
+	for _, id in ipairs(m.participants) do
+		if id ~= 0 then
+			previous[id] = best
+		end
+	end
 end
 
 function Match.count(match: any): (number, number)
@@ -145,6 +170,7 @@ function Match.view(match: any, id: number): any
 		state = match.state,
 		mode = match.mode,
 		topicId = match.topicId,
+		challenge = match.challenge,
 		region = match.regions[id],
 		deadline = match.deadline,
 		missing = match.missing,

@@ -6,6 +6,7 @@ local Shared = game:GetService("ReplicatedStorage"):WaitForChild("HalfDraw")
 local Math = require(Shared.CanvasMath)
 local Topics = require(Shared.Topics)
 local Config = require(Shared.Config)
+local Challenge = require(Shared.Challenge)
 local UI = require(script.Parent.UI)
 local Renderer = require(script.Parent.CanvasRenderer)
 local Effects = require(script.Parent.Effects)
@@ -206,7 +207,7 @@ local function credit(
 	elseif art.bots then
 		UI.mark(chip, "bot", 9, (h - 22) / 2, 22, UI.muted)
 	end
-	local votes = live and not art.bots and id ~= 0
+	local votes = live and not art.bots and id ~= 0 and (not art.eligible or art.eligible[slot])
 	local left = if id ~= 0 or art.bots then face + 11 else 10
 	local side = if not votes then 0 elseif roomy then 80 else 54
 	local room = w - left - side - 8
@@ -238,7 +239,7 @@ local function credit(
 	badge.Visible = false
 	UI.mark(badge, "crown", 5, 5, 14, UI.gold)
 	return function(total: number, voted: boolean, best: boolean)
-		count.Text = if total == 0 and roomy and not mine then "추천" else tostring(total)
+		count.Text = if voted then "✓" elseif total == 0 and not mine then "추천" else tostring(total)
 		badge.Visible = best
 		if not mine then
 			box.BackgroundColor3 = if voted then UI.gold else UI.white
@@ -270,13 +271,16 @@ function Result.mount(app: any): any
 	local wide = w >= 534 and w > h * 1.17
 	local detailW = math.min(if wide then math.min(w * 0.46, 440) else w - 22, 466)
 	local chipsH = if art.mode == 2 then 60 else 114
-	local detailH = chipsH + (if live then 168 else 116)
+	local separate = live and wide and h < chipsH + 360
+	local detailH = chipsH + (if separate then 143 elseif live then 196 else 116)
 	local marginTop = if wide then 16 else 60
-	local available = if wide then h - 40 else h - marginTop - detailH - 40
+	local available = if wide then h - (if separate then 94 else 40) else h - marginTop - detailH - 40
 	local size = math.floor(math.max(58, math.min(available, if wide then w - detailW - 74 else w - 44, 640)))
 	local groupX = (w - detailW - size - 46) / 2
 	local sheetX = if wide then groupX else (w - size) / 2
-	local sheetY = if wide then (h - size) / 2 else marginTop + math.max(0, (available - size) / 2)
+	local sheetY = if wide
+		then (h - size - (if separate then 56 else 0)) / 2
+		else marginTop + math.max(0, (available - size) / 2)
 	local dx = if wide then groupX + size + 46 else (w - detailW) / 2
 	local dy = if wide then math.max(8, (h - detailH - 52) / 2) else sheetY + size + 26
 	local label = if live then "완성!" elseif art.review then "신고 검토" else "내 작품"
@@ -295,25 +299,51 @@ function Result.mount(app: any): any
 	local timer = UI.text(root, "", titleX + titleW - 72, titleY, 68, 40, 20, UI.red)
 	renderImage(app, root, art, sheetX, sheetY, size)
 	local baseY = if wide then dy + 42 else dy
-	local panel = UI.scroll(root, dx - 3, baseY, detailW + 10, math.min(h - baseY - 3, detailH + 5), detailH)
+	local footer = math.min(h - 57, baseY + detailH - 54)
+	local panel = UI.scroll(root, dx - 3, baseY, detailW + 10, footer - baseY - 4, detailH - 54)
+	local offset = if live then 28 else 0
+	if live then
+		local goal = Challenge.goals[art.challenge]
+		local reward = "+" .. Config.ChallengeBonus .. "코인"
+		local message = if art.team
+			then "전원 성공!  ·  " .. reward
+			elseif art.achieved and art.bots then "연습 성공!"
+			elseif art.achieved then "도전 성공!  ·  " .. reward
+			else "다음에 다시 도전!"
+		local ribbon = UI.box(panel, 4, 2, detailW - 2, 25, if art.achieved then UI.mint else UI.warm, 10)
+		UI.text(ribbon, goal.title .. "   /   " .. message, 3, 0, detailW - 8, 25, 15)
+	end
 	local chips = {}
 	for i = 1, art.mode do
-		local y = 8 + math.floor((i - 1) / 2) * 54
+		local y = offset + 8 + math.floor((i - 1) / 2) * 54
 		chips[i] = credit(app, panel, art, i, 4 + (i - 1) % 2 * detailW / 2, y, detailW / 2 - 7, 48, live)
 	end
 	local reactions = {}
-	local y = chipsH + 6
+	local y = chipsH + 6 + offset
 	if live then
+		local parent = if separate then UI.box(root, sheetX, h - 55, size, 48, nil) else panel
+		local span = if separate then size else detailW
 		for i, labelText in ipairs({ "😂", "❤️", "👏" }) do
-			local bw = detailW / 3 - 7
-			local b = UI.button(panel, "", 5 + (i - 1) * detailW / 3, y, bw, 46, UI.white, function()
-				if not app.hidden[art.id] then
-					app.send("React", art.id, i)
+			local bw = span / 3 - 7
+			local b = UI.button(
+				parent,
+				"",
+				5 + (i - 1) * span / 3,
+				if separate then 0 else y,
+				bw,
+				46,
+				UI.white,
+				function()
+					if not app.hidden[art.id] then
+						app.send("React", art.id, i)
+					end
 				end
-			end)
+			)
 			reactions[i] = { button = b, label = UI.text(b, labelText, 2, 0, bw - 4, 42, 20), emoji = labelText }
 		end
-		y += 53
+		if not separate then
+			y += 53
+		end
 	end
 	local half = detailW / 2 - 6
 	if art.review then
@@ -340,6 +370,7 @@ function Result.mount(app: any): any
 				panel,
 				if saved
 					then "저장" .. (if app.saved[art.id] then " 완료" else " 불가")
+					elseif half < 150 and not art.bots then "저장"
 					else "내 작품에 저장",
 				4,
 				y,
@@ -368,16 +399,17 @@ function Result.mount(app: any): any
 			end, "report")
 		end
 	end
-	y += 54
+	local buttons = UI.box(root, dx - 3, footer, detailW + 10, 50, nil)
+	y = 0
 	if live then
-		UI.button(panel, "다시 하기", 4, y, half, 48, UI.mint, function()
+		UI.button(buttons, "다시 하기", 4, y, half, 48, UI.mint, function()
 			app.send("ExitMatch", art.id, true)
 		end, "redo")
-		UI.button(panel, "광장으로", half + 11, y, half, 48, UI.paper, function()
+		UI.button(buttons, "광장으로", half + 11, y, half, 48, UI.paper, function()
 			app.send("ExitMatch", art.id, false)
 		end, "home")
 	else
-		UI.button(panel, "목록으로", 4, y, detailW - 2, 46, UI.mint, function()
+		UI.button(buttons, "목록으로", 4, y, detailW - 2, 46, UI.mint, function()
 			app.open(if art.review then "admin" else "works")
 		end, "undo")
 	end

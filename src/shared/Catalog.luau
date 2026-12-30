@@ -359,6 +359,26 @@ local items: { Item } = {
 		stat = "likes",
 		goal = 100,
 	},
+	{
+		id = "challenge5",
+		label = "도전 화가",
+		kind = "title",
+		tint = "55E3C3",
+		hint = "친구와 도전 5회 성공",
+		style = "mint",
+		stat = "challenges",
+		goal = 5,
+	},
+	{
+		id = "challenge25",
+		label = "빛의 화가",
+		kind = "title",
+		tint = "AA84FF",
+		hint = "친구와 도전 25회 성공",
+		style = "prism",
+		stat = "challenges",
+		goal = 25,
+	},
 }
 local byId: { [string]: Item } = {}
 for _, item in ipairs(items) do

@@ -2,6 +2,7 @@
 local Input = game:GetService("UserInputService")
 local Shared = game:GetService("ReplicatedStorage"):WaitForChild("HalfDraw")
 local Math = require(Shared.CanvasMath)
+local Challenge = require(Shared.Challenge)
 local Layout = require(Shared.DrawingLayout)
 local Palette = require(Shared.Palette)
 local Topics = require(Shared.Topics)
@@ -67,21 +68,35 @@ local function brushCursor(layer: Frame, doc: any): any
 	return cursor
 end
 
-local function connectInput(layer: Frame, doc: any, cursor: any, resize: (number) -> ()): () -> ()
+local function connectInput(
+	layer: Frame,
+	doc: any,
+	cursor: any,
+	resize: (number) -> (),
+	pan: (number, number) -> ()
+): () -> ()
 	local pointer: InputObject? = nil
+	local moving: Vector3? = nil
 	local function point(input: InputObject)
 		local p = input.Position
 		local origin, size = layer.AbsolutePosition, layer.AbsoluteSize
-		return Math.point(p.X - origin.X, p.Y - origin.Y, size.X, size.Y, doc.board.height, doc.unit)
+		local window = layer.Parent.Parent :: Frame
+		local start, span = window.AbsolutePosition, window.AbsoluteSize
+		local x = math.clamp(p.X, start.X, start.X + span.X - 0.01)
+		local y = math.clamp(p.Y, start.Y, start.Y + span.Y - 0.01)
+		return Math.point(x - origin.X, y - origin.Y, size.X, size.Y, doc.board.height, doc.unit)
 	end
 	local function finish()
+		moving = nil
 		pointer = nil
 		doc.finish()
 	end
 	layer.Active = true
 	layer.ClipsDescendants = true
 	layer.InputChanged:Connect(function(input)
-		if input.UserInputType == Enum.UserInputType.MouseMovement then
+		if doc.moving or moving then
+			cursor.hide()
+		elseif input.UserInputType == Enum.UserInputType.MouseMovement then
 			cursor.show(point(input))
 		elseif input.UserInputType == Enum.UserInputType.MouseWheel and not pointer then
 			resize(if input.Position.Z > 0 then 1 else -1)
@@ -95,6 +110,19 @@ local function connectInput(layer: Frame, doc: any, cursor: any, resize: (number
 	end)
 	layer.InputBegan:Connect(function(input)
 		local t = input.UserInputType
+		if
+			not pointer
+			and doc.zoom
+			and (
+				t == Enum.UserInputType.MouseButton2
+				or (doc.moving and (t == Enum.UserInputType.Touch or t == Enum.UserInputType.MouseButton1))
+			)
+		then
+			pointer = input
+			moving = input.Position
+			cursor.hide()
+			return
+		end
 		if t == Enum.UserInputType.MouseButton2 and not pointer then
 			doc.pick(point(input))
 			return
@@ -117,10 +145,18 @@ local function connectInput(layer: Frame, doc: any, cursor: any, resize: (number
 		if
 			held == input
 			or (
-				held.UserInputType == Enum.UserInputType.MouseButton1
-				and input.UserInputType == Enum.UserInputType.MouseMovement
+				(
+					held.UserInputType == Enum.UserInputType.MouseButton1
+					or held.UserInputType == Enum.UserInputType.MouseButton2
+				) and input.UserInputType == Enum.UserInputType.MouseMovement
 			)
 		then
+			if moving then
+				local delta = input.Position - moving
+				pan(delta.X, delta.Y)
+				moving = input.Position
+				return
+			end
 			doc.drag(point(input))
 			cursor.show(point(input))
 		end
@@ -131,13 +167,14 @@ local function connectInput(layer: Frame, doc: any, cursor: any, resize: (number
 			held
 			and (
 				held == input
+				or (held.UserInputType == Enum.UserInputType.MouseButton2 and input.UserInputType == held.UserInputType)
 				or (
 					held.UserInputType == Enum.UserInputType.MouseButton1
 					and input.UserInputType == Enum.UserInputType.MouseButton1
 				)
 			)
 		then
-			if input.UserInputState ~= Enum.UserInputState.Cancel then
+			if not moving and input.UserInputState ~= Enum.UserInputState.Cancel then
 				doc.drag(point(input))
 			end
 			if held.UserInputType == Enum.UserInputType.Touch then
@@ -159,13 +196,13 @@ function Drawing.mount(app: any): any
 	local doc, packet = app.doc, app.state
 	local w, h = app.w, app.h
 	local mode, slot = packet.mode, packet.region
-	local layout = Layout.compute(w, h, mode, app.free)
+	local layout = Layout.compute(w, h, mode, app.free, doc.zoom)
 	local rect = Math.region(mode, slot)
 	local sheetRect = layout.sheet
 	UI.backdrop(app, app.tint("paper", Color3.fromHex("A9D6F0")))
 	local root = UI.box(app.root, 0, 0, w, h, nil)
 	-- Trays group the controls and separate them from the page.
-	local trays = layout.wide and w >= 950
+	local trays = layout.trays
 	local function tray(rects: { any }, pad: number)
 		local x, y, right, bottom = math.huge, math.huge, 0, 0
 		for _, r in ipairs(rects) do
@@ -174,9 +211,10 @@ function Drawing.mount(app: any): any
 		end
 		UI.card(root, x - pad, y - pad, right - x + pad * 2, bottom - y + pad * 2, UI.paper, 20)
 	end
-	if trays then
-		tray({ layout.home, layout.topic, layout.minus, layout.plus }, 11)
-		tray({ layout.clock, layout.map, layout.done }, 11)
+	if layout.wide then
+		local pad = if trays then 11 else 5
+		tray({ layout.home, layout.topic, layout.minus, layout.plus }, pad)
+		tray({ layout.clock, layout.map, layout.done }, pad)
 	elseif not layout.wide then
 		local y = layout.tools[1].y - 9
 		UI.box(root, -100, y, w + 200, h - y + 100, UI.paper)
@@ -202,14 +240,21 @@ function Drawing.mount(app: any): any
 	end, "home")
 	exit.Name = "Leave"
 	-- Over the bare page the header pieces need their own backing.
-	local floating = not trays and not layout.strip
+	local floating = not layout.wide and not layout.strip
 	local topic = layout.topic
 	if floating then
 		local pill = UI.box(root, topic.x, topic.y, topic.w, topic.h, UI.paper, 13)
 		UI.outline(pill, 2.5)
 	end
-	local title =
-		UI.text(root, Topics[packet.topicId], topic.x + 8, topic.y, topic.w - 14, topic.h - 1, 24, nil, not floating)
+	local goal = Challenge.goals[packet.challenge]
+	local title = UI.text(root, Topics[packet.topicId], topic.x + 2, topic.y, topic.w - 4, topic.h - 16, 22)
+	local mission = UI.box(root, topic.x, topic.y + topic.h - 17, topic.w, 18, UI.ink, 8)
+	local counter = UI.text(mission, "", 1, 0, topic.w - 2, 18, 13, UI.gold)
+	local function progress()
+		local count = Challenge.progress(packet.challenge, doc.board.pixels, slot)
+		counter.Text = goal.short .. " " .. count .. "/" .. goal.target
+		counter.TextColor3 = if count == goal.target then UI.mint else UI.gold
+	end
 	title.Name = "Topic"
 	local timer = UI.box(root, layout.clock.x, layout.clock.y, layout.clock.w, layout.clock.h, UI.ink, 12)
 	timer.AnchorPoint = Vector2.new(0.5, 0.5)
@@ -220,15 +265,102 @@ function Drawing.mount(app: any): any
 		local label = UI.text(root, "내 자리는 " .. rect.label, seat.x, seat.y, seat.w, seat.h, 17)
 		label.TextXAlignment = Enum.TextXAlignment.Right
 	end
-	UI.minimap(root, layout.map.x, layout.map.y, 42, mode, slot, packet.bots)
+	if not doc.zoom then
+		UI.minimap(root, layout.map.x, layout.map.y, 42, mode, slot, packet.bots)
+	end
 	UI.box(root, sheetRect.x + 4, sheetRect.y + 6, sheetRect.w, sheetRect.h, UI.ink).BackgroundTransparency = 0.72
-	local sheet = UI.box(root, sheetRect.x, sheetRect.y, sheetRect.w, sheetRect.h, UI.white)
-	UI.outline(sheet, 3, UI.ink)
+	local window = UI.box(root, sheetRect.x, sheetRect.y, sheetRect.w, sheetRect.h, UI.white)
+	window.Name = "PaperWindow"
+	window.ClipsDescendants = doc.zoom
+	UI.outline(window, 3, UI.ink)
+	local sheet = UI.box(window, 0, 0, layout.paperWidth, layout.paperHeight, UI.white)
+	sheet.Name = "DrawingPaper"
 	local image = Renderer.new(sheet, 64, rect.h, app.settings.fallback)
-	local grid = guides(sheet, sheetRect, mode, slot)
+	local grid = guides(sheet, { w = layout.paperWidth, h = layout.paperHeight }, mode, slot)
 	grid.Visible = doc.grid
-	local layer = UI.box(sheet, 0, 0, sheetRect.w, sheetRect.h, nil)
+	local function indicator(x: number, y: number, width: number, height: number, color: Color3)
+		local line = UI.box(sheet, x, y, width, height, color, 3)
+		line.BackgroundTransparency = 0.25
+		line.ZIndex = 4
+	end
+	if packet.challenge == 2 then
+		indicator(layout.paperWidth / 2, 0, 1, layout.paperHeight, UI.sky)
+		indicator(0, layout.paperHeight / 2, layout.paperWidth, 1, UI.sky)
+	elseif packet.challenge == 3 then
+		for _, mark in ipairs(Challenge.marks(slot, rect.h)) do
+			local step = layout.paperWidth / 64
+			local vertical = mark.x ~= 32
+			indicator(
+				if vertical then (if mark.x == 0 then 0 else layout.paperWidth - 5) else (mark.x - 5) * step,
+				if vertical then (mark.y - 5) * step else (if mark.y == 0 then 0 else layout.paperHeight - 5),
+				if vertical then 5 else 10 * step,
+				if vertical then 10 * step else 5,
+				Color3.fromHex("FF3684")
+			)
+		end
+	end
+	local layer = UI.box(sheet, 0, 0, layout.paperWidth, layout.paperHeight, nil)
+	layer.Name = "DrawInput"
 	layer.ZIndex = 7
+	local verticalBar, horizontalBar, navigator, focus
+	if doc.zoom then
+		-- Reuse the live EditableImage. On fallback devices the frame still shows the viewport.
+		navigator = UI.box(root, layout.map.x - 1, layout.map.y - 1, 44, 44, UI.ink, 6)
+		navigator.Name = "Navigator"
+		navigator.Active = true
+		local thumbW = 38 * 64 / rect.h
+		local thumb = UI.box(navigator, (44 - thumbW) / 2, 3, thumbW, 38, UI.white)
+		if image.native() then
+			local preview = image.label:Clone()
+			preview.Parent = thumb
+		end
+		focus =
+			UI.box(thumb, 0, 0, thumbW * sheetRect.w / layout.paperWidth, 38 * sheetRect.h / layout.paperHeight, UI.sky)
+		focus.BackgroundTransparency = 0.75
+		UI.outline(focus, 2, UI.red)
+		verticalBar =
+			UI.box(root, sheetRect.x + sheetRect.w + 3, 0, 5, sheetRect.h ^ 2 / layout.paperHeight, UI.gold, 3)
+		if layout.paperWidth > sheetRect.w then
+			horizontalBar =
+				UI.box(root, 0, sheetRect.y + sheetRect.h + 2, sheetRect.w ^ 2 / layout.paperWidth, 4, UI.gold, 2)
+		end
+	end
+	local function pan(dx: number, dy: number)
+		doc.panX = math.clamp(doc.panX - dx / math.max(1, layout.paperWidth - sheetRect.w), 0, 1)
+		doc.panY = math.clamp(doc.panY - dy / math.max(1, layout.paperHeight - sheetRect.h), 0, 1)
+		local x, y = Layout.offset(layout, doc.panX, doc.panY)
+		sheet.Position = UDim2.fromOffset(x, y)
+		if focus then
+			focus.Position = UDim2.fromScale(-x / layout.paperWidth, -y / layout.paperHeight)
+		end
+		if verticalBar then
+			verticalBar.Position =
+				UDim2.fromOffset(sheetRect.x + sheetRect.w + 3, sheetRect.y - y * sheetRect.h / layout.paperHeight)
+		end
+		if horizontalBar then
+			horizontalBar.Position =
+				UDim2.fromOffset(sheetRect.x - x * sheetRect.w / layout.paperWidth, sheetRect.y + sheetRect.h + 2)
+		end
+	end
+	pan(0, 0)
+	if navigator then
+		local nav = navigator
+		nav.InputBegan:Connect(function(input)
+			if
+				input.UserInputType ~= Enum.UserInputType.Touch
+				and input.UserInputType ~= Enum.UserInputType.MouseButton1
+			then
+				return
+			end
+			doc.finish()
+			local point = input.Position
+			local u = (point.X - nav.AbsolutePosition.X - 22) / (38 * 64 / rect.h)
+			local v = (point.Y - nav.AbsolutePosition.Y - 22) / 38
+			doc.panX = 0.5 + u * layout.paperWidth / math.max(1, layout.paperWidth - sheetRect.w)
+			doc.panY = 0.5 + v * layout.paperHeight / math.max(1, layout.paperHeight - sheetRect.h)
+			pan(0, 0)
+		end)
+	end
 	local cursor = brushCursor(layer, doc)
 	local toolButtons: { [string]: TextButton } = {}
 	local paletteButtons: { TextButton } = {}
@@ -247,6 +379,14 @@ function Drawing.mount(app: any): any
 			return
 		end
 		doc.finish()
+		if tool == "move" then
+			doc.moving = not doc.moving
+			if doc.moving then
+				cursor.hide()
+			end
+		else
+			doc.moving = false
+		end
 		if tool == "eraser" and doc.tool == "eraser" then
 			if wipe then
 				wipe = false
@@ -272,14 +412,14 @@ function Drawing.mount(app: any): any
 			grid.Visible = doc.grid
 		elseif tool == "diamond" and not packet.rights.paint then
 			app.toast("페인트 패스에 포함된 마름모 펜이에요.")
-		else
+		elseif tool ~= "move" then
 			doc.tool = tool
 			if tool == "diamond" then
 				doc.size = 8
 			end
 		end
 		for name, b in pairs(toolButtons) do
-			local on = doc.tool == name or (name == "grid" and doc.grid)
+			local on = if doc.moving then name == "move" else doc.tool == name or (name == "grid" and doc.grid)
 			b.BackgroundColor3 = if on then UI.gold else UI.paper
 			UI.selected(b, on)
 		end
@@ -291,19 +431,20 @@ function Drawing.mount(app: any): any
 		if not r then
 			break
 		end
-		local b = button(r, names[i], UI.paper, function()
-			selectTool(tool)
-		end, tool)
-		if Input.KeyboardEnabled and r.w < 72 and letters[i] ~= "" then
+		local action = if doc.zoom and tool == "grid" then "move" else tool
+		local b = button(r, if action == "move" then "이동" else names[i], UI.paper, function()
+			selectTool(action)
+		end, action)
+		if action ~= "move" and Input.KeyboardEnabled and r.w < 72 and letters[i] ~= "" then
 			UI.text(b, letters[i], r.w - 15, 2, 12, 12, 10, UI.muted)
 		end
-		toolButtons[tool] = b
+		toolButtons[action] = b
 	end
 	toolButtons.diamond = button(layout.brush, "", UI.paper, function()
 		selectTool("diamond")
 	end, if packet.rights.paint then "diamond" else "lock")
 	for name, b in pairs(toolButtons) do
-		local on = doc.tool == name or (name == "grid" and doc.grid)
+		local on = if doc.moving then name == "move" else doc.tool == name or (name == "grid" and doc.grid)
 		b.BackgroundColor3 = if on then UI.gold else UI.paper
 		UI.selected(b, on)
 	end
@@ -320,7 +461,7 @@ function Drawing.mount(app: any): any
 	local minus = button(layout.minus, "", UI.paper, function()
 		size(-1)
 	end)
-	local disconnect = connectInput(layer, doc, cursor, size)
+	local disconnect = connectInput(layer, doc, cursor, size, pan)
 	local plus = button(layout.plus, "", UI.paper, function()
 		size(1)
 	end)
@@ -360,7 +501,7 @@ function Drawing.mount(app: any): any
 			end
 			doc.finish()
 			doc.color = (doc.page - 1) * perPage + i
-			if doc.tool == "eraser" then
+			if doc.moving or doc.tool == "eraser" then
 				selectTool("pen")
 			end
 			recolor()
@@ -378,11 +519,25 @@ function Drawing.mount(app: any): any
 		recolor()
 	end)
 	pager.Active = pages > 1
-	local chip = math.min(28, layout.page.h - 16)
-	local ink = UI.box(pager, 9, (layout.page.h - chip) / 2 - 2, chip, chip, UI.ink, 8)
+	local chip = if layout.page.w < 80 then 12 else math.min(28, layout.page.h - 16)
+	local ink = UI.box(pager, if chip == 12 then 4 else 9, (layout.page.h - chip) / 2 - 2, chip, chip, UI.ink, 8)
 	UI.outline(ink, 2)
-	local page = UI.text(pager, "", chip + 14, 0, layout.page.w - chip - 20, layout.page.h - 5, 16)
+	local inset = chip + (if chip == 12 then 7 else 14)
+	local page = UI.text(pager, "", inset, 0, layout.page.w - inset - 2, layout.page.h - 5, 16)
+	local zoom = button(layout.zoomButton, if doc.zoom then "전체" else "확대", UI.sky, function()
+		doc.finish()
+		doc.zoom = not doc.zoom
+		app.zoomByMode[mode] = doc.zoom
+		doc.moving = false
+		app.render()
+		if doc.zoom and not app.zoomHint then
+			app.zoomHint = true
+			app.toast("이동 도구로 밀거나 오른쪽 위 지도를 눌러요.")
+		end
+	end, "zoom")
+	zoom.Name = "Zoom"
 	local done = button(layout.done, "", UI.mint, doc.complete)
+	done.Name = "Submit"
 	local doneText = UI.text(done, "", 3, 0, layout.done.w - 6, layout.done.h - 5, 20)
 	local keys: { [Enum.KeyCode]: () -> () } = {
 		[Enum.KeyCode.LeftBracket] = function()
@@ -451,6 +606,7 @@ function Drawing.mount(app: any): any
 		ink.BackgroundColor3 = if doc.tool == "eraser" then UI.white else Color3.fromHex(Palette[doc.color])
 		doc.step(os.clock(), packet.deadline - workspace:GetServerTimeNow())
 		if doc.dirty and (image.native() or os.clock() - lastRender > 0.05) then
+			progress()
 			local step = image.write(doc.board.pixels)
 			doc.dirty = false
 			lastRender = os.clock()

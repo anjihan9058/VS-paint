@@ -12,7 +12,7 @@ local function rect(x: number, y: number, width: number, height: number)
 end
 
 local function wide(r: any, w: number, h: number, ratio: number, free: Free?)
-	local trays = w >= 950
+	local trays = w >= 950 and h >= 350
 	local edge = if trays then 19 else 6
 	local side = if trays then 22 else 8
 	local gutter = if trays then 22 else 15
@@ -22,26 +22,30 @@ local function wide(r: any, w: number, h: number, ratio: number, free: Free?)
 	local columns = if h >= 272 then 2 else 3
 	local toolCount = if h >= 318 then 8 else 6
 	local rowCount = toolCount / columns
-	local cols = if trays then 6 else math.clamp(math.floor(w / 175), 3, 5)
+	local cols = if trays then 6 else math.clamp(math.floor(w / 188), 3, 5)
 	local pitch = math.clamp(math.floor(room / (rowCount + 1)), 48, if w >= 800 then 78 else 52)
 	local swatch = if trays then math.clamp(math.floor((room - 98) / 4), 48, 58) else 48
 	local lift = if free then free.height else 0
-	local goal = math.floor((h + lift - 16) / ratio)
+	local goal = math.floor((h + lift - 10) / ratio)
 	local function span(): number
 		return w - side * 2 - pitch * columns - swatch * cols - gutter * 2
 	end
 	-- The trays give up width before the paper does.
-	while trays and span() < goal and (pitch > 60 or swatch > 50) do
-		pitch = math.max(math.min(pitch, 60), pitch - 2)
-		swatch = math.max(math.min(swatch, 50), swatch - 1)
+	while span() < goal and (pitch > 48 or swatch > 48) do
+		pitch = math.max(48, pitch - 2)
+		swatch = math.max(48, swatch - 1)
 	end
+	while span() < goal and cols > 3 do
+		cols -= 1
+	end
+	r.trays = trays
 	local gap = if pitch >= 56 then 9 else 4
 	local swatchGap = if swatch > 50 then 6 else 4
 	local leftWidth = pitch * columns - gap
 	local rightWidth = swatch * cols - swatchGap
 	local rows = math.clamp(math.floor((room - 98) / swatch), 1, math.ceil(24 / cols))
 	-- Very wide windows keep the trays beside the paper instead of at the far edges.
-	local group = leftWidth + rightWidth + gutter * 2 + math.min(goal, span())
+	local group = leftWidth + rightWidth + gutter * 2 + math.min(if r.zoom then 2 * goal else goal, span())
 	local leftX = math.max(side, math.floor((w - group) / 2))
 	local rightX = w - leftX - rightWidth
 
@@ -73,18 +77,21 @@ local function wide(r: any, w: number, h: number, ratio: number, free: Free?)
 	local y = rightY + head + rows * swatch
 	r.page = rect(rightX, y, rightWidth - 52, 44)
 	r.brush = rect(rightX + rightWidth - 45, y, 45, 44)
-	r.done = rect(rightX, y + 51, rightWidth, 47)
+	r.zoomButton = rect(rightX, y + 51, 45, 47)
+	r.done = rect(rightX + 52, y + 51, rightWidth - 52, 47)
 
 	local a, b = leftX + leftWidth + gutter, rightX - gutter
-	local top, u = 8, math.floor(math.min(b - a, (h - 16) / ratio))
+	local top, u = 5, math.floor(math.min(b - a, (h - 10) / ratio))
 	if free then
 		local from, to = math.max(a, free.left + 10), math.min(b, free.right - 10)
-		local raised = math.floor(math.min(to - from, (h + lift - 16) / ratio))
+		local raised = math.floor(math.min(to - from, (h + lift - 10) / ratio))
 		if raised > u then
-			a, b, u, top = from, to, raised, 8 - lift
+			a, b, u, top = from, to, raised, 5 - lift
 		end
 	end
-	r.sheet = rect((a + b - u) / 2, top + (h - 8 - top - u * ratio) / 2, u, u * ratio)
+	local width = if r.zoom then math.min(b - a, 2 * u) else u
+	r.sheet = rect((a + b - width) / 2, top + (h - 5 - top - u * ratio) / 2, width, u * ratio)
+	r.paperWidth = if r.zoom then 2 * u else u
 end
 
 local function tall(r: any, w: number, h: number, ratio: number, free: Free?)
@@ -94,7 +101,7 @@ local function tall(r: any, w: number, h: number, ratio: number, free: Free?)
 	local raised = free ~= nil and free.height >= 44 and math.min(free.right, w) - free.left >= 258
 	local top = if raised then 4 else 58
 	-- A square sheet leaves height over on tall phones. More colour rows use it.
-	local rows = if h >= 495 then 2 else 1
+	local rows = if h >= 495 and ratio == 1 then 2 else 1
 	while ratio == 1 and rows < math.ceil(24 / cols) and h - 129 - (rows + 1) * 48 - top - w >= 0 do
 		rows += 1
 	end
@@ -113,9 +120,11 @@ local function tall(r: any, w: number, h: number, ratio: number, free: Free?)
 	r.minus = rect(x, bottomY, pitch - 5, 44)
 	r.plus = rect(x + pitch, bottomY, pitch - 5, 44)
 	r.brush = rect(x + pitch * 2, bottomY, pitch - 5, 44)
-	r.page = rect(x + pitch * 3, bottomY, (span - pitch * 3) * 0.45 - 5, 44)
-	local doneX = pitch * 3 + (span - pitch * 3) * 0.45
-	r.done = rect(x + doneX, bottomY, span - doneX - 5, 44)
+	r.zoomButton = rect(x + pitch * 3, bottomY, pitch - 5, 44)
+	local remaining = span - pitch * 4
+	local pager = math.max(49, math.floor(remaining * 0.42))
+	r.page = rect(x + pitch * 4, bottomY, pager - 5, 44)
+	r.done = rect(x + pitch * 4 + pager, bottomY, remaining - pager - 5, 44)
 
 	-- The header sits in the top bar when there is room for it.
 	local left, right, y = 4, w - 6, 2
@@ -132,16 +141,25 @@ local function tall(r: any, w: number, h: number, ratio: number, free: Free?)
 	r.clock = rect(right - 118, y + 3, 70, 38)
 	r.topic = rect(left + 50, y + 2, right - 174 - left, 40)
 
-	local roomH = toolY - 21 - top - 8
-	local u = math.floor(math.min(w - 22, roomH / ratio))
-	r.sheet = rect((w - u) / 2, top + 8 + (roomH - u * ratio) / 2, u, u * ratio)
+	local roomH = math.max(4, toolY - 16 - top - 5)
+	local u = math.floor(math.min(w - 12, roomH / ratio))
+	r.paperWidth = if r.zoom then 2 * u else u
+	local width = math.min(w - 12, r.paperWidth)
+	r.sheet = rect((w - width) / 2, top + 5 + (roomH - u * ratio) / 2, width, u * ratio)
 end
 
-function Layout.compute(w: number, h: number, mode: number, free: Free?): any
-	local r: any = { wide = w >= 520 and w > h * 1.17, tools = {}, swatches = {} }
+function Layout.compute(w: number, h: number, mode: number, free: Free?, zoom: boolean?): any
+	local r: any = { zoom = zoom, wide = w >= 520 and w > h * 1.17, tools = {}, swatches = {} }
 	local build = if r.wide then wide else tall
 	build(r, w, h, if mode == 2 then 2 else 1, free)
+	r.paperHeight = r.paperWidth * (if mode == 2 then 2 else 1)
 	return r
+end
+
+-- A normalized pan survives resizing. Negative offsets move the sheet beneath its window.
+function Layout.offset(layout: any, x: number, y: number): (number, number)
+	return -math.round(math.clamp(x, 0, 1) * (layout.paperWidth - layout.sheet.w)),
+		-math.round(math.clamp(y, 0, 1) * (layout.paperHeight - layout.sheet.h))
 end
 
 return table.freeze(Layout)

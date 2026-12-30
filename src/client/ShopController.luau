@@ -70,7 +70,7 @@ local function action(app: any, parent: Instance, row: any, item: any, x: number
 	elseif row.cost then
 		local short = row.cost - app.profile.coins
 		if short > 0 then
-			note(string.format("%d코인 더 모으면 살 수 있어요", short))
+			note(string.format("%d코인 부족", short))
 		else
 			UI.button(parent, row.cost .. "코인으로 사기", x, y, w, h, UI.gold, function()
 				app.confirm(item.label .. "  ·  " .. row.cost .. "코인으로 살까요?", function()
