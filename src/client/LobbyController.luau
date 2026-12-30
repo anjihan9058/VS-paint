@@ -54,8 +54,9 @@ local function trialBanner(app: any): (() -> ())?
 	end
 	local layout = LobbyLayout.compute(app.w, app.h, app.free, Input.TouchEnabled)
 	local width = math.min(300, app.w - 24)
-	local x = if app.w >= 570 then 12 else app.w - width - 12
-	local y = if app.w >= 570 then math.max(8, layout.moneyY + 44) else layout.y
+	-- Under the menu on the right. The chat window opens on the left.
+	local x = app.w - width - 12
+	local y = layout.y
 	local card = UI.card(app.root, x, y, width, 58, UI.paper, 18)
 	card.Name = "Trial"
 	local icon = UI.box(card, 8, 8, 42, 42, Color3.fromHex(item.tint), 12)

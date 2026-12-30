@@ -213,6 +213,11 @@ return function()
 	packet = w.last(1, "MatchState")
 	assert(packet.state == "Preparing" and not packet.bots and packet.filled == nil)
 	assert(w.last(2, "MatchState").id == packet.id)
+	-- Nobody in a round sends or receives chat. People in the lobby do.
+	w.enter(8)
+	w.enter(9)
+	assert(not w.play.canChat(1, 2) and not w.play.canChat(8, 1) and not w.play.canChat(1, 8))
+	assert(w.play.canChat(8, 9) and w.play.canChat(8, 8))
 
 	-- Three people in a queue for four leave together when the first wait ends. One bot fills up.
 	w = setup({})

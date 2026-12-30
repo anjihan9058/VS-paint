@@ -191,6 +191,14 @@ function Play.inLobby(player: Player): boolean
 	return not byId[player.UserId] and not queue.byId[player.UserId] and not joining[player]
 end
 
+-- Text passes between two people who are both outside a round and have not blocked each other.
+function Play.canChat(from: number, to: number): boolean
+	if byId[from] or byId[to] then
+		return false
+	end
+	return from == to or (hooks ~= nil and hooks.compatible(from, to))
+end
+
 local function leaveMatch(player: Player, m: any, replay: boolean)
 	local id = player.UserId
 	local wasReveal = m.state == "Reveal"

@@ -22,7 +22,7 @@
 - 파일은 역할로 나눈다. Plaza는 바닥과 분수, PlazaTown은 포털·상점 건물·이젤, PlazaHall은 명예의 전당, PlazaShowcase는 오늘의 꾸미기 무대, PlazaCoast는 풍차·등대·선착장, PlazaProps는 나무와 소품, Build는 공용 도형이다.
 - 회전, 물결과 흔들림은 서버가 꼬리표만 붙이고 각 클라이언트의 SceneryController가 광장에 있을 때만 움직인다. 서버와 네트워크에는 움직임 비용이 없다. 설정의 움직임 줄이기를 켜면 멈춘다.
 - 이젤에는 봇이 그린 예시 그림이 돌아가며 나온다. 클라이언트에서만 그리며 다른 사용자의 작품은 표시하지 않는다. 이 때문에 BotArtist와 BotSketches를 shared에 둔다.
-- 조명 기술(Future)과 새 채팅 버전은 스크립트로 바꿀 수 없으므로 default.project.json에서 지정한다. 채팅 창, 플레이어 목록과 배낭은 HUD를 가려 끈다.
+- 조명 기술(Future)과 새 채팅 버전은 스크립트로 바꿀 수 없으므로 default.project.json에서 지정한다. 플레이어 목록과 배낭은 HUD를 가려 끈다. 채팅 창은 로비에서만 켜고, 휴대폰에서는 접힌 채로 시작한다.
 
 ## 의상과 이름표
 
