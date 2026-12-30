@@ -4,7 +4,11 @@ return table.freeze({
 	Version = 1,
 	Width = 128, -- Each player's square. The joined image is 256 pixels wide.
 	Prepare = 3,
-	Draw = table.freeze({ [2] = 35, [4] = 45 }),
+	-- Drawing seconds by theme difficulty, for two and four players alike. See TopicRules.
+	Draw = table.freeze({ easy = 25, hard = 60 }),
+	-- Silly themes take this many rounds out of every FunnyOutOf. Plain subjects take the rest.
+	FunnyRounds = 4,
+	FunnyOutOf = 5,
 	Finalizing = 0.35,
 	Reveal = 15,
 	-- Seconds in the queue before bots take the seats nobody claimed. The very first round starts sooner.
