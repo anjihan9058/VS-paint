@@ -4,12 +4,12 @@
 
 ## 현재 상태
 
-2026-12-31 03:50:41 KST 기준, 새 그림판 PR은 `feat/canvas-studio`에서 작업했다. 기준은 [#3](https://github.com/anjihan9058/VS-paint/pull/3) 반영 후의 `6a39703`이다. 새 작업은 [작업 지침](../AGENTS.md)에 따라 최신 `origin/main`과 열린 PR을 확인하고 시작한다.
+2026-12-31 03:57:16 KST에 생성한 [새 그림판 PR #6](https://github.com/anjihan9058/VS-paint/pull/6)은 `feat/canvas-studio`에서 작업했다. 기준은 [#3](https://github.com/anjihan9058/VS-paint/pull/3) 반영 후의 `6a39703`이다. 새 작업은 [작업 지침](../AGENTS.md)에 따라 최신 `origin/main`과 열린 PR을 확인하고 시작한다.
 
 - [도구와 화면](../README.md#그림판)이 달라졌다. 개인 128×128, 최대 3개 레이어, 2인 256×128, 4인 256×256이다. 그리기 기능은 전부 무료다. 기존 상품 키는 호환용으로 보존한다.
 - 클라이언트·서버·공유 모듈을 함께 반영한다. [명령](ADR/002-protocol.md)과 [저장 형식](ADR/004-storage.md)이 바뀌었다. 과거 P/R과 신규 A/B를 모두 읽으며 저장본은 보이는 층을 합친 결과다. 롤백 시 A/B 읽기 지원을 유지한다.
 - 작업 당시 [#4](https://github.com/anjihan9058/VS-paint/pull/4)의 지우개·색 고르기·채색 배경 판정이 겹쳤다. 기존 팔레트 번호 기반 코드를 새 RGBA 처리에 덮어쓰지 않는다. 좁은 추천 버튼의 글자 배치는 별도 변경이다. [#5](https://github.com/anjihan9058/VS-paint/pull/5)의 자동 매칭과 합칠 때 미니맵 호출은 이제 `DrawingPaper`에 있다. 혼합 매치의 `filled` 슬롯 표시와 `PlayService`의 `Artist.tile` 호출을 함께 확인한다.
-- Studio 편집본과 Git 소스를 대조했다. [로컬 검증](QA.md#새-그림판-studio-검증)은 Studio 메모리 저장소에서 진행했다. Roblox 라이브 게시와 실판매 설정 변경은 하지 않았다. 새 환경에서는 [개발 절차](../README.md#개발)로 빌드한 `dist/HalfDraw.rbxlx`를 연다. `dist/`는 Git 추적에서 제외한다.
+- Studio 편집본, 로컬 Rojo 빌드와 [게임 코드 35c726b](https://github.com/anjihan9058/VS-paint/commit/35c726be12a1ec9e59a5f086ed994f11fad17c21)의 스크립트 81개를 대조했다. [로컬 검증](QA.md#새-그림판-studio-검증)은 Studio 메모리 저장소에서 진행했다. Roblox 라이브 게시와 실판매 설정 변경은 하지 않았다. 새 환경에서는 [개발 절차](../README.md#개발)로 빌드한 `dist/HalfDraw.rbxlx`를 연다. `dist/`는 Git 추적에서 제외한다.
 
 ## 기능별 시작점
 
