@@ -4,24 +4,29 @@
 
 ## 현재 상태
 
-2026-12-31 02:31 KST 기준으로 마지막 게임 코드 변경은 [d0bfbd7](https://github.com/anjihan9058/VS-paint/commit/d0bfbd724c432afcfade10f39b1e9b713ff51ce7)이다. [PR #3](https://github.com/anjihan9058/VS-paint/pull/3)은 작업 절차와 기록만 변경한다. 새 작업은 항상 GitHub의 최신 `origin/main`에서 시작한다. 위 커밋으로 되돌리지 않는다.
+2026-12-31 03:50:41 KST 기준, 새 그림판 PR은 `feat/canvas-studio`에서 작업했다. 기준은 [#3](https://github.com/anjihan9058/VS-paint/pull/3) 반영 후의 `6a39703`이다. 새 작업은 [작업 지침](../AGENTS.md)에 따라 최신 `origin/main`과 열린 PR을 확인하고 시작한다.
 
-게임 코드는 당시 연결된 Studio 편집본과 대조했다. Roblox 라이브에 게시하지 않았다. Studio의 기본 저장소는 세션 메모리다. 새 환경에서는 [개발 절차](../README.md#개발)로 빌드한 `dist/HalfDraw.rbxlx`를 연다. `dist/`는 Git 추적 대상에서 제외한다.
+- [도구와 화면](../README.md#그림판)이 달라졌다. 개인 128×128, 최대 3개 레이어, 2인 256×128, 4인 256×256이다. 그리기 기능은 전부 무료다. 기존 상품 키는 호환용으로 보존한다.
+- 클라이언트·서버·공유 모듈을 함께 반영한다. [명령](ADR/002-protocol.md)과 [저장 형식](ADR/004-storage.md)이 바뀌었다. 과거 P/R과 신규 A/B를 모두 읽으며 저장본은 보이는 층을 합친 결과다. 롤백 시 A/B 읽기 지원을 유지한다.
+- 작업 당시 [#4](https://github.com/anjihan9058/VS-paint/pull/4)의 지우개·색 고르기·채색 배경 판정이 겹쳤다. 기존 팔레트 번호 기반 코드를 새 RGBA 처리에 덮어쓰지 않는다. 좁은 추천 버튼의 글자 배치는 별도 변경이다. [#5](https://github.com/anjihan9058/VS-paint/pull/5)의 자동 매칭과 합칠 때 미니맵 호출은 이제 `DrawingPaper`에 있다. 혼합 매치의 `filled` 슬롯 표시와 `PlayService`의 `Artist.tile` 호출을 함께 확인한다.
+- Studio 편집본과 Git 소스를 대조했다. [로컬 검증](QA.md#새-그림판-studio-검증)은 Studio 메모리 저장소에서 진행했다. Roblox 라이브 게시와 실판매 설정 변경은 하지 않았다. 새 환경에서는 [개발 절차](../README.md#개발)로 빌드한 `dist/HalfDraw.rbxlx`를 연다. `dist/`는 Git 추적에서 제외한다.
 
 ## 기능별 시작점
 
 | 작업 | 먼저 볼 파일 | 회귀 확인 |
 | --- | --- | --- |
 | 종료 후 이동 | [PlayService](../src/server/PlayService.luau), [RoundLock](../src/server/RoundLock.luau), [InputLock](../src/client/InputLock.luau) | 자동 종료, 직접 복귀, 재시작 중 리스폰 뒤 키보드와 조이스틱 이동 |
-| 모바일 화면과 도화지 | [LobbyLayout](../src/shared/LobbyLayout.luau), [DrawingLayout](../src/shared/DrawingLayout.luau), [DrawingController](../src/client/DrawingController.luau) | 상단 안전 영역, 2배 확대, 지도와 이동 도구, 실행 취소, 결과 버튼 |
+| 모바일 화면과 도화지 | [DrawingLayout](../src/shared/DrawingLayout.luau), [DrawingPaper](../src/client/DrawingPaper.luau), [PaintPanel](../src/client/PaintPanel.luau), [PaintTools](../src/client/PaintTools.luau) | 노치, 종이 끝, 2배 확대와 지도 이동, 도형 미리보기, 대체 렌더러 |
+| 편집과 동기화 | [DrawingSession](../src/client/DrawingSession.luau), [Canvas](../src/shared/Canvas.luau), [StrokeValidation](../src/shared/StrokeValidation.luau), [CanvasService](../src/server/CanvasService.luau) | 반투명 획, 레이어 복제·숨김·복원, ACK 유실, 마감 직전의 제출, 흰 여백 없는 그림의 보상 |
+| 결과와 저장 | [CanvasMath](../src/shared/CanvasMath.luau), [ColorCodec](../src/shared/ColorCodec.luau), [ResultController](../src/client/ResultController.luau) | 좌우·사분면 접합, 구형 정사각형, 4,096색 경계, 작품 확대 중 자동 복귀 |
 | 라운드 도전 | [Challenge](../src/shared/Challenge.luau), [MatchService](../src/server/MatchService.luau), [ProfileRules](../src/server/ProfileRules.luau) | 연속 도전 배정, 중복 보상 방지, 봇전 제외, 5회·25회 칭호 |
 | 명예의 전당 | [HonorRules](../src/server/HonorRules.luau), [HonorService](../src/server/HonorService.luau), [HallController](../src/client/HallController.luau) | 추천 일일 한도, 주간 전환, TOP 10 권한, Studio 예시와 실제 기록 구분 |
 
 ## 다음 검증 순서
 
-1. **Studio 다중 클라이언트**에서 2명과 4명으로 같은 모드를 선택한다. 각자 그림을 완성하고 결과에서 추천한다. 한 명이 중간에 나가거나 재시작해도 다른 참가자의 복귀와 이동이 정상인지 확인한다.
-2. **실제 모바일 기기**에서 가로 화면의 메뉴·점프·조이스틱 간섭, 화면 가장자리 그리기와 확대 이동을 확인한다. 기존 검증은 iPhone 7, iPhone 17 Pro, iPad Air 5세대 시뮬레이션이었다.
-3. **별도 테스트 환경**이 확보되면 서버 두 곳의 주간·누적 순위 반영과 재접속 후 저장 상태를 대조한다. 현재 검증은 Studio 메모리에서 가상 투표자 한 명의 다섯 표 중 세 표만 집계한 결과다. 운영 데이터로 시험하지 않는다.
+1. **Studio 다중 클라이언트**에서 2명과 4명으로 같은 모드를 선택한다. 각자 가장자리까지 색칠하고 다른 사람에게 공개 전 그림이 전달되지 않는지 확인한다. 결과에서 조각 연결과 추천을 확인한다. 한 명이 중간에 나가거나 재시작해도 다른 참가자의 복귀와 이동이 정상인지 확인한다.
+2. **실제 모바일 기기**에서 가로 화면의 메뉴·점프·조이스틱 간섭, 화면 가장자리 그리기와 확대 이동을 확인한다. 3개 레이어를 겹치고 24픽셀 획과 채우기, 연속 실행 취소 중 프레임과 메모리를 측정한다. 기존 검증은 iPhone 7, iPhone 17 Pro, iPad Air 5세대 시뮬레이션이었다.
+3. **별도 테스트 환경**이 확보되면 서버 두 곳의 주간·누적 순위 반영과 구형·신규 작품 20개 저장 후 재접속 상태를 대조한다. 현재 검증은 Studio 메모리에서 가상 투표자 한 명의 다섯 표 중 세 표만 집계한 결과다. 운영 데이터로 시험하지 않는다.
 
 ## 인수인계를 갱신할 때
 

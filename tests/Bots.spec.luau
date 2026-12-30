@@ -31,6 +31,19 @@ return function()
 					end
 				end
 				assert(ink > 40, "Empty bot sketch " .. topic)
+				if topic == 1 then
+					local enlarged = Artist.tile(topic, mode, slot, random)
+					assert(buffer.len(enlarged) == 128 * 128 * 4)
+					local visible = false
+					for off = 0, buffer.len(enlarged) - 4, 4 do
+						local rgb = buffer.readu32(enlarged, off)
+						assert(rgb >= 0xFF000000)
+						if rgb ~= 0xFFFFFFFF then
+							visible = true
+						end
+					end
+					assert(visible)
+				end
 			end
 		end
 	end
@@ -63,12 +76,12 @@ return function()
 		return 1
 	end) == 1)
 
-	local board = Canvas.new(64)
-	Canvas.apply(board, { kind = "fill", color = 8, points = { 0 } }, 2)
+	local board = Canvas.new()
+	Canvas.apply(board, { kind = "fill", color = 8, points = { 0 } })
 	assert(Validate.batch(board, {}, { { kind = "clear" } }))
 	assert(not Validate.batch(board, {}, { { kind = "clear", color = 3 } }))
-	Canvas.apply(board, { kind = "clear" }, 2)
-	assert(buffer.readu8(board.pixels, 99) == 1 and #board.undo == 2)
-	Canvas.apply(board, { kind = "undo" }, 2)
-	assert(buffer.readu8(board.pixels, 99) == 8)
+	Canvas.apply(board, { kind = "clear" })
+	assert(buffer.readu32(board.pixels, 396) == 0xFFFFFFFF and #board.undo == 2)
+	Canvas.apply(board, { kind = "undo" })
+	assert(buffer.readu32(board.pixels, 396) == 0xFF000008)
 end

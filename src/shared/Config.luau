@@ -2,7 +2,7 @@
 -- Only client-visible rules here. Commerce, permissions and rollout flags live on the server.
 return table.freeze({
 	Version = 1,
-	Width = 128,
+	Width = 128, -- Each player's square. The joined image is 256 pixels wide.
 	Prepare = 3,
 	Draw = table.freeze({ [2] = 35, [4] = 45 }),
 	Finalizing = 0.35,

@@ -4,13 +4,13 @@ local Canvas = if shared then require(shared.Canvas) else require("../shared/Can
 local Validate = if shared then require(shared.StrokeValidation) else require("../shared/StrokeValidation")
 local Service = {}
 
-function Service.new(mode: number, rights: any, now: number)
+function Service.new(_mode: number, rights: any, now: number)
 	return {
-		board = Canvas.new(if mode == 2 then 128 else 64),
+		board = Canvas.new(),
 		rights = table.clone(rights),
 		seq = 0,
 		ready = false,
-		budget = 112000,
+		budget = 900000,
 		last = now,
 		activity = 0,
 		moved = false,
@@ -34,14 +34,14 @@ function Service.receive(slot: any, now: number, deadline: number, seq: any, bat
 	if not ok then
 		return reason
 	end
-	slot.budget = math.min(112000, slot.budget + math.max(0, now - slot.last) * 90000)
+	slot.budget = math.min(900000, slot.budget + math.max(0, now - slot.last) * 650000)
 	slot.last = now
 	if cost > slot.budget then
 		return "slow"
 	end
 	slot.budget -= cost
 	for _, command in ipairs(batch) do
-		if command.kind == "drag" or command.kind == "start" then
+		if command.kind == "drag" or command.kind == "start" or command.kind == "shape" then
 			local previous = if slot.board.brush then slot.board.brush.last else command.points[1]
 			for _, point in ipairs(command.points) do
 				if previous ~= point then
@@ -49,8 +49,8 @@ function Service.receive(slot: any, now: number, deadline: number, seq: any, bat
 				end
 			end
 		end
-		Canvas.apply(slot.board, command, if slot.rights.fine then 1 else 2)
-		if command.kind == "finish" or command.kind == "fill" then
+		Canvas.apply(slot.board, command)
+		if command.kind == "finish" or command.kind == "fill" or command.kind == "shape" then
 			slot.activity += 1
 		end
 	end
@@ -71,13 +71,22 @@ function Service.eligible(slot: any): boolean
 		return false
 	end
 	local pixels = slot.board.pixels
-	local ink = 0
-	for i = 0, buffer.len(pixels) - 1 do
-		if buffer.readu8(pixels, i) ~= 1 then
+	-- A painted background is valid. A single solid colour (including white) is not.
+	local first = buffer.readu32(pixels, 0)
+	local ink, varied = 0, false
+	for offset = 0, buffer.len(pixels) - 4, 4 do
+		local color = buffer.readu32(pixels, offset)
+		if color ~= first then
+			varied = true
+		end
+		if color ~= 0xFFFFFFFF then
 			ink += 1
 		end
+		if ink >= 12 and varied then
+			return true
+		end
 	end
-	return ink >= 12 and ink < buffer.len(pixels)
+	return false
 end
 
 return table.freeze(Service)

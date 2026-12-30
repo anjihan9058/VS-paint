@@ -1,5 +1,5 @@
 --!strict
--- 1 is the unpainted page, 2 is the starting ink. Artwork stores IDs, never RGB.
+-- Stable swatch IDs for old saved art and bot sketches. New brushes also accept custom RGB.
 local palette = {
 	"FFFFFF",
 	"242234",

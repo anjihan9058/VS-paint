@@ -1,7 +1,8 @@
 --!strict
 -- A bot that draws like a hurried person: shaky outlines, colour outside the lines, forgotten details.
--- It writes the same 2x2 free-tool pixels as a player and never looks at anyone's board.
+-- Its 2x2 indexed sketch never reads a player's board. Artist.tile expands it for the round.
 local Math = if script then require(script.Parent.CanvasMath) else require("./CanvasMath")
+local Ink = if script then require(script.Parent.Ink) else require("./Ink")
 local Sketches = if script then require(script.Parent.BotSketches) else require("./BotSketches")
 
 local Artist = {}
@@ -61,7 +62,7 @@ local function parse(source: string): { Shape }
 end
 
 function Artist.draw(topic: number, mode: number, slot: number, random: () -> number): buffer
-	local region = Math.region(mode, slot)
+	local region = Math.region(mode, slot, true)
 	local pixels = buffer.create(region.w * region.h)
 	buffer.fill(pixels, 0, 1)
 	local function around(amount: number): number
@@ -171,6 +172,24 @@ function Artist.draw(topic: number, mode: number, slot: number, random: () -> nu
 		end
 	end
 	return pixels
+end
+
+-- The plaza still uses the original indexed sketches. In a live game, enlarge
+-- each piece to a square, keeping the inner edge aligned with its neighbour.
+function Artist.tile(topic: number, mode: number, slot: number, random: () -> number): buffer
+	local source = Artist.draw(topic, mode, slot, random)
+	local tile = buffer.create(128 * 128 * 4)
+	buffer.fill(tile, 0, 255)
+	local width = if mode == 2 then 96 else 128
+	local start = if slot % 2 == 1 then 128 - width else 0
+	for y = 0, 127 do
+		local row = if mode == 2 then y else math.floor(y / 2)
+		for x = 0, width - 1 do
+			local color = buffer.readu8(source, row * 64 + math.floor(x * 64 / width))
+			buffer.writeu32(tile, (y * 128 + start + x) * 4, Ink.opaque + Ink.palette[color])
+		end
+	end
+	return tile
 end
 
 return table.freeze(Artist)

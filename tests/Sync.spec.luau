@@ -31,7 +31,7 @@ return function()
 	doc.start(0)
 	doc.step(now, 35)
 	for i = 1, 80 do
-		doc.drag(i * 64 + i % 64)
+		doc.drag(i * 128 + i % 128)
 	end
 	doc.finish()
 	doc.complete()
@@ -48,4 +48,64 @@ return function()
 	doc.history("undo")
 	doc.step(7, 28)
 	assert(buffer.tostring(slot.board.pixels) == buffer.tostring(doc.board.pixels))
+
+	-- A rejected continuation must restore the accepted prefix, close the open
+	-- brush on both ends and discard speculative changes to the layer stack.
+	local notices = 0
+	slot = Service.new(2, rights, 0)
+	now = 8
+	local reject = false
+	local function unreliable(name, id, seq, ops)
+		if reject then
+			assert(name == "StrokeBatch" and id == "recovery")
+			reject = false
+			doc.ack(slot.seq, "region")
+		else
+			send(name, id, seq, ops)
+		end
+	end
+	doc = Session.new({ id = "recovery", mode = 2, rights = rights, deadline = 35 }, unreliable, function()
+		notices += 1
+	end)
+	doc.alpha = 127
+	doc.start(0)
+	doc.drag(65)
+	doc.step(now, 35 - now)
+	assert(slot.board.brush and doc.accepted.brush)
+	local prefix = buffer.tostring(slot.board.pixels)
+	doc.drag(16383)
+	doc.finish()
+	doc.layer("copy", 1)
+	doc.complete()
+	reject = true
+	now += 0.2
+	doc.step(now, 35 - now)
+	assert(notices == 1 and not doc.lock and not doc.board.brush)
+	assert(#doc.board.layers == 1 and buffer.tostring(doc.board.pixels) == prefix)
+	now += 0.2
+	doc.step(now, 35 - now)
+	assert(not slot.board.brush and #slot.board.undo == 1 and buffer.tostring(slot.board.pixels) == prefix)
+	doc.history("undo")
+	now += 0.2
+	doc.step(now, 35 - now)
+	assert(buffer.tostring(slot.board.pixels) == buffer.tostring(doc.board.pixels))
+
+	-- A shape still held near timeout gets one final commit. A later touch
+	-- release or an expired frame must never duplicate it.
+	doc.select("star")
+	doc.start(3)
+	doc.drag(15072)
+	local preview = buffer.tostring(doc.preview())
+	now = 34.5
+	doc.step(now, 35 - now)
+	assert(doc.shape and #slot.board.undo == 0)
+	now = 34.7
+	doc.step(now, 35 - now)
+	assert(not doc.shape and buffer.tostring(slot.board.pixels) == preview)
+	local last = slot.seq
+	doc.finish()
+	doc.step(35, 0)
+	doc.start(77)
+	assert(doc.lock and not doc.shape and #doc.pending == 0)
+	assert(slot.seq == last and #slot.board.undo == 1 and notices == 1)
 end

@@ -33,8 +33,8 @@ return function()
 		for _, m in ipairs(rounds) do
 			for _, id in ipairs(m.participants) do
 				local color = 2 + (id - 1) % 23
-				local pos = (batch - 1) * 128
-				local cmd = { kind = "start", points = { pos, pos + 62 }, tool = "pen", size = 2, color = color }
+				local pos = (batch - 1) * 256
+				local cmd = { kind = "start", points = { pos, pos + 127 }, tool = "pen", size = 2, color = color }
 				local ops = { cmd, { kind = "finish" } }
 				assert(Canvas.receive(m.boards[id], 3 + batch / 10, m.deadline, batch, ops) == "")
 				assert(Match.view(m, id).pixels == nil)
@@ -56,8 +56,8 @@ return function()
 		local copy = assert(Codec.decode(Codec.encode(raw)))
 		for i, id in ipairs(m.participants) do
 			local r = Math.region(m.mode, i)
-			assert(buffer.readu8(copy, 128 * r.y + r.x) == 2 + (id - 1) % 23)
-			assert(buffer.readu8(copy, 128 * (r.y + 41) + r.x) == 1)
+			assert(buffer.readu32(copy, (256 * r.y + r.x) * 4) == 0xFF000002 + (id - 1) % 23)
+			assert(buffer.readu32(copy, (256 * (r.y + 41) + r.x) * 4) == 0xFFFFFFFF)
 		end
 	end
 end
