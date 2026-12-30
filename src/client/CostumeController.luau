@@ -27,6 +27,15 @@ local motions: { [string]: (number, number) -> CFrame } = {
 	spin = function(t)
 		return CFrame.new(0, math.sin(t * 1.6) * 0.08, 0) * CFrame.Angles(0, t * 0.9, 0)
 	end,
+	orbit = function(t, side)
+		return CFrame.new(0, math.sin(t * 1.3) * 0.12, 0) * CFrame.Angles(0, t * side * 1.1, 0)
+	end,
+	roll = function(t)
+		return CFrame.Angles(0, 0, t * 0.6)
+	end,
+	sway = function(t)
+		return CFrame.Angles(-0.05 + math.sin(t * 1.7) * 0.07, 0, math.sin(t * 1.1) * 0.03)
+	end,
 }
 
 -- A burst of glitter covers the moment of changing.
