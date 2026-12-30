@@ -28,6 +28,11 @@ function Layout.compute(w: number, h: number, free: { left: number, right: numbe
 	local above = jump and w * 0.4 + both + 14 + jump.w > w
 	local startX = w - pad - both - (if jump and not above then jump.w + 14 - pad else 0)
 	local startY = h - pad - startH - (if jump and above then jump.h + 14 - pad else 0)
+	-- The waiting card takes the same corner, a little wider.
+	local queueRight = startX + both
+	local queueW = math.min(math.clamp(queueRight - w * 0.36, 290, 340), w - pad * 2)
+	local queueH = 114
+	local queueX = math.max(pad, queueRight - queueW)
 	return {
 		menuX = right - menu,
 		menuY = top,
@@ -38,6 +43,7 @@ function Layout.compute(w: number, h: number, free: { left: number, right: numbe
 		wallet = wallet,
 		y = y,
 		jump = jump,
+		queue = { x = queueX, y = startY + startH - queueH, w = queueW, h = queueH },
 		start = {
 			{ x = startX, y = startY, w = startW, h = startH },
 			{ x = startX + startW + gap + 2, y = startY, w = startW, h = startH },
