@@ -1,0 +1,224 @@
+--!strict
+-- Turns the sculpted showpieces into meshes and hangs them on a body.
+-- Each design is built once per device and shared by everyone who wears it.
+local AssetService = game:GetService("AssetService")
+local Shared = game:GetService("ReplicatedStorage"):WaitForChild("HalfDraw")
+local Sculpt = require(Shared.Sculpt)
+local Show = require(Shared.Showpieces)
+local Wardrobe = require(Shared.Wardrobe)
+local Sparks = require(script.Parent.Sparks)
+local Meshes = {}
+
+type Cast = { part: MeshPart, piece: any, middle: Vector3, size: Vector3 }
+local casts: { [string]: { Cast } } = {}
+local busy: { [string]: boolean } = {}
+-- Experiences without the mesh setting fall back to plain parts.
+local broken = false
+
+local materials: { [string]: Enum.Material } = {
+	matte = Enum.Material.SmoothPlastic,
+	wet = Enum.Material.SmoothPlastic,
+	metal = Enum.Material.Metal,
+	glow = Enum.Material.Neon,
+	gem = Enum.Material.Glass,
+	glass = Enum.Material.Glass,
+}
+
+local function name(id: string, far: boolean?): string
+	return if far then id .. "/far" else id
+end
+
+local function cast(piece: any): Cast
+	local clay = piece.clay
+	local middle, size = Sculpt.centre(clay)
+	local mesh = assert(AssetService:CreateEditableMesh(), "No room for another mesh") :: any
+	local solid = table.create(#clay.tones, 1)
+	local spots = mesh:BatchAdd(Enum.MeshAttribute.Vertex, clay.verts)
+	local tones = mesh:BatchAdd(Enum.MeshAttribute.Color, clay.tones, solid)
+	local corners, paints = {}, {}
+	for i = 1, #clay.tris, 3 do
+		local a, b, c = clay.tris[i], clay.tris[i + 1], clay.tris[i + 2]
+		table.insert(corners, { spots[a], spots[b], spots[c] })
+		table.insert(paints, { tones[a], tones[b], tones[c] })
+	end
+	local faces = mesh:BatchAdd(Enum.MeshAttribute.Face, corners)
+	mesh:BatchSetFaceAttributes(faces, paints)
+	local _, still = AssetService:CreateDataModelContentAsync(Content.fromObject(mesh))
+	assert(still and still.SourceType ~= Enum.ContentSourceType.None, "The mesh could not be kept")
+	local part = AssetService:CreateMeshPartAsync(still, {
+		CollisionFidelity = Enum.CollisionFidelity.Box,
+		RenderFidelity = Enum.RenderFidelity.Performance,
+	})
+	mesh:Destroy()
+	part.Name = "Piece"
+	part.Color = Color3.new(1, 1, 1)
+	part.Material = materials[piece.material]
+	part.Transparency = if piece.material == "glass" then 0.45 elseif piece.material == "gem" then 0.12 else 0
+	part.Reflectance = if piece.material == "wet" then 0.08 else 0
+	part.CastShadow = piece.material ~= "glow" and piece.material ~= "glass"
+	part.CanCollide = false
+	part.CanTouch = false
+	part.CanQuery = false
+	part.Massless = true
+	part.RootPriority = -127
+	-- The clay is no longer needed.
+	piece.clay = nil
+	return { part = part, piece = piece, middle = middle, size = size }
+end
+
+function Meshes.knows(id: string?): boolean
+	return id ~= nil and Show.build[id] ~= nil
+end
+
+function Meshes.ready(id: string?, far: boolean?): boolean
+	return id == nil or broken or Show.build[id] == nil or casts[name(id, far)] ~= nil
+end
+
+-- True when this design is worn as a mesh. False means the plain version has to do.
+function Meshes.sculpted(id: string?, far: boolean?): boolean
+	return id ~= nil and casts[name(id, far)] ~= nil
+end
+
+-- Builds a design. Yields until it is there or known to be impossible.
+function Meshes.prepare(id: string, far: boolean?)
+	local key = name(id, far)
+	while busy[key] do
+		task.wait()
+	end
+	if Meshes.ready(id, far) then
+		return
+	end
+	busy[key] = true
+	Sparks.prepare()
+	local ok, reason = pcall(function()
+		Sculpt.setDetail(if far then 0.5 else 1)
+		local pieces = Show.build[id]()
+		Sculpt.setDetail(1)
+		local list = {}
+		for _, piece in ipairs(pieces) do
+			table.insert(list, cast(piece))
+			task.wait()
+		end
+		casts[key] = list
+	end)
+	Sculpt.setDetail(1)
+	if not ok then
+		broken = true
+		warn("HALF DRAW uses plain costumes: " .. tostring(reason))
+	end
+	busy[key] = nil
+end
+
+local function join(host: BasePart, part: BasePart, at: CFrame)
+	local weld = Instance.new("Weld")
+	weld.Part0 = host
+	weld.Part1 = part
+	weld.C0 = at
+	weld.Parent = part
+end
+
+local function hang(id: string, rig: Wardrobe.Rig, holder: Instance, far: boolean?)
+	local headScale, bodyScale, chest = Wardrobe.frames(rig)
+	local deep = rig.torso.size.Z / 2
+	local moving: { [string]: { part: BasePart, middle: Vector3 } } = {}
+	local function place(part: BasePart, limb: Wardrobe.Limb, frame: CFrame)
+		if limb.part then
+			part.Anchored = false
+			part.CFrame = frame
+			join(limb.part, part, limb.part.CFrame:ToObjectSpace(frame))
+		else
+			part.Anchored = true
+			part.CFrame = frame
+		end
+	end
+	local function hostOf(where: string): (Wardrobe.Limb, CFrame, number)
+		if where == "head" then
+			return rig.head, rig.head.cf, headScale
+		elseif where == "back" then
+			return rig.torso, chest * CFrame.new(0, 0, deep), bodyScale
+		end
+		return rig.torso, chest, bodyScale
+	end
+	for _, item in ipairs(casts[name(id, far)]) do
+		local piece = item.piece
+		if piece.host == "head" or piece.host == "torso" or piece.host == "back" then
+			local limb, frame, s = hostOf(piece.host)
+			local part = item.part:Clone()
+			part.Size = item.size * s
+			place(part, limb, frame * CFrame.new(item.middle * s))
+			local weld = part:FindFirstChildOfClass("Weld")
+			if piece.motion then
+				local pivot = piece.pivot * s
+				if weld and limb.part then
+					part:SetAttribute("Motion", piece.motion)
+					part:SetAttribute("Side", piece.side or 1)
+					part:SetAttribute("Home", limb.part.CFrame:ToObjectSpace(frame * CFrame.new(pivot)))
+					part:SetAttribute("Rest", CFrame.new(item.middle * s - pivot))
+				end
+				moving[piece.motion .. (piece.side or 1)] = { part = part, middle = item.middle }
+			end
+			part.Parent = holder
+		else
+			for _, limb in ipairs(rig.limbs) do
+				if limb.kind == piece.host then
+					local part = item.part:Clone()
+					part.Size = item.size * limb.size
+					place(part, limb, limb.cf * CFrame.new(item.middle * limb.size))
+					part.Parent = holder
+				end
+			end
+		end
+	end
+	if far then
+		return
+	end
+	for _, spark in ipairs(Show.sparks[id] or {}) do
+		local limb, frame, s = hostOf(spark.host)
+		local box = Instance.new("Part")
+		box.Name = "Spark"
+		box.Size = (spark.box or Vector3.new(0.2, 0.2, 0.2)) * s
+		box.Transparency = 1
+		box.CanCollide = false
+		box.CanTouch = false
+		box.CanQuery = false
+		box.CastShadow = false
+		box.Massless = true
+		place(box, limb, frame * CFrame.new(spark.at * s))
+		Sparks.emit(box, spark, s)
+		box.Parent = holder
+	end
+	for _, ribbon in ipairs(Show.ribbons[id] or {}) do
+		local host = moving[ribbon.motion .. ribbon.side]
+		if host then
+			local ends = {}
+			for i, spot in ipairs({ ribbon.a, ribbon.b }) do
+				local nail = Instance.new("Attachment")
+				nail.Position = (spot - host.middle) * bodyScale
+				nail.Parent = host.part
+				ends[i] = nail
+			end
+			local line = Instance.new("Trail")
+			line.Attachment0, line.Attachment1 = ends[1], ends[2]
+			line.Color = ColorSequence.new(Color3.fromHex(ribbon.tones[1]), Color3.fromHex(ribbon.tones[2]))
+			line.Transparency = NumberSequence.new(0.15, 1)
+			line.WidthScale = NumberSequence.new(1, 0.2)
+			line.Lifetime = ribbon.life
+			line.LightEmission = 0.5
+			line.LightInfluence = 0
+			line.FaceCamera = true
+			line.Parent = host.part
+		end
+	end
+end
+
+-- Wears every sculpted item in the list. The rest is left to Wardrobe.
+function Meshes.wear(rig: Wardrobe.Rig, ids: { string? }, holder: Instance, far: boolean?)
+	for i = 1, 3 do
+		local id = ids[i]
+		if id and Meshes.sculpted(id, far) then
+			hang(id, rig, holder, far)
+		end
+	end
+end
+
+return Meshes

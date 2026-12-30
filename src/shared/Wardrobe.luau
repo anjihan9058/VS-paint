@@ -2,7 +2,7 @@
 -- Costumes and back gear built from plain parts, so nothing waits for an upload review.
 -- One builder dresses live characters (welded), showcase figures (anchored) and shop previews.
 -- Offsets are written for a classic body: the front is -Z, and heads are 1.2 studs tall.
-local Show = require(if script then script.Parent.Showpieces else "./Showpieces")
+local Show = require(if script then script.Parent.ShowBlocks else "./ShowBlocks")
 local Wardrobe = {}
 local V = Vector3.new
 local C = CFrame.new
@@ -465,11 +465,21 @@ Wardrobe.hides = {
 -- The wearer turns into a golden statue, hair and all.
 Wardrobe.statue = { master = true } :: { [string]: boolean }
 -- Extra studs above the head, so a name plate clears ears, hats and halos.
-Wardrobe.height = { apron = 0.5, cubist = 0.5, halfcat = 0.7, master = 0.9, easelPack = 0.4, pencilWings = 0.6 } :: {
+Wardrobe.height = {
+	apron = 0.5,
+	cubist = 0.5,
+	halfcat = 0.7,
+	master = 0.9,
+	easelPack = 0.4,
+	pencilWings = 0.6,
+	galaxy = 1.5,
+	dragon = 2.4,
+	crystal = 1.7,
+} :: {
 	[string]: number,
 }
 
--- The showpieces live in their own module and use the same kit.
+-- Plain stand-ins for the sculpted showpieces, used where a game may not create meshes.
 local auras: { [string]: (any) -> () } = Show.auras
 local function cuffs(rig: Rig, hex: string, material: Enum.Material, holder: Instance)
 	for _, limb in ipairs(rig.limbs) do
@@ -551,14 +561,19 @@ function Wardrobe.read(body: Instance): Rig?
 	return { head = limbOf(head, "head", 0), torso = limbOf(torso, "torso", 0), limbs = limbs }
 end
 
-function Wardrobe.dress(rig: Rig, outfit: string?, pack: string?, holder: Instance, aura: string?)
+-- Scale of the head and body, and the middle of the chest.
+function Wardrobe.frames(rig: Rig): (number, number, CFrame)
 	-- Classic R6 heads report 2 x 1 x 1 but are drawn as a 1.25 cube.
 	local wide, tall = rig.head.size.X, rig.head.size.Y
 	local headScale = math.clamp(if wide > tall * 1.6 then tall * 1.06 else math.max(wide, tall) / 1.2, 0.6, 3)
 	local bodyScale = math.clamp(rig.torso.size.X / 2, 0.6, 3)
 	-- R6 torsos reach lower than the upper torso of an R15 body, so their centre is lower too.
 	local lift = if rig.torso.size.Y > rig.torso.size.X * 0.95 then 0.2 * bodyScale else 0
-	local chest = rig.torso.cf * C(0, lift, 0)
+	return headScale, bodyScale, rig.torso.cf * C(0, lift, 0)
+end
+
+function Wardrobe.dress(rig: Rig, outfit: string?, pack: string?, holder: Instance, aura: string?)
+	local headScale, bodyScale, chest = Wardrobe.frames(rig)
 	if outfit and outfits[outfit] then
 		local head = kit(rig.head.cf, rig.head.part, headScale, holder)
 		outfits[outfit](head, kit(chest, rig.torso.part, bodyScale, holder), rig, holder)
