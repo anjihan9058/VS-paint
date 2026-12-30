@@ -93,8 +93,17 @@ local function firstRound(app: any)
 	end
 	local profile = app.profile
 	if profile and profile.first and profile.playOpen and app.state.state == "Lobby" and app.page == "lobby" then
+		app.welcome = true
+		app.root.Visible = false
 		app.send("QueueJoin", 2)
+		-- Keep the start buttons from flashing before the card. A refused join shows them after a second.
+		local sent = os.clock()
+		while app.state.state == "Lobby" and os.clock() - sent < 1 do
+			task.wait()
+		end
+		app.welcome = app.state.state ~= "Lobby"
 	end
+	app.root.Visible = true
 end
 
 function Arrival.start(app: any)
@@ -117,6 +126,7 @@ function Arrival.start(app: any)
 	local lift = TweenInfo.new(0.7, Enum.EasingStyle.Quint, Enum.EasingDirection.In)
 	local rise = TweenService:Create(cover, lift, { Position = UDim2.fromScale(0, -1.05) })
 	if app.settings.reduce or app.state.state ~= "Lobby" then
+		app.root.Visible = not (first and app.state.state == "Lobby")
 		Lock.spawnView()
 		rise:Play()
 		rise.Completed:Wait()
@@ -127,9 +137,9 @@ function Arrival.start(app: any)
 	app.root.Visible = false
 	local skip: RBXScriptConnection
 	local hurry = Lock.fly(if first then shortFlight else 5.5, if first then approach else Arrival.view, function()
-		app.root.Visible = true
 		skip:Disconnect()
 		gui:Destroy()
+		app.root.Visible = not first
 		task.spawn(firstRound, app)
 	end)
 	skip = Input.InputBegan:Connect(function(input)

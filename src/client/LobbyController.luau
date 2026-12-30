@@ -135,7 +135,8 @@ local function queueHud(app: any): any
 	card.Name = "Queue"
 	-- One seat per player. Filled seats change colour as people join.
 	-- A newcomer's card explains the game across the full width, so its seats move down beside a smaller button.
-	local whole = app.state.first
+	-- Only the automatic first round gets it. A newcomer who looks around and then presses start sees the usual card.
+	local whole = app.state.first and app.welcome
 	local rowY = r.h - 52
 	local seatSize, gap = if whole then 34 else 28, 5
 	local seatX = if whole then 14 else width - 12 - mode * seatSize - (mode - 1) * gap
@@ -162,6 +163,7 @@ local function queueHud(app: any): any
 	local leaveW = if whole then 142 else half
 	UI.button(card, leave, if whole then width - leaveW - 10 else 10, rowY, leaveW, 44, UI.white, function()
 		if ready() then
+			app.welcome = false
 			app.send("QueueLeave")
 		end
 	end)
