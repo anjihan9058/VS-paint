@@ -3,8 +3,6 @@
 local Input = game:GetService("UserInputService")
 local Players = game:GetService("Players")
 local TweenService = game:GetService("TweenService")
-local Shared = game:GetService("ReplicatedStorage"):WaitForChild("HalfDraw")
-local Config = require(Shared:WaitForChild("Config"))
 local UI = require(script.Parent.UI)
 local Lock = require(script.Parent.InputLock)
 local Arrival = {}
@@ -81,7 +79,13 @@ local function hint(gui: ScreenGui): TextLabel
 	return label
 end
 
--- A newcomer goes straight into a first round for two. Everyone later starts from a portal or a button.
+-- Newcomers get only the last stretch, from above the footpath, so their first round is not held up.
+local shortFlight = 2
+local function approach(t: number, rest: CFrame): CFrame
+	return Arrival.view(0.55 + t * 0.45, rest)
+end
+
+-- Once in the plaza, a newcomer goes straight into a first round for two. Everyone later starts from a portal or a button.
 local function firstRound(app: any)
 	local began = os.clock()
 	while not app.profile and os.clock() - began < 15 do
@@ -109,7 +113,6 @@ function Arrival.start(app: any)
 	end
 	fill(0.5, 0.25)
 	task.wait(0.35)
-	task.spawn(firstRound, app)
 	local first = app.profile ~= nil and app.profile.first == true
 	local lift = TweenInfo.new(0.7, Enum.EasingStyle.Quint, Enum.EasingDirection.In)
 	local rise = TweenService:Create(cover, lift, { Position = UDim2.fromScale(0, -1.05) })
@@ -118,15 +121,16 @@ function Arrival.start(app: any)
 		rise:Play()
 		rise.Completed:Wait()
 		gui:Destroy()
+		firstRound(app)
 		return
 	end
-	-- The first round is counted down during the flight, so its card stays in view.
-	app.root.Visible = first
+	app.root.Visible = false
 	local skip: RBXScriptConnection
-	local hurry = Lock.fly(if first then Config.FirstWait else 5.5, Arrival.view, function()
+	local hurry = Lock.fly(if first then shortFlight else 5.5, if first then approach else Arrival.view, function()
 		app.root.Visible = true
 		skip:Disconnect()
 		gui:Destroy()
+		task.spawn(firstRound, app)
 	end)
 	skip = Input.InputBegan:Connect(function(input)
 		local kind = input.UserInputType
