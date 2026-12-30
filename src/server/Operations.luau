@@ -51,6 +51,7 @@ local function picture(player: Player, art: any, review: boolean)
 		topicId = art.topicId,
 		participants = art.participants,
 		bots = art.bots,
+		filled = art.filled,
 		pixels = image,
 		review = review,
 	})

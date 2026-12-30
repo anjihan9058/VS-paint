@@ -1,5 +1,6 @@
 --!strict
 -- Things players walk up to: portals, robots, shop houses and picture easels.
+local Players = game:GetService("Players")
 local Build = require(script.Parent.Build)
 local Props = require(script.Parent.PlazaProps)
 local Town = {}
@@ -19,6 +20,33 @@ function Town.setCounts(two: number, four: number)
 end
 
 type Look = { hex: string, dark: string, light: string }
+
+-- Walking into the ring joins, so nobody has to aim for a small button on a phone. It fires on the way in only:
+-- after a round or a cancelled wait, the player first has to step out again.
+local function doorway(base: CFrame, enter: (Player) -> ())
+	local inside: { [Player]: boolean } = {}
+	Players.PlayerRemoving:Connect(function(player)
+		inside[player] = nil
+	end)
+	task.spawn(function()
+		while true do
+			task.wait(0.15)
+			for _, player in ipairs(Players:GetPlayers()) do
+				local body = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+				local within = false
+				if body and body:IsA("BasePart") then
+					local spot = base:PointToObjectSpace(body.Position)
+					within = math.abs(spot.X) < 6.5 and math.abs(spot.Z) < 2.4 and spot.Y > 0 and spot.Y < 14
+				end
+				local before = inside[player]
+				inside[player] = within or nil
+				if within and not before then
+					task.spawn(enter, player)
+				end
+			end
+		end
+	end)
+end
 
 function Town.portal(mode: number, base: CFrame, look: Look, join: (Player, number) -> ())
 	disc("PortalStep", base * C(0, 0.1, 0), 26, 1, "EADCC0", true, Material.Limestone)
@@ -92,6 +120,11 @@ function Town.portal(mode: number, base: CFrame, look: Look, join: (Player, numb
 	Build.prompt(anchor, tostring(mode) .. "인 참가", 14, function(player)
 		join(player, mode)
 	end)
+	doorway(base, function(player)
+		join(player, mode)
+	end)
+	-- Clients hang a start sign here. See GuideController.
+	Build.tag(Build.hidden("Start" .. mode, V(1, 1, 1), base * C(0, 6.6, 4)), "HalfDrawStart")
 end
 
 -- The practice robot offers both sizes of game: E for two players, R for four.

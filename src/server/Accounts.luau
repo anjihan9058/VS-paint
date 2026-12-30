@@ -52,6 +52,7 @@ function Accounts.send(player: Player)
 		playOpen = playOpen,
 		admin = Admin.allowed(player),
 		memory = Store.isMemory(),
+		first = Rules.first(profile),
 		coins = profile.coins,
 		stats = profile.stats,
 		weekly = HonorRules.weekly(profile, os.time()),
@@ -146,6 +147,19 @@ Accounts.adapters = {
 			task.spawn(Accounts.load, player)
 		else
 			Accounts.send(player)
+		end
+	end,
+	first = function(player: Player): boolean
+		local profile = Profile.get(player.UserId)
+		return profile ~= nil and Rules.first(profile)
+	end,
+	began = function(player: Player)
+		local profile = Profile.get(player.UserId)
+		if profile and Rules.first(profile) then
+			Profile.update(player.UserId, function(p)
+				p.started = true
+				return "ok"
+			end)
 		end
 	end,
 	reward = function(player: Player, key: string, mode: number, achieved: boolean)

@@ -163,7 +163,7 @@ local function queueHud(app: any): any
 	local mode = app.state.mode
 	local compact = h < 380
 	local width = math.min(440, w - 24)
-	local height = if compact then 156 else 204
+	local height = if compact then 176 else 204
 	app.cancelShown = false
 	local card = UI.card(app.root, w - width - 12, 10, width, height, UI.paper, 22)
 	local status = UI.text(card, "", 18, 8, width - 110, 34, 22, nil, true)
@@ -183,8 +183,7 @@ local function queueHud(app: any): any
 			seats[i] = UI.text(seat, "?", 0, 0, seatSize, seatSize - 2, math.floor(seatSize * 0.5), UI.muted)
 		end
 	end
-	local tip = UI.text(card, "", 14, height - 91, width - 28, 26, 15, UI.muted)
-	tip.Visible = not compact
+	local tip = UI.text(card, "", 14, height - (if compact then 84 else 91), width - 28, if compact then 22 else 26, 15)
 	local third = (width - 44) / 3
 	local rowY = height - 60
 	UI.button(card, "대기 취소", 14, rowY, third, 46, UI.white, function()
@@ -200,14 +199,17 @@ local function queueHud(app: any): any
 	end)
 	local shown = 1
 	local function tick()
-		local waited = math.max(0, math.floor(workspace:GetServerTimeNow() - app.state.since))
+		local stamp = workspace:GetServerTimeNow()
+		local waited = math.max(0, math.floor(stamp - app.state.since))
+		local left = math.max(0, math.ceil(app.state.due - stamp))
 		local current = math.clamp(if mode == 2 then app.two else app.four, 1, mode)
-		status.Text = mode .. "인 친구 찾는 중" .. string.rep(".", waited % 3 + 1)
-		clock.Text = string.format("%d:%02d", math.floor(waited / 60), waited % 60)
-		suggest.Visible = waited >= Config.SuggestAfter
-		tip.Text = if suggest.Visible
-			then "다른 인원이나 봇과 바로 시작할 수도 있어요."
-			else "같이 그릴 사람을 기다리고 있어요."
+		status.Text = (if app.state.first then "곧 첫 판이 시작돼요" else mode .. "인 친구 찾는 중")
+			.. string.rep(".", waited % 3 + 1)
+		clock.Text = left .. "초"
+		suggest.Visible = not app.state.first and waited >= Config.SuggestAfter
+		tip.Text = if left > 0
+			then left .. "초 뒤 시작해요. 빈자리는 봇이 채워요."
+			else "지금 시작할게요!"
 		if current ~= shown then
 			for i, label in pairs(seats) do
 				local on = i <= current
@@ -262,7 +264,7 @@ function Lobby.intermission(app: any): any
 	local label = require(Shared.CanvasMath).region(packet.mode, packet.region).label
 	local rowY = height - 88
 	UI.box(note, 18, rowY - 8, width - 36, 2, UI.faint)
-	UI.minimap(note, 22, rowY + 6, 66, packet.mode, packet.region, packet.bots)
+	UI.minimap(note, 22, rowY + 6, 66, packet.mode, packet.region, packet.bots or packet.filled)
 	local where = if preparing then "나는 " .. label else "잠시만요!"
 	UI.text(note, where, 100, rowY + 6, width - 200, 38, 25, UI.red)
 	UI.text(

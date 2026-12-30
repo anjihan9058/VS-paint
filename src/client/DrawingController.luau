@@ -266,7 +266,7 @@ function Drawing.mount(app: any): any
 		label.TextXAlignment = Enum.TextXAlignment.Right
 	end
 	if not doc.zoom then
-		UI.minimap(root, layout.map.x, layout.map.y, 42, mode, slot, packet.bots)
+		UI.minimap(root, layout.map.x, layout.map.y, 42, mode, slot, packet.bots or packet.filled)
 	end
 	UI.box(root, sheetRect.x + 4, sheetRect.y + 6, sheetRect.w, sheetRect.h, UI.ink).BackgroundTransparency = 0.72
 	local window = UI.box(root, sheetRect.x, sheetRect.y, sheetRect.w, sheetRect.h, UI.white)

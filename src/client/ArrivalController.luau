@@ -3,6 +3,8 @@
 local Input = game:GetService("UserInputService")
 local Players = game:GetService("Players")
 local TweenService = game:GetService("TweenService")
+local Shared = game:GetService("ReplicatedStorage"):WaitForChild("HalfDraw")
+local Config = require(Shared:WaitForChild("Config"))
 local UI = require(script.Parent.UI)
 local Lock = require(script.Parent.InputLock)
 local Arrival = {}
@@ -79,6 +81,18 @@ local function hint(gui: ScreenGui): TextLabel
 	return label
 end
 
+-- A newcomer goes straight into a first round for two. Everyone later starts from a portal or a button.
+local function firstRound(app: any)
+	local began = os.clock()
+	while not app.profile and os.clock() - began < 15 do
+		task.wait(0.1)
+	end
+	local profile = app.profile
+	if profile and profile.first and profile.playOpen and app.state.state == "Lobby" and app.page == "lobby" then
+		app.send("QueueJoin", 2)
+	end
+end
+
 function Arrival.start(app: any)
 	local gui = Instance.new("ScreenGui")
 	gui.Name = "HalfDrawArrival"
@@ -95,6 +109,8 @@ function Arrival.start(app: any)
 	end
 	fill(0.5, 0.25)
 	task.wait(0.35)
+	task.spawn(firstRound, app)
+	local first = app.profile ~= nil and app.profile.first == true
 	local lift = TweenInfo.new(0.7, Enum.EasingStyle.Quint, Enum.EasingDirection.In)
 	local rise = TweenService:Create(cover, lift, { Position = UDim2.fromScale(0, -1.05) })
 	if app.settings.reduce or app.state.state ~= "Lobby" then
@@ -104,9 +120,10 @@ function Arrival.start(app: any)
 		gui:Destroy()
 		return
 	end
-	app.root.Visible = false
+	-- The first round is counted down during the flight, so its card stays in view.
+	app.root.Visible = first
 	local skip: RBXScriptConnection
-	local hurry = Lock.fly(5.5, Arrival.view, function()
+	local hurry = Lock.fly(if first then Config.FirstWait else 5.5, Arrival.view, function()
 		app.root.Visible = true
 		skip:Disconnect()
 		gui:Destroy()
@@ -124,7 +141,7 @@ function Arrival.start(app: any)
 	end)
 	rise:Play()
 	rise.Completed:Wait()
-	if gui.Parent then
+	if gui.Parent and not first then
 		hint(gui)
 	end
 end

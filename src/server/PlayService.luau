@@ -89,13 +89,15 @@ local function roll(n: number): number
 	return rng:NextInteger(1, n)
 end
 
-local function start(ids: { number }, botMode: number?)
+-- Seats without a person go to bots. `practice` marks a round that was asked for without waiting.
+local function start(ids: { number }, mode: number, practice: boolean?)
 	local stamp = now()
 	local key = HttpService:GenerateGUID(false)
 	local topic = Match.topic(ids, recent, #Topics, roll)
-	local m = if botMode
-		then Match.withBots(ids[1], botMode, key, topic, stamp, roll)
+	local m = if #ids < mode
+		then Match.withBots(ids, mode, key, topic, stamp, roll)
 		else Match.new(ids, key, topic, stamp, roll)
+	m.practice = practice == true
 	Match.rotateChallenge(m, previousChallenge)
 	matches[m.id] = m
 	for _, id in ipairs(ids) do
@@ -103,11 +105,17 @@ local function start(ids: { number }, botMode: number?)
 		byId[id] = m
 		m.boards[id] = Canvas.new(m.mode, hooks.rights(player), stamp)
 		lock(player)
-		if not botMode then
+		if not m.bots then
 			log(player, "match_start")
 		end
 	end
 	state(m)
+	for _, id in ipairs(ids) do
+		local player = get(id)
+		if player then
+			task.spawn(hooks.began, player)
+		end
+	end
 end
 
 local function tryMatch(mode: number)
@@ -116,9 +124,20 @@ local function tryMatch(mode: number)
 		if not ids then
 			break
 		end
-		start(ids)
+		start(ids, mode)
 	end
 	counts()
+end
+
+-- Nobody waits longer than their own limit. People in line play together and bots fill what is left.
+local function fillDue(stamp: number)
+	for _, mode in ipairs({ 2, 4 }) do
+		local ids = Queue.takeDue(queue, mode, stamp, hooks.compatible)
+		if ids then
+			start(ids, mode)
+			counts()
+		end
+	end
 end
 
 local function join(player: Player, mode: any)
@@ -136,13 +155,15 @@ local function join(player: Player, mode: any)
 	tokens += 1
 	local token = tokens
 	joining[player] = token
-	Net.send(player, "MatchState", { state = "Queued", mode = mode, since = now() })
+	local since, first = now(), hooks.first(player)
+	local due = since + (if first then Config.FirstWait else Config.FillWait)
+	Net.send(player, "MatchState", { state = "Queued", mode = mode, since = since, due = due, first = first })
 	hooks.refresh(player)
 	if joining[player] ~= token or player.Parent ~= Players then
 		return
 	end
 	joining[player] = nil
-	if Queue.join(queue, id, mode, now()) then
+	if Queue.join(queue, id, mode, now(), due) then
 		log(player, "queue_join")
 		hooks.profile(player)
 		tryMatch(mode)
@@ -173,7 +194,7 @@ local function botJoin(player: Player, mode: any)
 		return
 	end
 	joining[player] = nil
-	start({ id }, mode)
+	start({ id }, mode, true)
 end
 
 local function leaveQueue(player: Player)
@@ -216,7 +237,7 @@ local function leaveMatch(player: Player, m: any, replay: boolean)
 	lobby(player)
 	if replay and wasReveal then
 		log(player, "replay")
-		if m.bots then
+		if m.practice then
 			botJoin(player, m.mode)
 		else
 			join(player, m.mode)
@@ -237,7 +258,7 @@ local function reveal(m: any)
 			labels[slot] = "빈 자리"
 		end
 	end
-	if m.bots then
+	if m.bots or m.filled then
 		local bot = 0
 		for slot, id in ipairs(m.participants) do
 			if id == 0 then
@@ -249,7 +270,7 @@ local function reveal(m: any)
 			end
 		end
 	end
-	local achieved, team = {}, not m.missing and not m.bots
+	local achieved, team = {}, not m.missing and not m.bots and not m.filled
 	m.eligible = table.create(m.mode, false)
 	for slot, id in ipairs(participants) do
 		if id ~= 0 then
@@ -269,6 +290,7 @@ local function reveal(m: any)
 		pixels = Codec.encode(pixels),
 		review = "private",
 		bots = if m.bots then true else nil,
+		filled = m.filled,
 	}
 	m.totals = { 0, 0, 0 }
 	m.votes = {}
@@ -288,6 +310,7 @@ local function reveal(m: any)
 			participants = participants,
 			labels = labels,
 			bots = m.bots == true,
+			filled = m.filled,
 		})
 		if m.bots then
 			return
@@ -301,6 +324,7 @@ end
 
 local function step()
 	local stamp = now()
+	fillDue(stamp)
 	for _, m in pairs(matches) do
 		if Match.advance(m, stamp) then
 			if m.state == "Closed" then

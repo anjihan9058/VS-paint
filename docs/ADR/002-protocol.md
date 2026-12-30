@@ -15,7 +15,7 @@ start 명령에 도구, 크기, 색상 ID와 점 배열이 있다. drag는 점�
 | C→S | BotJoin | 2 또는 4. 대기 없이 봇과 시작 |
 | C→S | ExitMatch | 매치 ID와 같은 모드 재시도 여부 |
 | S→C | Queues, Menu | 공개 대기 인원 / 근접 상호작용으로 열 화면과 상품 ID. 화면이 try면 그 상품을 바로 입어본다 |
-| S→C | MatchState | 상태, 매치 ID, 내 슬롯, 주제, 기한, 준비 인원, 내 권한 |
+| S→C | MatchState | 상태, 매치 ID, 내 슬롯, 주제, 기한, 준비 인원, 내 권한. 대기 중에는 시작 기한 due와 첫 판 여부 first, 사람 둘 이상과 봇이 섞인 판에는 봇 자리 목록 filled |
 | C→S | StrokeBatch | 매치 ID, 묶음 순번, 명령 배열 |
 | S→C | StrokeAck | 매치 ID, 마지막 승인 순번, 오류 코드 |
 | C→S | SetReady | 매치 ID, 완료 여부, 마지막 승인 순번 |

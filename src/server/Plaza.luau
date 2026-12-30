@@ -114,9 +114,15 @@ local function trails()
 			local spot = a:Lerp(b, t):Lerp(b:Lerp(c, t), t)
 			local ahead = a:Lerp(b, t + 0.02):Lerp(b:Lerp(c, t + 0.02), t + 0.02)
 			local base = CFrame.lookAt(spot, ahead) * C(if i % 2 == 0 then 0.9 else -0.9, 0.17, 0)
-			disc("Paw", base, 1.9, 0.1, tint)
+			local steps = { disc("Paw", base, 1.9, 0.1, tint) }
 			for k = -1, 1 do
-				disc("Paw", base * C(k * 0.85, 0, -1.35 + math.abs(k) * 0.4), 0.78, 0.1, tint)
+				local toe = base * C(k * 0.85, 0, -1.35 + math.abs(k) * 0.4)
+				table.insert(steps, disc("Paw", toe, 0.78, 0.1, tint))
+			end
+			-- Clients light the paws one after another, towards the portal.
+			for _, p in ipairs(steps) do
+				p:SetAttribute("Step", i)
+				Build.tag(p, "HalfDrawPaw")
 			end
 		end
 	end

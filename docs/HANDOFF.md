@@ -14,6 +14,7 @@
 | --- | --- | --- |
 | 종료 후 이동 | [PlayService](../src/server/PlayService.luau), [RoundLock](../src/server/RoundLock.luau), [InputLock](../src/client/InputLock.luau) | 자동 종료, 직접 복귀, 재시작 중 리스폰 뒤 키보드와 조이스틱 이동 |
 | 모바일 화면과 도화지 | [LobbyLayout](../src/shared/LobbyLayout.luau), [DrawingLayout](../src/shared/DrawingLayout.luau), [DrawingController](../src/client/DrawingController.luau) | 상단 안전 영역, 2배 확대, 지도와 이동 도구, 실행 취소, 결과 버튼 |
+| 시작 방식과 봇 채우기 | [PlayService](../src/server/PlayService.luau), [QueueService](../src/server/QueueService.luau), [PlazaTown](../src/server/PlazaTown.luau), [GuideController](../src/client/GuideController.luau) | 첫 판 4초, 이후 10초, 포털 걸어 들어가기, 사람 둘 이상과 봇이 섞인 판의 보상과 추천 |
 | 라운드 도전 | [Challenge](../src/shared/Challenge.luau), [MatchService](../src/server/MatchService.luau), [ProfileRules](../src/server/ProfileRules.luau) | 연속 도전 배정, 중복 보상 방지, 봇전 제외, 5회·25회 칭호 |
 | 명예의 전당 | [HonorRules](../src/server/HonorRules.luau), [HonorService](../src/server/HonorService.luau), [HallController](../src/client/HallController.luau) | 추천 일일 한도, 주간 전환, TOP 10 권한, Studio 예시와 실제 기록 구분 |
 

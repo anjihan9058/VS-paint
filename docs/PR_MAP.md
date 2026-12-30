@@ -134,6 +134,7 @@ PR의 Commits 탭에서 각 HD 번호를 선택하면 해당 범위의 변경만
 - [src/shared/BotArtist.luau](../src/shared/BotArtist.luau)
 - [src/shared/BotSketches.luau](../src/shared/BotSketches.luau)
 - [tests/Bots.spec.luau](../tests/Bots.spec.luau)
+- [tests/Play.spec.luau](../tests/Play.spec.luau)
 
 ## HD-014 · 섬 광장과 명예의 전당
 
@@ -142,6 +143,7 @@ PR의 Commits 탭에서 각 HD 번호를 선택하면 해당 범위의 변경만
 - [src/client/ArrivalController.luau](../src/client/ArrivalController.luau)
 - [src/client/Effects.luau](../src/client/Effects.luau)
 - [src/client/GalleryController.luau](../src/client/GalleryController.luau)
+- [src/client/GuideController.luau](../src/client/GuideController.luau)
 - [src/client/HallController.luau](../src/client/HallController.luau)
 - [src/client/SceneryController.luau](../src/client/SceneryController.luau)
 - [src/client/Sound.luau](../src/client/Sound.luau)

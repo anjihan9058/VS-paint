@@ -7,7 +7,10 @@ return table.freeze({
 	Draw = table.freeze({ [2] = 35, [4] = 45 }),
 	Finalizing = 0.35,
 	Reveal = 15,
-	SuggestAfter = 12,
+	-- Seconds in the queue before bots take the seats nobody claimed. The very first round starts sooner.
+	FirstWait = 4,
+	FillWait = 10,
+	SuggestAfter = 3,
 	Flush = 0.1,
 	RecentTopics = 8,
 	MaxSaved = 20,

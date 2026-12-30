@@ -208,8 +208,8 @@ function UI.portrait(parent: Instance, userId: number, x: number, y: number, siz
 	return photo
 end
 
--- Position map with the viewer's own region highlighted.
-function UI.minimap(parent: Instance, x: number, y: number, size: number, mode: number, slot: number, bots: boolean?)
+-- Position map with the viewer's own region highlighted. `bots` is true for every other seat, or a list of seats.
+function UI.minimap(parent: Instance, x: number, y: number, size: number, mode: number, slot: number, bots: any)
 	local tile = UI.box(parent, x, y, size, size, UI.ink, 5)
 	local unit = (size - 6) / 2
 	local th = if mode == 2 then size - 4 else unit
@@ -217,9 +217,10 @@ function UI.minimap(parent: Instance, x: number, y: number, size: number, mode: 
 		local dx = (i - 1) % 2 * (unit + 2)
 		local dy = math.floor((i - 1) / 2) * (unit + 2)
 		local mine = i == slot
-		local color = if mine then UI.gold elseif bots then UI.lilac else UI.paper
+		local bot = bots == true or (type(bots) == "table" and table.find(bots, i) ~= nil)
+		local color = if mine then UI.gold elseif bot then UI.lilac else UI.paper
 		local block = UI.box(tile, dx + 2, dy + 2, unit, th, color, 3)
-		UI.text(block, if mine then "나" elseif bots then "봇" else "?", 1, 0, unit - 2, th, 18)
+		UI.text(block, if mine then "나" elseif bot then "봇" else "?", 1, 0, unit - 2, th, 18)
 	end
 end
 
