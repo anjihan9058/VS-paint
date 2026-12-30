@@ -216,11 +216,13 @@ function Lobby.intermission(app: any): any
 	tape.Rotation = -2
 	tape.BackgroundTransparency = 0.1
 	local caption = if preparing then "이번에 그릴 주제" else "그림을 합치고 있어요"
-	UI.text(note, caption, 10, 20, width - 20, 28, 18, UI.muted)
+	-- The time tag needs the right end of this row, so the caption moves left on narrow screens too.
+	local captionW = if preparing then width - 156 else width - 20
+	UI.text(note, caption, if preparing then 18 else 10, 20, captionW, 28, 18, UI.muted, preparing)
 	if preparing then
 		-- The time changes with the theme, so say it before the round starts.
 		local level = TopicRules.level(packet.topicId)
-		local tag = UI.box(note, width - 132, 14, 116, 30, if level == "hard" then UI.coral else UI.mint, 15)
+		local tag = UI.box(note, width - 132, 19, 116, 30, if level == "hard" then UI.coral else UI.mint, 15)
 		local time = TopicRules.labels[level] .. " · " .. TopicRules.seconds(packet.topicId) .. "초"
 		UI.text(tag, time, 6, 0, 104, 30, 17, UI.ink)
 	end
