@@ -134,12 +134,16 @@ local function queueHud(app: any): any
 	local card = UI.card(app.root, r.x, r.y, width, r.h, UI.paper, 18)
 	card.Name = "Queue"
 	-- One seat per player. Filled seats change colour as people join.
-	local seatSize, gap = 28, 5
-	local seatX = width - 12 - mode * seatSize - (mode - 1) * gap
-	local status = UI.text(card, "", 14, 8, seatX - 20, 28, 17, nil, true)
+	-- A newcomer's card explains the game across the full width, so its seats move down beside a smaller button.
+	local whole = app.state.first
+	local rowY = r.h - 52
+	local seatSize, gap = if whole then 34 else 28, 5
+	local seatX = if whole then 14 else width - 12 - mode * seatSize - (mode - 1) * gap
+	local seatY = if whole then rowY + 5 else 8
+	local status = UI.text(card, "", 14, 8, if whole then width - 28 else seatX - 20, 28, 17, nil, true)
 	local seats: { [number]: TextLabel } = {}
 	for i = 1, mode do
-		local seat = UI.box(card, seatX + (i - 1) * (seatSize + gap), 8, seatSize, seatSize, UI.warm, 9)
+		local seat = UI.box(card, seatX + (i - 1) * (seatSize + gap), seatY, seatSize, seatSize, UI.warm, 9)
 		UI.outline(seat, 2)
 		if i == 1 then
 			seat.BackgroundColor3 = UI.gold
@@ -150,13 +154,13 @@ local function queueHud(app: any): any
 	end
 	local tip = UI.text(card, "", 14, 39, width - 28, 20, 14, nil, true)
 	local half = (width - 28) / 2
-	local rowY = r.h - 52
-	local whole = app.state.first
 	-- The card opens under the finger that pressed start, so a double tap must not cancel or switch.
 	local function ready(): boolean
 		return workspace:GetServerTimeNow() - app.state.since > 0.7
 	end
-	UI.button(card, "대기 취소", 10, rowY, if whole then width - 20 else half, 44, UI.white, function()
+	local leave = if whole then "먼저 구경할래요" else "대기 취소"
+	local leaveW = if whole then 142 else half
+	UI.button(card, leave, if whole then width - leaveW - 10 else 10, rowY, leaveW, 44, UI.white, function()
 		if ready() then
 			app.send("QueueLeave")
 		end
@@ -176,8 +180,9 @@ local function queueHud(app: any): any
 		local waited = math.max(0, math.floor(stamp - app.state.since))
 		local left = math.max(0, math.ceil(app.state.due - stamp))
 		local current = math.clamp(if mode == 2 then app.two else app.four, 1, mode)
-		status.Text = (if app.state.first then "곧 첫 판이 시작돼요" else mode .. "인 친구 찾는 중")
-			.. string.rep(".", waited % 3 + 1)
+		status.Text = if whole
+			then "반쪽만 그려요! 나머지는 짝이 그려요"
+			else mode .. "인 친구 찾는 중" .. string.rep(".", waited % 3 + 1)
 		tip.Text = if left > 0
 			then left .. "초 뒤 시작해요. 빈자리는 봇이 채워요."
 			else "지금 시작할게요!"
