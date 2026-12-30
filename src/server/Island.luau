@@ -23,31 +23,33 @@ local hills = {
 
 -- Footpaths as line segments: x, z to x, z.
 local paths = {
-	{ 0, 88, 0, 140 },
-	{ -72, 38, -150, 96 },
-	{ 72, 38, 152, 78 },
+	{ 0, 118, 0, 140 },
+	{ -84, 70, -150, 96 },
+	{ 84, 64, 152, 78 },
 }
 
 -- The one big floor of the lobby. Everything stands around its edge.
-Island.floor = { x = 0, z = 14, radius = 74 }
+Island.floor = { x = 0, z = 28, radius = 88 }
 
 -- Everything in the lobby that has a floor of its own: x, z, radius. Nothing grows through these.
 local pads = {
-	{ Island.floor.x, Island.floor.z, Island.floor.radius },
-	{ -107, 4, 17 },
-	{ 107, 4, 17 },
-	{ -72, -46, 10 },
-	{ 72, -46, 10 },
-	{ 58, 62, 9 },
-	{ -56, 62, 10 },
-	{ -104, 33, 8 },
-	{ 108, 38, 11 },
+	{ Island.floor.x, Island.floor.z, Island.floor.radius + 4 },
+	{ -117, -6, 17 },
+	{ 117, -6, 17 },
+	{ -80, -50, 10 },
+	{ 80, -50, 10 },
+	{ 70, 80, 9 },
+	{ -70, 80, 10 },
+	{ -108, 50, 10 },
+	{ 109, 47, 12 },
+	{ -52, 124, 13 },
+	{ 51, 118, 11 },
 }
 
 -- The way from the arrival mat to each portal. Paw prints follow it.
 Island.trails = {
-	two = { points = { { -9, 61 }, { -40, 50 }, { -47, 10 } } },
-	four = { points = { { 9, 61 }, { 40, 50 }, { 47, 10 } } },
+	two = { points = { { -9, 61 }, { -44, 52 }, { -51, 9 } } },
+	four = { points = { { 9, 61 }, { 44, 52 }, { 51, 9 } } },
 } :: { [string]: { points: { { number } } } }
 
 -- Point on a trail's curve, t from 0 to 1.
@@ -132,7 +134,7 @@ function Island.height(x: number, z: number): (number, number)
 	local cliff = (math.floor(level) + smooth(0.32, 0.72, level % 1)) * step - shift
 	h += (rise * 0.45 + math.max(0, cliff) * 0.55) * land
 	-- Keep the ground level around the plaza, the terrace and the footpaths.
-	local plaza = smooth(122, 150, math.sqrt(x * x + z * z))
+	local plaza = smooth(138, 164, math.sqrt(x * x + z * z))
 	local terrace = math.max(smooth(72, 100, math.abs(x)), smooth(112, 138, -z), smooth(-50, -30, z))
 	h = -0.6 + (h + 0.6) * math.min(plaza, terrace)
 	if h > -0.6 then
@@ -205,7 +207,7 @@ local function sea()
 	terrain.WaterReflectance = 0.35
 	terrain.WaterWaveSize = 0.16
 	terrain.WaterWaveSpeed = 9
-	terrain:SetMaterialColor(Material.Grass, Color3.fromHex("7DC75F"))
+	terrain:SetMaterialColor(Material.Grass, Color3.fromHex("6FD14C"))
 	terrain:SetMaterialColor(Material.LeafyGrass, Color3.fromHex("5DB069"))
 	terrain:SetMaterialColor(Material.Sand, Color3.fromHex("F2DFAE"))
 	terrain:SetMaterialColor(Material.Rock, Color3.fromHex("B3A394"))

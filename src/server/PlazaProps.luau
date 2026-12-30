@@ -25,15 +25,15 @@ function Props.light()
 	Lighting.ShadowSoftness = 0.25
 	Lighting.GlobalShadows = true
 	local air = Instance.new("Atmosphere")
-	air.Density = 0.24
+	air.Density = 0.2
 	air.Offset = 0.15
 	air.Color = Color3.fromHex("CFE6FF")
 	air.Decay = Color3.fromHex("9FC4EE")
-	air.Haze = 0.7
+	air.Haze = 0.25
 	air.Glare = 0.1
 	air.Parent = Lighting
 	local grade = Instance.new("ColorCorrectionEffect")
-	grade.Saturation = 0.12
+	grade.Saturation = 0.26
 	grade.Contrast = 0.07
 	grade.TintColor = Color3.fromHex("FFFAF2")
 	grade.Parent = Lighting
@@ -57,23 +57,25 @@ end
 -- Leaves are smooth, like dabs of paint. The grass textures came out dark on phones.
 -- Planting ------------------------------------------------------------------------------------------
 
+-- A slim trunk that forks into flat, wide crowns.
 function Props.tree(base: CFrame, size: number, leaf: string, light: string)
 	local function spot(x: number, y: number, z: number): Vector3
 		return (base * C(x * size, y * size, z * size)).Position
 	end
-	rod("Trunk", spot(0, -0.1, 0), spot(0.03, 0.62, 0), size * 0.17, "8C5B3E", true, Material.Wood)
-	rod("Branch", spot(0.03, 0.5, 0), spot(0.32, 0.84, 0.08), size * 0.1, "8C5B3E", false, Material.Wood)
-	rod("Branch", spot(0.03, 0.55, 0), spot(-0.3, 0.9, -0.06), size * 0.09, "8C5B3E", false, Material.Wood)
-	for i, puff in ipairs({
-		{ 0, 1.12, 0, 0.98 },
-		{ 0.42, 0.96, 0.1, 0.66 },
-		{ -0.42, 1, -0.06, 0.7 },
-		{ 0.06, 0.95, -0.4, 0.62 },
-		{ -0.06, 0.92, 0.4, 0.6 },
-		{ 0.12, 1.42, 0.06, 0.66 },
+	local bark = "7A5038"
+	local fork = spot(0.05, 0.62, 0)
+	rod("Trunk", spot(0, -0.1, 0), fork, size * 0.13, bark, true)
+	ball("Trunk", C(fork), size * 0.13, bark)
+	for i, crown in ipairs({
+		{ 0.04, 1.44, 0, 1.2, 0.36 },
+		{ 0.6, 1.1, 0.12, 0.86, 0.28 },
+		{ -0.56, 1.2, -0.1, 0.92, 0.3 },
+		{ 0.08, 1.02, -0.5, 0.7, 0.24 },
+		{ -0.1, 0.96, 0.52, 0.74, 0.25 },
 	}) do
-		local tint = if i == 6 or i == 2 then light else leaf
-		ball("Leaves", C(spot(puff[1], puff[2], puff[3])), puff[4] * size, tint)
+		rod("Branch", fork, spot(crown[1] * 0.9, crown[2], crown[3] * 0.9), size * 0.075, bark)
+		local shape = V(crown[4] * size, crown[5] * size, crown[4] * size * 0.9)
+		blob("Leaves", C(spot(crown[1], crown[2], crown[3])), shape, if i == 1 or i == 4 then light else leaf)
 	end
 end
 
@@ -396,14 +398,14 @@ function Props.landscape()
 	end
 	-- A few round trees frame the lobby. The lawn around the floor stays open.
 	for i, spot in ipairs({
-		{ -118, 38 },
-		{ 118, 36 },
-		{ -96, 70 },
-		{ 98, 72 },
-		{ -58, 100 },
-		{ 58, 102 },
-		{ -112, -30 },
-		{ 114, -34 },
+		{ -142, 46 },
+		{ 142, 44 },
+		{ -116, 88 },
+		{ 116, 92 },
+		{ -78, 122 },
+		{ 80, 122 },
+		{ -122, -34 },
+		{ 124, -36 },
 	}) do
 		local tone = greens[i % 3 + 1]
 		Props.tree(ground(spot[1], spot[2]), 15 + i % 3 * 2, tone[1], tone[2])

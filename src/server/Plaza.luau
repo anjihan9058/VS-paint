@@ -25,31 +25,63 @@ local function floor()
 	-- Joins the floor to the foot of the hall, so no lawn shows in between.
 	Build.part("Floor", V(106, 2, 22), C(0, -1.06, -49), "A9DAF8", true)
 	-- The lighter middle has a wavy outline, like paint poured from a tin.
-	for i, spot in ipairs({ { 0, 2, 104 }, { -16, -6, 90 }, { 17, 8, 88 }, { 14, -14, 78 } }) do
+	for i, spot in ipairs({ { 0, -14, 116 }, { -20, -20, 100 }, { 21, -7, 98 }, { 16, -30, 88 } }) do
 		disc("FloorMiddle", base * C(spot[1], -0.95 + i * 0.001, spot[2]), spot[3], 2, "FFEFD4", true)
 	end
-	-- Orange on the left and blue on the right, like the two halves of a drawing. Low enough to walk over.
-	local halves = {}
-	for i = 0, 89 do
-		halves[i + 1] = if i < 45 then "6DB3F8" else "FF8F6B"
+	-- Faint dabs, so the floor does not read as one flat sheet.
+	for i = 1, 40 do
+		local a = i * 2.4
+		local far = radius - 15 + (i * 7 % 5) * 2.2
+		local spot = base * C(math.sin(a) * far, 0, math.cos(a) * far)
+		disc("FloorDab", spot * C(0, -0.035 + i * 0.001, 0), 3.5 + (i * 5 % 4) * 1.7, 0.1, "B9E4FC")
 	end
-	Build.ring("Kerb", base * C(0, -1, 0), radius, 3.6, 1.8, 90, halves, true, nil, function(degree)
-		return degree < 134 or degree > 226
-	end)
+	for i = 1, 16 do
+		local a = i * 2.4
+		local far = 10.5 * math.sqrt(i)
+		local spot = base * C(math.sin(a) * far, 0, math.cos(a) * far - 14)
+		disc("FloorDab", spot * C(0, 0.01 + i * 0.001, 0), 5 + (i * 5 % 4) * 1.8, 0.1, "FFF5E3")
+	end
+	-- Rounded steps around the floor, orange on the left and blue on the right like the halves of a drawing. Low
+	-- enough to walk over from either side. They leave room for the hall, the fountain and the stage.
+	local steps, round = 80, 0.85
+	for _, tier in ipairs({
+		{ reach = radius - 2.6, width = 3.6, top = 0.75, left = "FFC3A6", right = "BFE2FF" },
+		{ reach = radius + 1.4, width = 4.8, top = 1.6, left = "FF8558", right = "4FA5F7" },
+		-- The lawn is lower, so a last step leads down to it.
+		{ reach = radius + 5, width = 3, top = 0.35, left = "FFF1D8", right = "FFF1D8" },
+	}) do
+		local span = 2 * (tier.reach + tier.width / 2) * math.tan(math.pi / steps) + 0.04
+		for i = 0, steps - 1 do
+			local degree = (i + 0.5) * 360 / steps
+			local gap = degree > 140 and degree < 220 or math.abs(degree - 53) < 8 or math.abs(degree - 307) < 9.5
+			if not gap then
+				local hex = if i < steps / 2 then tier.right else tier.left
+				local spot = base * CFrame.Angles(0, rad(degree), 0)
+				local edge = if tier.top > 0.5 then round / 2 else 0
+				local size = V(span, tier.top + 1.1, tier.width - edge)
+				Build.part("Kerb", size, spot * C(0, (tier.top - 1.1) / 2, tier.reach + edge / 2), hex, true)
+				-- A rod along the edge that faces the floor makes it round.
+				if edge > 0 then
+					local rim = spot * C(0, tier.top - edge, tier.reach - tier.width / 2 + edge)
+					disc("KerbEdge", rim * CFrame.Angles(0, 0, math.pi / 2), round, span, hex).CastShadow = false
+				end
+			end
+		end
+	end
 	-- Few and large. They stay off the paw prints, so the way to the portals is plain.
 	for _, spot in ipairs({
-		{ -11, 25, 40, 12, sky },
-		{ 15, 3, 200, 13, gold },
-		{ -13, -20, 110, 11, lilac },
-		{ 22, 74, 248, 8, pink },
+		{ -12, 32, 40, 14, "3D9BFF" },
+		{ 17, 6, 200, 14, "FFBF1F" },
+		{ -15, -19, 110, 12, "A46BF5" },
+		{ 28, 84, 248, 10, "FF6FAE" },
 	}) do
 		Props.blot(at(spot[1] :: number, spot[2] :: number, spot[3] :: number), spot[5] :: string, spot[4] :: number)
 	end
 	-- A few low flowering bushes along the outside of the kerb.
-	for _, bed in ipairs({ { 63, pink }, { 82, gold }, { 100, coral }, { 14, lilac } }) do
+	for _, bed in ipairs({ { 98, gold }, { 118, pink }, { 13, lilac } }) do
 		for _, side in ipairs({ -1, 1 }) do
 			local turn = base * CFrame.Angles(0, rad(side * (bed[1] :: number)), 0)
-			Props.bush(turn * C(0, -0.7, radius + 6), 4.2, "6CC46A", bed[2] :: string)
+			Props.bush(turn * C(0, -0.7, radius + 9.5), 4.6, "6CC46A", bed[2] :: string)
 		end
 	end
 end
@@ -179,13 +211,13 @@ function Plaza.build(join: (Player, number) -> (), menu: (Player, string, string
 	Props.landscape()
 	floor()
 	-- Out of the middle, so the floor stays open.
-	fountain(at(-56, 62))
+	fountain(at(-70, 80))
 	trails()
 	Hall.build()
-	Town.portal(2, at(-54, -4, 32), { hex = coral, dark = "E8503A", light = "FFD0A0" }, join)
-	Town.portal(4, at(54, -4, -32), { hex = mint, dark = "1FA98A", light = "B4FAE0" }, join)
+	Town.portal(2, at(-58, -6, 32), { hex = coral, dark = "E8503A", light = "FFD0A0" }, join)
+	Town.portal(4, at(58, -6, -32), { hex = mint, dark = "1FA98A", light = "B4FAE0" }, join)
 	Town.house(
-		at(-107, 4, 66),
+		at(-117, -6, 66),
 		{
 			wall = "FFE3EA",
 			roof = "E9708F",
@@ -199,7 +231,7 @@ function Plaza.build(join: (Player, number) -> (), menu: (Player, string, string
 		end
 	)
 	Town.house(
-		at(107, 4, -66),
+		at(117, -6, -66),
 		{
 			wall = "FFF0CC",
 			roof = "F08A4B",
@@ -212,10 +244,10 @@ function Plaza.build(join: (Player, number) -> (), menu: (Player, string, string
 			menu(player, "shop")
 		end
 	)
-	Town.easel(at(-72, -46, 34), coral)
-	Town.easel(at(72, -46, -34), sky)
+	Town.easel(at(-80, -50, 34), coral)
+	Town.easel(at(80, -50, -34), sky)
 	-- On the edge of the floor, to the right of the arrival mat.
-	Showcase.build(at(58, 62, -78), function(player, id)
+	Showcase.build(at(70, 80, -98), function(player, id)
 		menu(player, "try", id)
 	end)
 	Art.build()
