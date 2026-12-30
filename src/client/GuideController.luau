@@ -13,13 +13,13 @@ local function sign(anchor: BasePart, parent: Instance): BillboardGui
 	local gui = Instance.new("BillboardGui")
 	gui.Name = "StartSign"
 	gui.Adornee = anchor
-	gui.Size = UDim2.fromOffset(124, 34)
+	gui.Size = UDim2.fromOffset(112, 30)
 	gui.AlwaysOnTop = true
 	gui.MaxDistance = 170
 	gui.ResetOnSpawn = false
-	local pill = UI.box(gui, 2, 2, 120, 30, UI.gold, 15)
+	local pill = UI.box(gui, 2, 2, 108, 26, UI.gold, 13)
 	UI.outline(pill, 2.5)
-	UI.text(pill, "들어가면 시작!", 4, 0, 112, 30, 16)
+	UI.text(pill, "들어가면 시작!", 4, 0, 100, 26, 14)
 	gui.Parent = parent
 	return gui
 end

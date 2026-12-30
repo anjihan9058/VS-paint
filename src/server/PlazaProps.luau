@@ -54,6 +54,7 @@ function Props.light()
 	clouds.Parent = workspace.Terrain
 end
 
+-- Leaves are smooth, like dabs of paint. The grass textures came out dark on phones.
 -- Planting ------------------------------------------------------------------------------------------
 
 function Props.tree(base: CFrame, size: number, leaf: string, light: string)
@@ -72,7 +73,7 @@ function Props.tree(base: CFrame, size: number, leaf: string, light: string)
 		{ 0.12, 1.42, 0.06, 0.66 },
 	}) do
 		local tint = if i == 6 or i == 2 then light else leaf
-		ball("Leaves", C(spot(puff[1], puff[2], puff[3])), puff[4] * size, tint, Material.LeafyGrass)
+		ball("Leaves", C(spot(puff[1], puff[2], puff[3])), puff[4] * size, tint)
 	end
 end
 
@@ -81,8 +82,8 @@ function Props.pine(base: CFrame, size: number, leaf: string)
 	for i = 0, 4 do
 		local wide = size * (0.92 - i * 0.18)
 		local tier = base * C(0, size * (0.4 + i * 0.24), 0)
-		disc("Pine", tier, wide, size * 0.15, leaf, false, Material.LeafyGrass)
-		disc("Pine", tier * C(0, size * 0.13, 0), wide * 0.72, size * 0.13, leaf, false, Material.LeafyGrass)
+		disc("Pine", tier, wide, size * 0.15, leaf)
+		disc("Pine", tier * C(0, size * 0.13, 0), wide * 0.72, size * 0.13, leaf)
 	end
 end
 
@@ -94,8 +95,8 @@ function Props.palm(base: CFrame, size: number)
 		local turn = C(b.Position) * CFrame.Angles(0, i * math.pi * 2 / 7, 0)
 		local near = turn * CFrame.Angles(rad(12), 0, 0) * C(0, 0, -size * 0.17)
 		local far = turn * C(0, size * 0.02, -size * 0.32) * CFrame.Angles(rad(-34), 0, 0) * C(0, 0, -size * 0.15)
-		part("PalmLeaf", V(size * 0.17, size * 0.02, size * 0.34), near, "5CB56A", false, Material.LeafyGrass)
-		part("PalmLeaf", V(size * 0.12, size * 0.02, size * 0.32), far, "6FC873", false, Material.LeafyGrass)
+		part("PalmLeaf", V(size * 0.17, size * 0.02, size * 0.34), near, "5CB56A")
+		part("PalmLeaf", V(size * 0.12, size * 0.02, size * 0.32), far, "6FC873")
 	end
 	for i = 0, 2 do
 		local spot = b * CFrame.Angles(0, i * 2.1, 0) * C(0, -size * 0.05, size * 0.06)
@@ -104,9 +105,9 @@ function Props.palm(base: CFrame, size: number)
 end
 
 function Props.bush(base: CFrame, size: number, leaf: string, bloom: string?)
-	ball("Bush", base * C(0, size * 0.22, 0), size * 1.1, leaf, Material.LeafyGrass)
-	ball("Bush", base * C(size * 0.62, size * 0.12, size * 0.12), size * 0.8, leaf, Material.LeafyGrass)
-	ball("Bush", base * C(-size * 0.56, size * 0.1, size * 0.06), size * 0.72, leaf, Material.LeafyGrass)
+	ball("Bush", base * C(0, size * 0.22, 0), size * 1.1, leaf)
+	ball("Bush", base * C(size * 0.62, size * 0.12, size * 0.12), size * 0.8, leaf)
+	ball("Bush", base * C(-size * 0.56, size * 0.1, size * 0.06), size * 0.72, leaf)
 	if bloom then
 		for i = 0, 6 do
 			local turn = CFrame.Angles(0, i * 0.9 - 1.2, 0) * CFrame.Angles(rad(-28 - (i % 3) * 20), 0, 0)
@@ -117,8 +118,8 @@ function Props.bush(base: CFrame, size: number, leaf: string, bloom: string?)
 end
 
 function Props.hedge(base: CFrame, length: number, bloom: string)
-	part("Hedge", V(length, 2, 1.8), base * C(0, 1, 0), "55AC62", true, Material.LeafyGrass)
-	part("HedgeTop", V(length - 0.5, 0.5, 1.3), base * C(0, 2.2, 0), "74C774", false, Material.LeafyGrass)
+	part("Hedge", V(length, 2, 1.8), base * C(0, 1, 0), "55AC62", true)
+	part("HedgeTop", V(length - 0.5, 0.5, 1.3), base * C(0, 2.2, 0), "74C774")
 	local count = math.floor(length / 2.2)
 	for i = 1, count do
 		local x = (i - (count + 1) / 2) * 2.2
@@ -138,8 +139,8 @@ end
 function Props.bed(base: CFrame, radius: number, first: string, second: string)
 	Build.ring("BedWall", base * C(0, -0.4, 0), radius, 0.8, 1.5, 14, { "FFF4DA", "F3DDB4" }, true, Material.Limestone)
 	disc("BedSoil", base * C(0, 0.4, 0), radius * 2, 0.9, "7A5440", true, Material.Ground)
-	ball("BedBush", base * C(0, 1.5, 0), radius * 0.95, "5CB56A", Material.LeafyGrass)
-	ball("BedBush", base * C(0, 2.5, 0), radius * 0.66, "86D47F", Material.LeafyGrass)
+	ball("BedBush", base * C(0, 1.5, 0), radius * 0.95, "5CB56A")
+	ball("BedBush", base * C(0, 2.5, 0), radius * 0.66, "86D47F")
 	local count = math.floor(radius * 3)
 	for i = 0, count - 1 do
 		local turn = CFrame.Angles(0, i * math.pi * 2 / count, 0)

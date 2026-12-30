@@ -161,7 +161,7 @@ function Build.tent(name: string, tip: CFrame, radius: number, drop: number, hex
 		rim[i] = (tip * C(math.sin(a) * radius, -drop, math.cos(a) * radius)).Position
 	end
 	for i = 1, n do
-		Build.triangle(name, tip.Position, rim[i - 1], rim[i], hexes[(i - 1) % #hexes + 1], 0.22, Enum.Material.Fabric)
+		Build.triangle(name, tip.Position, rim[i - 1], rim[i], hexes[(i - 1) % #hexes + 1], 0.22)
 	end
 end
 
@@ -288,7 +288,7 @@ end
 function Build.pencil(cf: CFrame, hex: string, diameter: number, length: number)
 	Build.disc("PencilBody", cf * C(0, length / 2, 0), diameter, length, hex, true)
 	Build.disc("PencilBand", cf * C(0, length * 0.16, 0), diameter * 1.05, length * 0.05, "FFF4DA")
-	local steps = math.clamp(math.ceil(diameter * 1.6), 3, 12)
+	local steps = math.clamp(math.ceil(diameter * 2.4), 5, 12)
 	Build.cone("PencilWood", cf * C(0, length, 0), diameter * 0.98, diameter * 0.95, steps, "F0CC98", diameter * 0.3)
 	Build.cone(
 		"PencilLead",

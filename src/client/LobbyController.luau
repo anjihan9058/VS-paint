@@ -45,8 +45,8 @@ local function sheet(parent: Instance, mode: number, x: number, y: number, size:
 end
 
 local function modeCard(app: any, layout: any, mode: number, y: number): TextLabel
-	local x, row, gap = layout.x, layout.row, layout.gap
-	local w = layout.width - row - gap
+	local x, row = layout.x, layout.row
+	local w = layout.width
 	local color = if mode == 2 then UI.coral else UI.mint
 	local main = UI.button(app.root, "", x, y, w, row, color, function()
 		play(app, "QueueJoin", mode)
@@ -69,10 +69,6 @@ local function modeCard(app: any, layout: any, mode: number, y: number): TextLab
 	title.Name = "Title"
 	local pill = UI.box(main, left, row * 0.48, w - left - 8, row * 0.37, UI.ink, 13)
 	local status = UI.text(pill, "", 3, 0, w - left - 14, row * 0.37, 14, UI.white)
-	local bot = UI.button(app.root, "봇 연습", x + w + gap, y, row, row, UI.lilac, function()
-		play(app, "BotJoin", mode)
-	end, "bot")
-	bot.Name = "Bot" .. mode
 	return status
 end
 
@@ -184,16 +180,13 @@ local function queueHud(app: any): any
 		end
 	end
 	local tip = UI.text(card, "", 14, height - (if compact then 84 else 91), width - 28, if compact then 22 else 26, 15)
-	local third = (width - 44) / 3
+	local half = (width - 36) / 2
 	local rowY = height - 60
-	UI.button(card, "대기 취소", 14, rowY, third, 46, UI.white, function()
+	UI.button(card, "대기 취소", 14, rowY, if app.state.first then width - 28 else half, 46, UI.white, function()
 		app.send("QueueLeave")
 	end)
-	UI.button(card, "봇이랑 하기", 22 + third, rowY, third, 46, UI.lilac, function()
-		play(app, "BotJoin", mode)
-	end)
 	local other = if mode == 2 then 4 else 2
-	local suggest = UI.button(card, other .. "인으로 변경", 30 + third * 2, rowY, third, 46, UI.gold, function()
+	local suggest = UI.button(card, other .. "인으로 변경", 22 + half, rowY, half, 46, UI.gold, function()
 		app.switchTo = other
 		app.send("QueueLeave")
 	end)

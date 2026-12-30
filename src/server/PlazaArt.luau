@@ -28,6 +28,105 @@ local function stroke(cf: CFrame, hex: string, light: string, width: number, len
 	end
 end
 
+-- A painted path: a wet edge, a lighter middle and a few drops beside it.
+function Art.road(points: { Vector3 }, hex: string, edge: string)
+	for i = 1, #points - 1 do
+		local a, b = points[i], points[i + 1]
+		local cf = CFrame.lookAt((a + b) / 2, b)
+		local long = (b - a).Magnitude
+		-- The width wavers a little, as it does by hand.
+		local wide = 5.6 + math.sin(i * 1.7) * 0.35
+		part("Road", V(wide, 0.08, long + 0.7), cf * C(0, 0.045, 0), edge)
+		part("Road", V(wide - 0.9, 0.08, long + 0.5), cf * C(math.sin(i * 0.9) * 0.12, 0.08, 0), hex)
+		if i % 4 == 2 then
+			local out = if i % 8 == 2 then 1 else -1
+			disc("RoadDrop", cf * C(out * (wide / 2 + 1.1), 0.05, 0), 1.1, 0.08, edge)
+			disc("RoadDrop", cf * C(out * (wide / 2 + 2.1), 0.05, 0.9), 0.55, 0.08, edge)
+		end
+	end
+end
+
+-- Crayon lines on the ground. Points are in studs around cf.
+local function line(cf: CFrame, points: { { number } }, hex: string, wide: number)
+	for i = 1, #points - 1 do
+		local a = V(points[i][1], 0.09, points[i][2])
+		local b = V(points[i + 1][1], 0.09, points[i + 1][2])
+		local spot = CFrame.lookAt((a + b) / 2, b)
+		part("Crayon", V(wide, 0.08, (b - a).Magnitude + wide * 0.6), cf * spot, hex)
+	end
+end
+
+local function star(cf: CFrame, hex: string, size: number)
+	local points = {}
+	for i = 0, 10 do
+		local a = i * math.pi / 5
+		local r = if i % 2 == 0 then size else size * 0.45
+		points[i + 1] = { math.sin(a) * r, -math.cos(a) * r }
+	end
+	line(cf, points, hex, size * 0.13)
+end
+
+local function curl(cf: CFrame, hex: string, size: number)
+	local points = {}
+	for i = 0, 17 do
+		local a, r = i * 0.75, size * (i + 1) / 18
+		points[i + 1] = { math.sin(a) * r, -math.cos(a) * r }
+	end
+	line(cf, points, hex, size * 0.12)
+end
+
+local function sun(cf: CFrame, hex: string, size: number)
+	local points = {}
+	for i = 0, 10 do
+		local a = i * math.pi / 5
+		points[i + 1] = { math.sin(a) * size * 0.5, -math.cos(a) * size * 0.5 }
+		if i > 0 then
+			local x, z = math.sin(a), -math.cos(a)
+			line(cf, { { x * size * 0.72, z * size * 0.72 }, { x * size, z * size } }, hex, size * 0.1)
+		end
+	end
+	line(cf, points, hex, size * 0.1)
+end
+
+-- Two players, one heart: each half has its own colour.
+local function heart(cf: CFrame, size: number)
+	for _, side in ipairs({ -1, 1 }) do
+		local points = {}
+		for i = 0, 11 do
+			local a = i * math.pi / 11
+			local x = 16 * math.sin(a) ^ 3
+			local y = 13 * math.cos(a) - 5 * math.cos(2 * a) - 2 * math.cos(3 * a) - math.cos(4 * a)
+			points[i + 1] = { side * (x / 16 * size + 0.12), -y / 16 * size }
+		end
+		line(cf, points, if side < 0 then "FF9A52" else "76B4FF", size * 0.15)
+	end
+end
+
+-- A tin of watercolours with its lid propped open behind the pans.
+local function tin(cf: CFrame, width: number)
+	local w, d = width, width * 0.52
+	part("Tin", V(w, 1.6, d), cf * C(0, 0.8, 0), ink, true)
+	part("TinTray", V(w - 0.8, 0.2, d - 0.8), cf * C(0, 1.62, 0), "FFFFFF", true)
+	for i = 0, 9 do
+		local col, row = i % 5, i // 5
+		local tint = ({ coral, "FF9A52", gold, "B7E27A", mint, sky, "5C7CF0", lilac, pink, "8D5B3A" })[i + 1]
+		local cell = (w - 1.6) / 5
+		local spot = cf * C((col - 2) * cell, 1.76, (row - 0.5) * (d - 1.4) / 2)
+		part("Pan", V(cell - 0.5, 0.3, (d - 2) / 2 - 0.2), spot, "D5DBE8")
+		part("PanPaint", V(cell - 1, 0.34, (d - 2) / 2 - 0.7), spot * C(0, 0.06, 0), tint)
+		-- A used pan shows a dent of wet paint.
+		blob("PanShine", spot * C(-cell * 0.12, 0.22, 0.1), V(cell * 0.4, 0.16, d * 0.13), "FFFFFF").Transparency = 0.55
+	end
+	local lid = cf * C(0, 1.5, -d / 2) * CFrame.Angles(rad(-18), 0, 0)
+	part("TinLid", V(w, d, 0.6), lid * C(0, d / 2, -0.3), ink, true)
+	part("TinTray", V(w - 0.8, d - 0.8, 0.2), lid * C(0, d / 2, 0.05), "FFFFFF")
+	for i, tint in ipairs({ pink, sky, gold }) do
+		local spot = lid * C((i - 2) * w * 0.3, d * 0.5, 0.18)
+		blob("Mix", spot, V(w * 0.24, d * 0.52, 0.16), tint)
+		blob("Mix", spot * C(w * 0.05, -d * 0.1, 0.04), V(w * 0.12, d * 0.24, 0.16), crayons[i * 2])
+	end
+end
+
 -- A brush lying on its side. The bristles end at cf and the handle runs towards +Z.
 local function brush(cf: CFrame, hex: string, wood: string, size: number)
 	local lie = cf * C(0, size * 0.52, 0) * CFrame.Angles(rad(80), 0, 0)
@@ -174,6 +273,29 @@ function Art.sheet(cf: CFrame, index: number, size: number)
 	end
 end
 
+-- A brush as long as a bridge, touching the rainbow it has just painted. `tip` points along the handle.
+local function skyBrush(tip: CFrame, size: number)
+	local colours = { "FF7A6B", "FFB457", "FFE169", "7FD88F", "6FB6F7", "B493F3" }
+	for i, hex in ipairs(colours) do
+		local x = (i - 3.5) * size * 0.17
+		local tall = size * (1.7 - math.abs(i - 3.5) * 0.12)
+		blob("SkyBrush", tip * C(x, size * 0.75, 0), V(size * 0.3, tall, size * 0.42), hex)
+	end
+	part(
+		"SkyBrush",
+		V(size * 1.16, size * 0.9, size * 0.5),
+		tip * C(0, size * 1.75, 0),
+		"D5DBE8",
+		false,
+		Material.Metal
+	)
+	part("SkyBrush", V(size * 1.22, size * 0.14, size * 0.56), tip * C(0, size * 1.95, 0), "AEB7CA")
+	part("SkyBrush", V(size * 0.9, size * 0.5, size * 0.44), tip * C(0, size * 2.4, 0), coral)
+	disc("SkyBrush", tip * C(0, size * 3.7, 0), size * 0.5, size * 2.4, coral)
+	disc("SkyBrush", tip * C(0, size * 4.7, 0), size * 0.54, size * 0.24, gold)
+	ball("SkyBrush", tip * C(0, size * 4.95, 0), size * 0.5, coral)
+end
+
 -- Finished pictures pegged to a line between neighbouring lamps.
 function Art.gallery(points: { Vector3 }, first: number)
 	for i = 1, #points - 1 do
@@ -200,6 +322,18 @@ function Art.build()
 	-- Props.landscape leaves the lawn around these two clear.
 	mug(at(-55, 62, 20) * C(0, -0.8, 0), sky, 9)
 	mug(at(55, 62, -20) * C(0, -0.8, 0), pink, 9)
+	tin(at(-50, 1, 54), 11)
+	-- Crayon doodles on the squared paper. The heart in the middle is drawn by two people.
+	heart(at(0, 36.6), 3.1)
+	star(at(-12.5, 47, 12), gold, 2.3)
+	sun(at(13, 47.5), "FF9A52", 2.6)
+	curl(at(13.5, 58.5), sky, 2.4)
+	star(at(-10, 59, -14), pink, 1.8)
+	curl(at(-38, 27), lilac, 2.4)
+	star(at(39, 26, 20), coral, 2.2)
+	sun(at(44, 9), gold, 2.4)
+	-- Above HALF, where the rainbow shows between the hall and the hill.
+	skyBrush(C(-54, 111, -203) * CFrame.Angles(0, 0, rad(62)), 13)
 	-- Colour pencils stand along the kerb, except at the footpaths and the buildings.
 	for i = 0, 35 do
 		local degree = i * 10 + 5

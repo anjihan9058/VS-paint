@@ -34,7 +34,7 @@ local wheel = {
 }
 
 local function floor()
-	disc("Paving", C(0, -1, 0), 128, 2, "F4E8CE", true, Material.Pavement)
+	disc("Paving", C(0, -1, 0), 128, 2, "FFFAEE", true)
 	-- Kerb with openings for the footpaths.
 	Build.ring("Kerb", C(0, -0.8, 0), 63.6, 1.8, 1.4, 60, { "FFF4DA", "F0DDB8" }, true, Material.Limestone)
 	-- The colour wheel runs on in a painted ring. Three stones share each hue.
@@ -44,10 +44,12 @@ local function floor()
 	end
 	Build.ring("Band", C(0, -0.1, 0), 52, 2.4, 0.16, 48, hues, false)
 	Build.ring("Band", C(0, -0.1, 0), 31.5, 1.6, 0.16, 36, { ink }, false)
-	-- Pale rays between the two bands.
-	for i = 0, 23 do
-		local turn = CFrame.Angles(0, (i + 0.5) * math.pi / 12, 0)
-		part("Ray", V(1, 0.1, 18.6), turn * C(0, 0.01, 41.9), "E8D5AE", false, Material.Limestone)
+	-- The ground is a page of squared paper.
+	for i = -9, 9 do
+		local across = i * 6.6
+		local long = 2 * math.sqrt(62.5 * 62.5 - across * across)
+		part("Grid", V(0.28, 0.06, long), C(across, 0, 0), "A6CBE8")
+		part("Grid", V(long, 0.06, 0.28), C(0, 0.004, across), "A6CBE8")
 	end
 	for i = 0, 11 do
 		local turn = CFrame.Angles(0, (i + 0.5) * math.pi / 6, 0)
@@ -113,8 +115,15 @@ end
 -- Cat paws lead from the arrival mat to each portal, and paint footprints to the hall.
 local function trails()
 	for _, side in ipairs({ -1, 1 }) do
-		local tint = if side < 0 then coral else mint
+		local tint = if side < 0 then "FFE9DC" else "E6FFF6"
 		local a, b, c = V(side * 4, 0, 42), V(side * 27, 0, 38), V(side * 31, 0, 8)
+		-- One wide brush stroke lies under the prints, so the way reads from the first look.
+		local points = {}
+		for i = 0, 22 do
+			local t = i / 22
+			points[i + 1] = a:Lerp(b, t):Lerp(b:Lerp(c, t), t)
+		end
+		Art.road(points, if side < 0 then "FF9478" else "6FDDBE", if side < 0 then "F0674A" else "2FB892")
 		for i = 0, 11 do
 			local t = i / 11
 			local spot = a:Lerp(b, t):Lerp(b:Lerp(c, t), t)
@@ -239,7 +248,7 @@ end
 
 Plaza.setCounts = Town.setCounts
 
-function Plaza.build(join: (Player, number) -> (), menu: (Player, string, string?) -> (), bots: (Player, number) -> ())
+function Plaza.build(join: (Player, number) -> (), menu: (Player, string, string?) -> ())
 	Props.light()
 	Island.build()
 	Props.landscape()
@@ -249,7 +258,6 @@ function Plaza.build(join: (Player, number) -> (), menu: (Player, string, string
 	Hall.build()
 	Town.portal(2, at(-32, -6, 20), { hex = coral, dark = "E8503A", light = "FFD0A8" }, join)
 	Town.portal(4, at(32, -6, -20), { hex = mint, dark = "1FA98A", light = "C4FFE9" }, join)
-	Town.robot(at(-50, 2, 44), bots)
 	Town.house(
 		at(-72, -5, 74),
 		{

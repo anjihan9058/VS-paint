@@ -55,8 +55,8 @@ local function setup(newcomers: { [number]: boolean }, blocked: ((number, number
 		RoundLock = { acquire = function() end, release = function() end },
 		Plaza = {
 			setCounts = function() end,
-			build = function(join, _menu, bots)
-				world.portal, world.robot = join, bots
+			build = function(join)
+				world.portal = join
 			end,
 		},
 		Network = {
@@ -184,7 +184,7 @@ local function setup(newcomers: { [number]: boolean }, blocked: ((number, number
 end
 
 return function()
-	-- A newcomer waits a few seconds and then plays with a bot. That stays practice, as with the robot.
+	-- A newcomer waits a few seconds and then plays with a bot. That stays practice.
 	local w = setup({ [1] = true })
 	local one = w.enter(1)
 	w.portal(one, 2)
@@ -249,12 +249,4 @@ return function()
 	local a, b = w.last(1, "MatchState"), w.last(2, "MatchState")
 	assert(a.bots and b.bots and a.id ~= b.id)
 	assert(w.last(3, "MatchState").state == "Lobby" and w.play.inLobby(w.online[3]))
-
-	-- The robot still starts at once, and playing again there does too.
-	w = setup({})
-	w.robot(w.enter(1), 4)
-	assert(w.last(1, "MatchState").state == "Preparing")
-	w.finish({ 1 })
-	w.listeners.ExitMatch(w.online[1], w.last(1, "RevealResult").id, true)
-	assert(w.last(1, "MatchState").state == "Preparing")
 end

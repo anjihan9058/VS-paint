@@ -89,15 +89,14 @@ local function roll(n: number): number
 	return rng:NextInteger(1, n)
 end
 
--- Seats without a person go to bots. `practice` marks a round that was asked for without waiting.
-local function start(ids: { number }, mode: number, practice: boolean?)
+-- Seats without a person go to bots.
+local function start(ids: { number }, mode: number)
 	local stamp = now()
 	local key = HttpService:GenerateGUID(false)
 	local topic = Match.topic(ids, recent, #Topics, roll)
 	local m = if #ids < mode
 		then Match.withBots(ids, mode, key, topic, stamp, roll)
 		else Match.new(ids, key, topic, stamp, roll)
-	m.practice = practice == true
 	Match.rotateChallenge(m, previousChallenge)
 	matches[m.id] = m
 	for _, id in ipairs(ids) do
@@ -170,33 +169,6 @@ local function join(player: Player, mode: any)
 	end
 end
 
--- One player, no waiting. Bots sketch the remaining regions when the round is revealed.
-local function botJoin(player: Player, mode: any)
-	if mode ~= 2 and mode ~= 4 then
-		return
-	end
-	local id = player.UserId
-	if byId[id] or joining[player] then
-		return
-	end
-	if not hooks.canPlay(player) then
-		Net.notice(player, "아직 시작할 수 없어요. 프로필과 공개 설정을 확인해 주세요.")
-		return
-	end
-	if Queue.leave(queue, id) then
-		counts()
-	end
-	tokens += 1
-	local token = tokens
-	joining[player] = token
-	hooks.refresh(player)
-	if joining[player] ~= token or player.Parent ~= Players then
-		return
-	end
-	joining[player] = nil
-	start({ id }, mode, true)
-end
-
 local function leaveQueue(player: Player)
 	local pending = joining[player]
 	joining[player] = nil
@@ -237,11 +209,7 @@ local function leaveMatch(player: Player, m: any, replay: boolean)
 	lobby(player)
 	if replay and wasReveal then
 		log(player, "replay")
-		if m.practice then
-			botJoin(player, m.mode)
-		else
-			join(player, m.mode)
-		end
+		join(player, m.mode)
 	end
 end
 
@@ -364,14 +332,13 @@ function Play.start(adapters: any)
 		if Play.inLobby(player) then
 			Net.send(player, "Menu", menu, item)
 		end
-	end, botJoin)
+	end)
 	Net.listen("Hello", function(player)
 		hooks.profile(player)
 		Net.send(player, "Queues", #queue.lines[2], #queue.lines[4])
 	end)
 	Net.listen("QueueJoin", join)
 	Net.listen("QueueLeave", leaveQueue)
-	Net.listen("BotJoin", botJoin)
 	Net.listen("ExitMatch", function(player, key, replay)
 		local m = Play.current(player, key)
 		if m then
