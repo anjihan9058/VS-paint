@@ -33,7 +33,7 @@ function Layout.compute(w: number, h: number, free: { left: number, right: numbe
 	local from = if above then pad else math.floor(w * 0.3)
 	local to = if jump and not above then w - jump.w - 14 else w - pad
 	local function strip(want: number): { x: number, y: number, w: number, h: number }
-		local width = math.min(want, math.max(300, to - from), w - pad * 2)
+		local width = math.min(want, math.max(330, to - from), w - pad * 2)
 		local x = math.min(math.max(math.floor((w - width) / 2), from), to - width)
 		return { x = x, y = bottom - 52, w = width, h = 52 }
 	end
@@ -48,7 +48,7 @@ function Layout.compute(w: number, h: number, free: { left: number, right: numbe
 		y = y,
 		jump = jump,
 		queue = strip(356),
-		welcome = strip(336),
+		welcome = strip(376),
 		start = {
 			{ x = startX, y = startY, w = startW, h = startH },
 			{ x = startX + startW + gap + 2, y = startY, w = startW, h = startH },
