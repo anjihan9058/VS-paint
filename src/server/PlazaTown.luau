@@ -124,7 +124,7 @@ function Town.portal(mode: number, base: CFrame, look: Look, join: (Player, numb
 		join(player, mode)
 	end)
 	-- Clients hang a start sign here. See GuideController.
-	Build.tag(Build.hidden("Start" .. mode, V(1, 1, 1), base * C(0, 0.8, 9)), "HalfDrawStart")
+	Build.tag(Build.hidden("Start" .. mode, V(1, 1, 1), base * C(0, -1.6, 10)), "HalfDrawStart")
 end
 
 local function window(spot: CFrame, frame: string)

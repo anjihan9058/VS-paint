@@ -1,6 +1,7 @@
 --!strict
 local UI = require(script.Parent.UI)
 local Players = game:GetService("Players")
+local Input = game:GetService("UserInputService")
 local Shared = game:GetService("ReplicatedStorage"):WaitForChild("HalfDraw")
 local Catalog = require(Shared.Catalog)
 local Config = require(Shared.Config)
@@ -24,52 +25,22 @@ local function play(app: any, event: string, mode: number)
 	end
 end
 
--- The preview sheet shows the cat with the unknown regions covered.
-local function sheet(parent: Instance, mode: number, x: number, y: number, size: number)
-	local page = UI.box(parent, x, y, size, size, UI.white, 8)
-	UI.outline(page, 2.5)
-	UI.mark(page, "cat", size * 0.06, size * 0.17, size * 0.88)
-	local rows = if mode == 2 then 1 else 2
-	for i = 1, mode - 1 do
-		local cell = UI.box(
-			page,
-			(i % 2) * size / 2,
-			math.floor(i / 2) * size / 2,
-			size / 2,
-			size / rows,
-			if i % 2 == 1 then UI.gold else UI.sky,
-			5
-		)
-		UI.text(cell, "?", 0, 0, size / 2, size / rows, math.floor(size * 0.36))
-	end
-end
-
-local function modeCard(app: any, layout: any, mode: number, y: number): TextLabel
-	local x, row = layout.x, layout.row
-	local w = layout.width
+-- Walking into a portal is the main way in. These start the same round from anywhere with the right thumb.
+local function startButton(app: any, spot: any, mode: number): (number) -> ()
 	local color = if mode == 2 then UI.coral else UI.mint
-	local main = UI.button(app.root, "", x, y, w, row, color, function()
+	local main = UI.button(app.root, mode .. "인 시작", spot.x, spot.y, spot.w, spot.h, color, function()
 		play(app, "QueueJoin", mode)
 	end)
-	main.Name = mode .. "인 플레이"
-	local art = row - 20
-	local left = art + 17
-	sheet(main, mode, 10, 8, art)
-	local title = UI.text(
-		main,
-		mode .. "인 플레이",
-		left,
-		1,
-		w - left - 6,
-		row * 0.48,
-		if layout.small then 15 else 21,
-		nil,
-		true
-	)
-	title.Name = "Title"
-	local pill = UI.box(main, left, row * 0.48, w - left - 8, row * 0.37, UI.ink, 13)
-	local status = UI.text(pill, "", 3, 0, w - left - 14, row * 0.37, 14, UI.white)
-	return status
+	main.Name = mode .. "인 시작"
+	-- A count appears only while somebody waits, so it reads as an invitation.
+	local badge = UI.box(main, spot.w - 48, -13, 54, 22, UI.ink, 11)
+	badge.Name = "Waiting"
+	UI.outline(badge, 1.5, UI.white)
+	local label = UI.text(badge, "", 2, 0, 50, 22, 13, UI.white)
+	return function(count: number)
+		badge.Visible = count > 0
+		label.Text = count .. "명 대기"
+	end
 end
 
 -- Counts down while a borrowed item is worn, then offers the shop.
@@ -79,10 +50,10 @@ local function trialBanner(app: any): (() -> ())?
 	if not trial or not item then
 		return nil
 	end
-	local layout = LobbyLayout.compute(app.w, app.h, app.free)
+	local layout = LobbyLayout.compute(app.w, app.h, app.free, Input.TouchEnabled)
 	local width = math.min(300, app.w - 24)
 	local x = if app.w >= 570 then 12 else app.w - width - 12
-	local y = if app.w >= 570 then math.max(8, layout.moneyY + 44) else layout.y + 2 * (layout.row + layout.gap) + 6
+	local y = if app.w >= 570 then math.max(8, layout.moneyY + 44) else layout.y
 	local card = UI.card(app.root, x, y, width, 58, UI.paper, 18)
 	card.Name = "Trial"
 	local icon = UI.box(card, 8, 8, 42, 42, Color3.fromHex(item.tint), 12)
@@ -110,7 +81,7 @@ local function trialBanner(app: any): (() -> ())?
 end
 
 local function lobbyHud(app: any): any
-	local r = LobbyLayout.compute(app.w, app.h, app.free)
+	local r = LobbyLayout.compute(app.w, app.h, app.free, Input.TouchEnabled)
 	for i, item in
 		ipairs({
 			{ "상점", "shop", UI.gold, "shop" },
@@ -137,15 +108,15 @@ local function lobbyHud(app: any): any
 		end
 	end
 	local trial = trialBanner(app)
-	local two = modeCard(app, r, 2, r.y)
-	local four = modeCard(app, r, 4, r.y + r.row + r.gap + 2)
+	local two = startButton(app, r.start[1], 2)
+	local four = startButton(app, r.start[2], 4)
 	if app.state.cancelled and not app.cancelShown then
 		app.cancelShown = true
 		app.toast("매칭이 취소됐어요. 인원을 골라 다시 시작해요.")
 	end
 	local function tick()
-		two.Text = string.format(if r.small then "%d/2 · %d초" else "%d/2 대기 · %d초", app.two, Config.Draw[2])
-		four.Text = string.format(if r.small then "%d/4 · %d초" else "%d/4 대기 · %d초", app.four, Config.Draw[4])
+		two(app.two)
+		four(app.four)
 		if trial then
 			trial()
 		end
