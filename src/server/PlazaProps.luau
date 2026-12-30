@@ -231,6 +231,23 @@ function Props.blot(base: CFrame, hex: string, size: number)
 	end
 end
 
+-- A brush standing on its handle, with paint on the bristles.
+function Props.brush(base: CFrame, hex: string, size: number, length: number)
+	local wood, metal = "F2B66D", "D5DBE8"
+	ball("BrushHandle", base * C(0, size * 0.3, 0), size * 0.6, wood)
+	disc("BrushHandle", base * C(0, length * 0.2, 0), size * 0.6, length * 0.34, wood, true)
+	disc("BrushHandle", base * C(0, length * 0.52, 0), size * 0.78, length * 0.34, wood, true)
+	disc("BrushBand", base * C(0, length * 0.37, 0), size * 0.86, size * 0.3, hex)
+	disc("BrushCollar", base * C(0, length * 0.79, 0), size * 0.94, length * 0.22, metal, true)
+	for _, t in ipairs({ 0.71, 0.87 }) do
+		disc("BrushCollar", base * C(0, length * t, 0), size * 1.04, size * 0.16, "AEB7CA")
+	end
+	disc("BrushHair", base * C(0, length * 0.92, 0), size, length * 0.08, "F4E2C0")
+	blob("BrushPaint", base * C(0, length + size * 0.35, 0), V(size * 1.25, size * 2.3, size * 1.25), hex)
+	blob("BrushPaint", base * C(size * 0.2, length - size * 0.5, size * 0.42), V(size * 0.3, size, size * 0.3), hex)
+	Build.cone("BrushPaint", base * C(0, length + size * 0.9, 0), size * 0.9, size * 1.1, 5, hex, 0.3)
+end
+
 function Props.crayon(cf: CFrame, hex: string, length: number)
 	disc("Crayon", cf, 1.5, length, hex, true)
 	disc("CrayonWrap", cf * C(0, -length * 0.08, 0), 1.58, length * 0.62, "FFF4DA")

@@ -64,44 +64,63 @@ function Town.portal(mode: number, base: CFrame, look: Look, join: (Player, numb
 end
 
 function Town.gate(mode: number, base: CFrame, look: Look, join: (Player, number) -> ())
-	disc("PortalStep", base * C(0, 0.1, 0), 26, 1, "EADCC0", true, Material.Limestone)
-	disc("PortalStep", base * C(0, 0.6, 0), 23.5, 1, look.hex, true)
-	disc("PortalFloor", base * C(0, 0.9, 0), 20.5, 1, paper, true)
-	-- Upright ring with paint swirling inside it.
+	-- The gate stands in its own puddle of paint.
+	Props.blot(base, look.hex, 19)
+	disc("PortalStep", base * C(0, 0.35, 0), 24.5, 1, look.hex, true)
+	disc("PortalFloor", base * C(0, 0.9, 0), 21.5, 1, paper, true)
+	-- Upright ring of thick wet paint: a narrow layer on a wide one rounds its edge.
 	local hub = base * C(0, 11, 0)
-	Build.arc("PortalRing", hub, 8.9, 2.3, 2.8, 0, 360, 24, { look.hex, look.hex, paper })
-	Build.arc("PortalEdge", hub, 7.7, 0.5, 3.2, 0, 360, 24, { gold }, Material.Metal)
-	for _, p in ipairs(Build.arc("PortalGlow", hub, 7.3, 0.4, 1.2, 0, 360, 28, { look.light }, Material.Neon)) do
-		p.CastShadow = false
+	Build.arc("PortalRing", hub, 8.8, 2.7, 2.4, 0, 360, 36, { look.hex })
+	Build.arc("PortalRing", hub, 8.8, 1.7, 3.2, 0, 360, 36, { look.hex })
+	Build.arc("PortalShine", hub * C(0, 0, 1.6), 9.1, 0.42, 0.16, -68, -26, 7, { "FFFFFF" })
+	Build.arc("PortalShine", hub * C(0, 0, 1.6), 9.1, 0.42, 0.16, -20, -14, 1, { "FFFFFF" })
+	for _, bump in ipairs({ { 74, 2.6 }, { 104, 3.4 }, { 128, 2.4 }, { 236, 3 }, { 262, 2.3 }, { 292, 2.8 } }) do
+		local turn = hub * CFrame.Angles(0, 0, -rad(bump[1]))
+		blob("PortalRing", turn * C(0, 9.7, 0), V(bump[2] * 1.3, bump[2], 2.3), look.hex)
 	end
-	local pool = disc("PortalPool", hub * CFrame.Angles(math.pi / 2, 0, 0), 14.4, 0.3, look.dark, false, Material.Neon)
-	pool.Transparency = 0.35
+	-- Paint runs down into the opening, clear of the pages.
+	for _, run in ipairs({ { -5.4, 2.6 }, { -4.2, 1.2 }, { 4.9, 1.7 }, { 5.9, 3.2 } }) do
+		local top = math.sqrt(8 * 8 - run[1] * run[1])
+		disc("PortalDrip", hub * C(run[1], top - run[2] / 2, 0.9), 0.8, run[2], look.hex)
+		ball("PortalDrip", hub * C(run[1], top - run[2], 0.9), 1.05, look.hex)
+	end
+	-- Two paints stirred together. The arms turn around the hub.
+	local pool = disc("PortalPool", hub * CFrame.Angles(math.pi / 2, 0, 0), 15.4, 0.3, look.dark, false, Material.Neon)
 	pool.CastShadow = false
-	for arm = 0, 3 do
-		for i = 1, 6 do
-			local turn = hub * CFrame.Angles(0, 0, arm * math.pi / 2 + i * 0.42)
-			local size = 0.7 + i * 0.34
-			local puff = blob("PortalSwirl", turn * C(0, i * 1.06, 0.1), V(size * 1.5, size, 0.24), look.light)
+	for arm = 0, 2 do
+		for i = 0, 10 do
+			local turn = hub * CFrame.Angles(0, 0, arm * math.pi * 2 / 3 + i * 0.24)
+			local size = 0.8 + i * 0.17
+			local puff = blob("PortalSwirl", turn * C(0, i * 0.64, 0.1), V(size * 1.35, size, 0.3), look.light)
 			puff.Material = Material.Neon
-			puff.Transparency = 0.12 + i * 0.07
 			puff.CastShadow = false
 			animate(puff, "spin", 0, hub)
 		end
 	end
+	-- Two loaded brushes hold up the sign, which is one wide stroke of the same paint.
 	for _, side in ipairs({ -1, 1 }) do
-		Build.pencil(base * C(side * 12, 0.4, 0), look.hex, 2.5, 14.5)
-		Props.bucket(base * C(side * 9.3, 1.3, 5.4), look.hex, 2.4)
+		Props.brush(base * C(side * 13.4, 0, 0), look.hex, 2.6, 21)
 	end
-	-- Sign board on top of the ring.
-	part("SignEdge", V(21.4, 5.6, 1.8), base * C(0, 22.2, 0.4), ink, true)
-	local sign = part("SignFace", V(20.4, 4.6, 0.3), base * C(0, 22.2, 1.35), look.hex)
-	Build.label(sign, Back, tostring(mode) .. "인 플레이", "FFFFFF", 0.06)
+	local high = 22.6
+	part("SignRail", V(25, 0.8, 0.8), base * C(0, high, 0), "B9783F")
+	part("SignFace", V(20, 5, 1), base * C(0, high, 0.7), look.dark, true)
+	for i = 0, 4 do
+		local y, long = high + 2 - i, 0.9 + (i * 3 % 5) * 0.34
+		for _, side in ipairs({ -1, 1 }) do
+			local reach = if side < 0 then 0.3 + (i * 2 % 3) * 0.3 else long
+			part("SignFace", V(reach, 1, 1), base * C(side * (10 + reach / 2), y, 0.7), look.dark)
+			disc("SignFace", base * C(side * (10 + reach), y, 0.7) * CFrame.Angles(math.pi / 2, 0, 0), 1, 1, look.dark)
+		end
+	end
+	for _, run in ipairs({ { -7.4, 1.3 }, { 6.2, 0.8 }, { 7.6, 1.9 } }) do
+		disc("SignDrip", base * C(run[1], high - 2.5 - run[2] / 2, 0.7), 0.8, run[2], look.dark)
+		ball("SignDrip", base * C(run[1], high - 2.5 - run[2], 0.7), 1, look.dark)
+	end
 	-- The hall side is signed as well.
-	local rear = part("SignFace", V(20.4, 4.6, 0.3), base * C(0, 22.2, -0.55), look.hex)
-	Build.label(rear, Enum.NormalId.Front, tostring(mode) .. "인 플레이", "FFFFFF", 0.06)
-	part("SignTrim", V(22, 0.6, 2.2), base * C(0, 25.2, 0.4), gold, false, Material.Metal)
-	for _, side in ipairs({ -1, 1 }) do
-		ball("SignBall", base * C(side * 10.6, 25.9, 0.4), 1.6, look.light)
+	for _, front in ipairs({ true, false }) do
+		local face = part("SignText", V(19.6, 4.6, 0.1), base * C(0, high, if front then 1.2 else 0.2), look.dark)
+		local text = tostring(mode) .. "인 플레이"
+		Build.label(face, if front then Back else Enum.NormalId.Front, text, "FFFFFF", 0.05)
 	end
 	part("CountEdge", V(10.2, 2.7, 0.8), base * C(0, 3.1, 3.3), ink)
 	local plate = part("Count", V(9.6, 2.1, 0.2), base * C(0, 3.1, 3.75), gold)
