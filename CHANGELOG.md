@@ -4,7 +4,7 @@
 
 ## 2026-12-31 23:40:42 KST · 상세 페이지용 40초 글로벌 플레이 영상
 
-- **PR** 생성 후 링크 추가 예정 (`media/global-gameplay`)
+- **PR** [#13](https://github.com/anjihan9058/VS-paint/pull/13) · 2026-12-31 23:41:42 KST 생성
 - **변경** [가로 영상](docs/discovery/half-draw-global-40s.mp4), [표지](docs/discovery/half-draw-global-cover.jpg), 4개 주제·10개 시점의 획 재생·합성 검사와 [촬영 기록](docs/discovery/README.md)을 추가했다. 기존 세로 광고와 게임 소스는 유지했다.
 - **검증** 1920×1080 30 fps 1,200프레임, 40초 MP4 전체 디코딩과 소리·화면 확인. Studio 로컬 가로 1856×880에서 실제 도구와 2·4인 공개 애니메이션을 녹화했다. 편집본 스크립트 94개 일치, StyLua·Selene·Lune 26개·그림 합성·아이콘 7개·칭호 10개·Rojo·diff 검사 통과. 장소 파일은 기준판과 동일하다.
 - **남음** 동시 접속 플레이는 준비된 입력으로 대체했다. 실기기·실제 다인 플레이, Roblox 게시와 동영상 업로드·심사·성과는 미확인이다.

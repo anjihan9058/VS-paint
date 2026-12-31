@@ -4,7 +4,7 @@
 
 ## 현재 상태
 
-2026-12-31 23:40:42 KST · `media/global-gameplay` · 기준 `ce9c77d` · PR 생성 후 링크 추가 예정
+2026-12-31 23:40:42 KST · `media/global-gameplay` · 기준 `ce9c77d` · [#13](https://github.com/anjihan9058/VS-paint/pull/13) · 2026-12-31 23:41:42 KST 생성
 
 - [40초 가로 영상과 표지](discovery/README.md)에서 상세 페이지용 파일과 한국어 세로 광고를 구분한다. [재생 검사](../tools/RenderReel.luau)는 Studio와 같은 획으로 네 주제의 합성 결과를 검사한다. 원본은 `dist/global`에 생성되며 배포 장소에는 들어가지 않는다.
 - 녹화는 Studio 로컬 가로, 공개 화면의 참여자 영역은 제외했다. 연출된 시점과 실제 다인 플레이를 구분한다. Roblox 게시·동영상 업로드는 하지 않았다. 다음 작업에서 [공식 가이드](https://create.roblox.com/docs/production/publishing/thumbnails#videos)와 적용 대상을 다시 확인한다.
