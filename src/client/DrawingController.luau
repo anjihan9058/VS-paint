@@ -42,7 +42,7 @@ function Drawing.mount(app: any): any
 				.. goal.target
 		)
 	end)
-	local story = packet.topicId >= TopicRules.firstStory
+	local story = TopicRules.isStory(packet.topicId)
 	local sub = if layout.compact or story then 0 else math.floor(topic.h * 0.4)
 	local title =
 		UI.text(hint, Topics[packet.topicId], 1, 0, topic.w - 2, topic.h - sub, math.clamp(topic.h * 0.5, 14, 26))

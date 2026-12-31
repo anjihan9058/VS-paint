@@ -1,4 +1,5 @@
 --!strict
+local Quick = if script then require(script.Parent.QuickTopics) else require("./QuickTopics")
 -- A bot that draws like a hurried person: shaky outlines, colour outside the lines, forgotten details.
 -- Its 2x2 indexed sketch never reads a player's board. Artist.tile expands it for the round.
 local Math = if script then require(script.Parent.CanvasMath) else require("./CanvasMath")
@@ -64,7 +65,8 @@ local function parse(source: string): { Shape }
 end
 
 local function sketch(topic: number, mode: number, slot: number, random: () -> number): buffer
-	local source = Sketches[topic] or Sketches[1]
+	local item = Quick.items[topic - Quick.first + 1]
+	local source = if item then Sketches[item.base] .. ";" .. item.ink else Sketches[topic] or Sketches[1]
 	local pose = string.sub(source, 1, 1) == "!"
 	local region = Math.region(mode, slot, true)
 	local pixels = buffer.create(region.w * region.h)
@@ -208,7 +210,7 @@ local function sceneSheet(topic: number, mode: number, slot: number, random: () 
 end
 
 function Artist.draw(topic: number, mode: number, slot: number, random: () -> number): buffer
-	if topic >= Stories.first then
+	if topic >= Stories.first and topic < Quick.first then
 		local sheet = sceneSheet(topic, mode, slot, random)
 		local h = if mode == 2 then 128 else 64
 		local thumbnail = buffer.create(64 * h)
@@ -227,7 +229,7 @@ end
 -- The plaza still uses the original indexed sketches. In a live game, enlarge
 -- each piece to a square, keeping the inner edge aligned with its neighbour.
 function Artist.tile(topic: number, mode: number, slot: number, random: () -> number): buffer
-	if topic >= Stories.first then
+	if topic >= Stories.first and topic < Quick.first then
 		local sheet = sceneSheet(topic, mode, slot, random)
 		local rgba = buffer.create(128 * 128 * 4)
 		for i = 0, 128 * 128 - 1 do
@@ -252,7 +254,7 @@ end
 
 -- Each side commits to a different nib and alignment. Nothing here reads the other half.
 function Artist.quizTile(topic: number, slot: number, random: () -> number): buffer
-	if topic >= Stories.first then
+	if topic >= Stories.first and topic < Quick.first then
 		return Artist.tile(topic, 2, slot, random)
 	end
 	local function careful(): number

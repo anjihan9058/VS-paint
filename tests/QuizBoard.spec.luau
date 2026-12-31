@@ -320,7 +320,7 @@ local function questions()
 	for _ = 1, 400 do
 		local topic = Rules.plaza(recent, roll)
 		assert(not table.find(recent, topic))
-		stories += if topic >= Theme.firstStory then 1 else 0
+		stories += if Theme.isStory(topic) then 1 else 0
 		table.insert(recent, topic)
 		if #recent > 10 then
 			table.remove(recent, 1)
@@ -468,7 +468,7 @@ return function()
 	assert(solo.source == "bot" and not solo.mine and #solo.scores == 4 and solo.duration == Q.StorySeconds)
 	alone.run(solo.duration + 1)
 	local over = alone.last(1)
-	assert(over.phase == "result" and over.paid == 0 and over.answer >= Theme.firstStory)
+	assert(over.phase == "result" and over.paid == 0 and Theme.isStory(over.answer))
 	for _, item in ipairs(over.scores) do
 		assert(not item.place and (item.id == 1 or item.near and item.near < 100))
 	end
@@ -481,7 +481,7 @@ return function()
 	-- A sentence with one word slightly off counts.
 	local sentence = nil
 	for id = Theme.firstStory, #Topics do
-		if Answer.hint(Topics[id], 0) == next.hint then
+		if Theme.isStory(id) and Answer.hint(Topics[id], 0) == next.hint then
 			sentence = Topics[id]
 		end
 	end
