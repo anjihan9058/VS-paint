@@ -7,8 +7,21 @@ return function()
 		Lang.code("ko-KR") == "ko"
 			and Lang.code("en-us") == "en"
 			and Lang.code("pt-br") == "pt"
-			and Lang.code("it-it") == "en"
+			and Lang.code("it-it") == "it"
+			and Lang.code("zh-Hant-TW") == "zt"
+			and Lang.code("zh_HK") == "zt"
+			and Lang.code("zh-Hans") == "zh"
+			and Lang.code("fil-PH") == "tl"
+			and Lang.code("tl") == "tl"
+			and Lang.code("ar-SA") == "en"
 	)
+	assert(Answer.matches("ЁЖ", "еж") and Answer.matches("IŞIK", "ışık"))
+	assert(Answer.matches("Đường", "duong") and Answer.matches("ŁÓDŹ", "lodz"))
+	assert(
+		Answer.matches("बिल्ली २", "बिल्ली2")
+			and not Answer.matches("बिल्ली २", "बिल्ली")
+	)
+	assert(Answer.hint("बिल्ली", 0) == "बि_")
 	local user = {}
 	Rules.registerLanguage(user, "en")
 	Rules.registerLanguage(user, "ko")
@@ -34,7 +47,7 @@ return function()
 	assert(Answer.matches("Straße", "STRASSE"))
 	assert(Answer.matches("ネコ１２", "ネコ12"))
 	assert(not Answer.matches("ネコ", "ネズミ"))
-	for _, code in ipairs({ "pt", "es", "de", "fr", "ja", "th", "id" }) do
+	for _, code in ipairs(require("../src/shared/Language").extra) do
 		local player = {}
 		Rules.registerLanguage(player, code)
 		local titles = Lang.topics(code)

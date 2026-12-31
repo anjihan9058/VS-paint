@@ -424,7 +424,7 @@ return function()
 	assert(us.length == 9 and us.hint == Answer.hint("Astronaut", 0) and us.answer == nil)
 	say(mixed, 4, "ASTRO NAUT")
 	assert(mixed.last(4).place == 1)
-	for _, code in ipairs({ "pt", "es", "fr", "de", "ja", "th", "id" }) do
+	for _, code in ipairs(require("../src/shared/Language").extra) do
 		local world = setup(entry())
 		world.join(2, spot(second.x, second.z))
 		world.join(4, spot(0, 25))
