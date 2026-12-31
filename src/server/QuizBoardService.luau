@@ -1,28 +1,34 @@
 --!strict
--- The quiz everybody in the plaza plays together. It runs only while somebody stands on the quiz floor.
+-- The quiz everybody in the plaza plays together: one drawing on the board, everybody types, the first right answer wins.
+-- It runs only while somebody is on the quiz floor. Guesses are judged here and never stored or shown to anybody else.
 local Players = game:GetService("Players")
 local HttpService = game:GetService("HttpService")
 local shared = game:GetService("ReplicatedStorage"):WaitForChild("HalfDraw")
 local Config = require(shared.Config)
 local Place = require(shared.QuizPlaza)
+local Topics = require(shared.Topics)
+local Theme = require(shared.TopicRules)
+local Artist = require(shared.BotArtist)
 local Net = require(script.Parent.Network)
 local Profile = require(script.Parent.ProfileService)
 local Accounts = require(script.Parent.Accounts)
 local Play = require(script.Parent.PlayService)
 local Rules = require(script.Parent.QuizRules)
 local Pool = require(script.Parent.QuizPool)
+local Answer = require(script.Parent.QuizAnswer)
+local Plaza = require(script.Parent.PlazaQuiz)
 
 local Board = {}
 local Q, P = Config.Quiz, Config.QuizPlaza
 local rng = Random.new()
 local recent: { number } = {}
 local current: any = nil
-local steady: { [number]: { pad: number, since: number } } = {}
 local moved: { [Player]: number } = {}
 local told: { [Player]: string } = {}
 local pictured: { [Player]: string } = {}
--- Walking takes a moment to reach the server, so feet are read slightly after the bell.
-local grace = 0.3
+local posts: { number } = {}
+-- An answer sent on the last tick still counts.
+local grace = 0.4
 
 local function roll(n: number): number
 	return rng:NextInteger(1, n)
@@ -63,12 +69,34 @@ local function covered(show: any, p: Player): boolean
 	return false
 end
 
+-- One line per guesser: the right ones in the order they got there, then by how close the best guess came.
+-- An artist who only watches is left out, so nobody can tell who drew it.
+local function scores(show: any): { any }
+	local list = {}
+	for id, entry in pairs(show.entries) do
+		table.insert(list, { id = id, name = entry.name, near = entry.near, place = entry.place })
+	end
+	table.sort(list, function(a, b)
+		if a.place or b.place then
+			return (a.place or 99) < (b.place or 99)
+		end
+		if a.near ~= b.near then
+			return (a.near or -1) > (b.near or -1)
+		end
+		return a.id > b.id
+	end)
+	return list
+end
+
 local function view(show: any, p: Player): any
 	local hidden = covered(show, p)
+	local own = show.entries[p.UserId]
 	local packet: any = {
 		phase = if show.pulled then "pulled" else show.phase,
 		token = show.token,
-		choices = show.choices,
+		length = show.length,
+		hint = show.hint,
+		stage = show.stage,
 		deadline = show.deadline,
 		duration = show.duration,
 		source = show.source,
@@ -76,14 +104,13 @@ local function view(show: any, p: Player): any
 		mine = show.row ~= nil and table.find(show.row.owners, p.UserId) ~= nil,
 		hidden = hidden,
 		today = Rules.today(Profile.get(p.UserId), Rules.day(os.time())),
+		scores = show.scores,
+		near = if own then own.near else nil,
+		place = if own then own.place else nil,
 	}
 	if show.phase == "result" and not show.pulled then
-		local own = show.results[p.UserId]
-		packet.answer = show.answer
-		packet.picked = if own then own.picked else 0
-		packet.paid = if own then own.paid else 0
-		packet.players = show.players
-		packet.right = show.right
+		packet.answer = show.topic
+		packet.paid = if show.first == p then show.paid else 0
 	end
 	if not hidden and pictured[p] ~= show.token then
 		pictured[p] = show.token
@@ -92,7 +119,8 @@ local function view(show: any, p: Player): any
 	return packet
 end
 
--- Tells each nearby player what is on the board, once per change. The picture itself travels once per question.
+-- Tells each nearby player what is on the board, once per change. The picture itself travels once per question,
+-- and scores, clues and a shorter clock go out as small updates.
 local function sync()
 	local show = current
 	local near = crowd(Place.near)
@@ -103,14 +131,27 @@ local function sync()
 			Net.send(p, "QuizBoard", { phase = "idle" })
 		end
 	end
-	for p in pairs(near) do
-		local key = "idle"
-		if show then
-			key = show.token .. show.phase .. (if show.pulled then "-" elseif show.hurried then "+" else "")
+	local fresh = show ~= nil and show.changed and show.phase == "question"
+	if show then
+		if show.changed then
+			show.scores = scores(show)
 		end
+		show.changed = false
+	end
+	for p in pairs(near) do
+		local key = if show then show.token .. show.phase .. (if show.pulled then "-" else "") else "idle"
 		if told[p] ~= key then
 			told[p] = key
 			Net.send(p, "QuizBoard", if show then view(show, p) else { phase = "idle" })
+		elseif show and fresh then
+			Net.send(p, "QuizBoard", {
+				phase = "update",
+				token = show.token,
+				hint = show.hint,
+				stage = show.stage,
+				deadline = show.deadline,
+				scores = show.scores,
+			})
 		end
 	end
 end
@@ -126,24 +167,128 @@ local function pay(p: Player, key: string, day: number)
 	end
 end
 
-local function judge(show: any)
-	local day = Rules.day(os.time())
+local function guest(show: any, p: Player): boolean
+	return not (show.row and table.find(show.row.owners, p.UserId)) and not covered(show, p)
+end
+
+-- Seats the bots that make up for missing people, at desks nobody uses.
+local function fill(show: any)
+	local people, used = 0, {}
 	for p, spot in pairs(crowd(Place.radius)) do
-		local id = p.UserId
-		local pad = Place.pad(spot.X, spot.Z)
-		local author = show.row ~= nil and table.find(show.row.owners, id) ~= nil
-		local own = { picked = pad, paid = 0 }
-		show.results[id] = own
-		if pad > 0 and not author and not covered(show, p) then
-			show.players += 1
-			if pad == show.answer then
-				show.right += 1
-				own.paid = math.clamp(Q.Daily - Rules.today(Profile.get(id), day), 0, Q.Coins)
-				if own.paid > 0 then
-					task.spawn(pay, p, "plaza/" .. show.token, day)
+		used[Place.desk(spot.X, spot.Z)] = true
+		if guest(show, p) then
+			people += 1
+		end
+	end
+	local want = math.clamp(P.Fill - people, 0, #Artist.names)
+	local places = {}
+	for i = 1, #Artist.names do
+		places[i] = 0
+	end
+	local function free(desk: number): boolean
+		return desk > 0 and not used[desk] and not Plaza.taken(desk) and not table.find(places, desk)
+	end
+	for i = 1, want do
+		-- A bot keeps its desk from question to question while nobody wants it.
+		if free(posts[i] or 0) then
+			places[i] = posts[i]
+		else
+			for desk = 1, #Place.desks do
+				if free(desk) then
+					places[i] = desk
+					break
 				end
 			end
 		end
+		if places[i] > 0 then
+			show.entries[-i] = { name = Artist.names[i] }
+			show.bots[i] = Rules.warm(show.duration, roll)
+		end
+	end
+	posts = places
+	Plaza.arrange(places)
+end
+
+-- Newcomers get a line, clues open up, and bots make their guesses.
+local function tick(show: any)
+	local passed = show.duration - (show.bell - clock())
+	for p in pairs(crowd(Place.radius)) do
+		if not show.entries[p.UserId] and guest(show, p) then
+			show.entries[p.UserId] = { name = p.DisplayName, player = p }
+			show.changed = true
+		end
+	end
+	local stage = if passed >= show.duration * 0.7 then 2 elseif passed >= show.duration * 0.38 then 1 else 0
+	if stage > show.stage then
+		show.stage = stage
+		show.hint = Answer.hint(Topics[show.topic], stage)
+		show.changed = true
+	end
+	for i, steps in pairs(show.bots) do
+		local step = steps[1]
+		if step and passed >= step.at then
+			table.remove(steps, 1)
+			show.entries[-i].near = step.near
+			show.changed = true
+		end
+	end
+end
+
+local function guess(show: any, p: Player, value: any)
+	local id = p.UserId
+	local own = show.entries[id]
+	local stamp = clock()
+	if
+		show.phase ~= "question"
+		or stamp > show.deadline + grace
+		or not own
+		or own.place
+		or (own.at and stamp - own.at < P.Gap)
+		or (own.tries or 0) >= P.Tries
+		or not Answer.valid(value)
+		or Answer.length(value) == 0
+	then
+		return
+	end
+	own.at = stamp
+	own.tries = (own.tries or 0) + 1
+	local near = Answer.near(Topics[show.topic], value)
+	-- Whole sentences are long to type on a phone, so there a nearly right one is right.
+	if show.topic >= Theme.firstStory and near >= P.StoryNear then
+		near = 100
+	end
+	own.near = math.max(own.near or 0, near)
+	if near == 100 then
+		show.right += 1
+		own.place = show.right
+		show.first = show.first or p
+		-- The rest get a last chance to finish what they are typing. With nobody left to wait for, the answer comes up.
+		local waiting = false
+		for other in pairs(crowd(Place.radius)) do
+			local entry = show.entries[other.UserId]
+			waiting = waiting or (entry ~= nil and not entry.place)
+		end
+		show.deadline = math.min(show.deadline, stamp + (if waiting then P.Hurry else 1))
+	end
+	show.changed = true
+	Net.send(p, "QuizBoard", {
+		phase = "guess",
+		token = show.token,
+		near = near,
+		best = own.near,
+		place = own.place,
+	})
+end
+
+local function judge(show: any)
+	local winner = show.first
+	if not winner then
+		return
+	end
+	local day = Rules.day(os.time())
+	show.paid = math.clamp(Q.Daily - Rules.today(Profile.get(winner.UserId), day), 0, P.First)
+	if show.paid > 0 and winner.Parent == Players then
+		task.spawn(pay, winner, "plaza/" .. show.token, day)
 	end
 end
 
@@ -191,36 +336,11 @@ local function settle(show: any)
 	end
 end
 
--- Nobody has to sit out the clock once every guesser has settled on a pad.
-local function hurry(show: any)
-	local stamp = clock()
-	local everyone, guests = true, 0
-	for p, spot in pairs(crowd(Place.radius)) do
-		local id = p.UserId
-		if (show.row and table.find(show.row.owners, id)) or covered(show, p) then
-			continue
-		end
-		guests += 1
-		local pad = Place.pad(spot.X, spot.Z)
-		local seen = steady[id]
-		if not seen or seen.pad ~= pad then
-			-- Still on the pad of the last question: leave time to look at the picture first.
-			seen = { pad = pad, since = if seen then stamp else stamp + P.Look }
-			steady[id] = seen
-		end
-		everyone = everyone and pad > 0 and stamp - seen.since >= P.Settled
-	end
-	if everyone and guests > 0 and show.deadline - stamp > P.Hurry then
-		show.deadline = stamp + P.Hurry
-		show.hurried = true
-	end
-end
-
 -- Waits for the bell. False when everybody left or the drawing was reported.
 local function hold(show: any, seconds: number): boolean
 	while clock() < show.deadline + seconds do
-		if show.phase == "question" and not show.hurried then
-			hurry(show)
+		if show.phase == "question" then
+			tick(show)
 		end
 		sync()
 		if show.pulled or not next(crowd(Place.radius)) then
@@ -247,31 +367,40 @@ local function cycle()
 	if #recent > Q.Count * 2 then
 		table.remove(recent, 1)
 	end
-	local q = Rules.board(art.topic, clock(), roll)
+	local topic = art.topic
+	local duration = math.max(P.Seconds, Rules.seconds(topic))
+	local bell = clock() + duration
 	local show: any = {
 		phase = "question",
 		token = HttpService:GenerateGUID(false),
-		choices = q.choices,
-		answer = q.answer,
-		duration = q.duration,
-		deadline = q.deadline,
+		topic = topic,
+		length = Answer.length(Topics[topic]),
+		hint = Answer.hint(Topics[topic], 0),
+		stage = 0,
+		duration = duration,
+		-- `deadline` moves closer once somebody is right. Clues and bots go by the first plan.
+		bell = bell,
+		deadline = bell,
 		source = art.source,
 		mode = art.mode,
 		pixels = art.pixels,
 		row = art.row,
 		profiles = art.profiles,
-		players = 0,
+		entries = {},
+		bots = {},
+		scores = {},
 		right = 0,
-		results = {},
+		paid = 0,
 		votes = {},
 		pulled = false,
-		hurried = false,
+		changed = true,
 	}
-	table.clear(steady)
+	fill(show)
 	current = show
 	if hold(show, grace) then
 		judge(show)
 		show.phase = "result"
+		show.changed = true
 		show.duration = P.Result
 		show.deadline = clock() + P.Result
 		hold(show, 0)
@@ -283,12 +412,15 @@ local function cycle()
 	end
 end
 
--- The shortcut from the lobby. A few steps apart, so people do not land inside each other.
+-- The shortcut from the lobby: straight to a free desk, or just inside when all are taken.
 local function visit(p: Player)
 	local body = p.Character and p.Character:FindFirstChild("HumanoidRootPart")
+	local human = p.Character and p.Character:FindFirstChildOfClass("Humanoid")
 	if
 		not body
 		or not body:IsA("BasePart")
+		or not human
+		or human.Sit
 		or not Play.inLobby(p)
 		or not Accounts.canPlay(p)
 		or (moved[p] and clock() - moved[p] < 2)
@@ -296,22 +428,39 @@ local function visit(p: Player)
 		return
 	end
 	moved[p] = clock()
+	local used = {}
+	for _, spot in pairs(crowd(Place.radius)) do
+		used[Place.desk(spot.X, spot.Z)] = true
+	end
+	for i = 1, #Place.desks do
+		if not used[i] and not Plaza.taken(i) and not table.find(posts, i) then
+			Plaza.sit(i, human)
+			return
+		end
+	end
 	local x, z = Place.out(Place.door.x + rng:NextInteger(-6, 6), Place.door.z)
 	local fx, fz = Place.out(0, Place.board.z)
 	p.Character:PivotTo(CFrame.lookAt(Vector3.new(x, 4, z), Vector3.new(fx, 4, fz)))
 end
 
-local function act(p: Player, action: any, key: any)
+local function act(p: Player, action: any, key: any, value: any)
 	if action == "visit" then
 		visit(p)
 		return
 	end
 	local show = current
-	if not show or not show.row or show.pulled or key ~= show.token or pictured[p] ~= show.token then
+	if not show or show.pulled or key ~= show.token or pictured[p] ~= show.token then
+		return
+	end
+	if action == "guess" then
+		guess(show, p, value)
+		return
+	end
+	if not show.row then
 		return
 	end
 	local id = p.UserId
-	if table.find(show.row.owners, id) or covered(show, p) then
+	if not guest(show, p) then
 		return
 	end
 	if action == "like" and show.phase == "result" and not show.votes[id] then

@@ -145,6 +145,12 @@ function Stage.figure(
 		elseif worn.Gear == "easelPack" then 7.2
 		else 6.9
 	local eye = if winged then 4.1 elseif prints then 2.5 elseif costume then 3.65 else 3.25
+	-- Very tall looks need more room above the head. Everything else keeps its framing.
+	local over = 6.3 + Wardrobe.clearance(worn.Outfit, worn.Gear, worn.Aura) - eye - spread / 2
+	if over > 0.8 and not alone then
+		spread += over
+		eye += over / 2
+	end
 	local away = if alone then 11 else spread * math.max(1, h / w * 0.86) / (2 * math.tan(math.rad(15)))
 	local lift = if alone then 0.95 elseif prints then 0.42 else 0.12
 	local focus = if alone then V(0, 0, 2.9) else V(0, eye, if prints then 1.6 else 0)

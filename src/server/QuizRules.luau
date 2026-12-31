@@ -44,13 +44,17 @@ function Quiz.bot(round: any, roll: (number) -> number, wanted: number?): number
 	error("No unused quiz topics")
 end
 
+function Quiz.seconds(topic: number): number
+	return if topic >= Theme.firstStory
+		then Q.StorySeconds
+		elseif Answer.length(Topics[topic]) >= 5 then Q.PhraseSeconds
+		else Q.Seconds
+end
+
 function Quiz.ask(round: any, topic: number, source: string, token: string, now: number)
 	assert(round.index < Q.Count and not round.used[topic] and Topics[topic])
 	local length = Answer.length(Topics[topic])
-	local duration = if topic >= Theme.firstStory
-		then Q.StorySeconds
-		elseif length >= 5 then Q.PhraseSeconds
-		else Q.Seconds
+	local duration = Quiz.seconds(topic)
 	if topic < Theme.firstFunny then
 		round.simple = true
 	end
@@ -156,24 +160,17 @@ function Quiz.pay(profile: any, round: any, day: number): string
 	return "ok"
 end
 
--- One question for the whole plaza. Everybody answers by standing on a pad, so it has four choices of the same kind:
--- a whole sentence among short nouns would give itself away.
-function Quiz.board(topic: number, now: number, roll: (number) -> number): any
-	local P = Config.QuizPlaza
-	local pool = {}
-	for id = 1, #Topics do
-		if id ~= topic and group(id) == group(topic) and Theme.fits(id, 2) then
-			table.insert(pool, id)
-		end
+-- The guesses a bot makes while the clock runs. They get warmer, and stop short of the answer.
+function Quiz.warm(duration: number, roll: (number) -> number): { { at: number, near: number } }
+	local steps = {}
+	local near = 22 + roll(26)
+	local at = duration * (0.12 + roll(12) / 100)
+	for _ = 1, 1 + roll(2) do
+		table.insert(steps, { at = at, near = near })
+		near = math.min(95, near + 8 + roll(22))
+		at += duration * (0.12 + roll(16) / 100)
 	end
-	local choices = {}
-	for i = 1, 3 do
-		choices[i] = table.remove(pool, roll(#pool)) :: number
-	end
-	local answer = roll(4)
-	table.insert(choices, answer, topic)
-	local duration = if topic >= Theme.firstStory then P.StorySeconds else P.Seconds
-	return { choices = choices, answer = answer, duration = duration, deadline = now + duration }
+	return steps
 end
 
 -- What a bot draws there. Stories are fun but slow to read, so they take turns with the short funny themes.
@@ -183,7 +180,7 @@ function Quiz.plaza(recent: { number }, roll: (number) -> number): number
 	return Quiz.bot({ used = {}, recent = recent }, roll, if toss <= story then 1 elseif toss <= 94 then 2 else 3)
 end
 
--- One correct answer on the plaza pads. It shares the daily limit and the receipts with the private quiz.
+-- The first right answer to one plaza question. It shares the daily limit and the receipts with the private quiz.
 function Quiz.award(profile: any, key: string, day: number): string
 	local record = profile.quiz
 	if record and record.day > day then
@@ -194,7 +191,7 @@ function Quiz.award(profile: any, key: string, day: number): string
 		profile.quiz = record
 	end
 	if record.receipts[key] == nil then
-		local amount = math.max(0, math.min(Q.Daily - record.earned, Q.Coins))
+		local amount = math.max(0, math.min(Q.Daily - record.earned, Config.QuizPlaza.First))
 		if amount > 0 then
 			record.earned += amount
 			record.receipts[key] = amount

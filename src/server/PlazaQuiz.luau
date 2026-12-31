@@ -1,11 +1,14 @@
 --!strict
--- The quiz plaza beside the lobby floor: a big sheet of paper on a stage, four puddles of paint to answer in,
--- and seats, flags and crayons around them. Everything tall stands at the rim, clear of the view of the sheet.
+-- The quiz plaza beside the lobby floor: a very big sheet of paper on a stage, drawing tables to guess at,
+-- and flags and crayons around them. Everything tall stands at the rim, clear of the view of the sheet.
 local Shared = game:GetService("ReplicatedStorage"):WaitForChild("HalfDraw")
 local Place = require(Shared.QuizPlaza)
+local Artist = require(Shared.BotArtist)
 local Build = require(script.Parent.Build)
 local Props = require(script.Parent.PlazaProps)
 local Quiz = {}
+local seats: { Seat } = {}
+local bots: { Model } = {}
 local V = Vector3.new
 local C = CFrame.new
 local rad = math.rad
@@ -79,7 +82,7 @@ end
 local function questions(base: CFrame)
 	for _, side in ipairs({ -1, 1 }) do
 		local tint = if side < 0 then sky else coral
-		local spot = rim(base, 180 - side * 53, Place.radius - 5.5)
+		local spot = rim(base, 180 - side * 66, Place.radius - 5)
 		Props.bucket(spot, tint, 7)
 		local mark = Build.pixels(
 			"QuizMark",
@@ -97,33 +100,89 @@ local function questions(base: CFrame)
 	end
 end
 
-local function pads(base: CFrame)
-	for i, spot in ipairs(Place.pads) do
-		local middle = base * C(spot.x, 0, spot.z)
-		-- Each pad is a puddle of its own paint.
-		Props.blot(middle * CFrame.Angles(0, i * 1.3, 0), Place.colors[i], Place.reach * 1.75)
-		disc("QuizPadEdge", middle * C(0, -0.22, 0), Place.reach * 2 + 1, 1, ink, true)
-		local top = disc("QuizPad", middle * C(0, -0.16, 0), Place.reach * 2, 1, Place.colors[i], true)
-		top:SetAttribute("Choice", i)
-		Build.tag(top, "HalfDrawQuizPad")
-		-- A flat letter, readable for somebody who faces the board.
-		local flat = middle * C(0, 0.37, 0) * CFrame.Angles(rad(-90), 0, 0)
-		local card = part("QuizLetter", V(6, 6, 0.06), flat, Place.colors[i])
-		card.CastShadow = false
-		Build.label(card, Build.back, string.char(64 + i), "FFFFFF", 0.02)
-		local spark = Build.spray(Build.hidden("QuizSpark", V(9, 0.2, 9), middle * C(0, 0.6, 0)), {
-			color = { "FFFFFF", Place.colors[i] },
-			rate = 0,
-			life = { 0.8, 1.4 },
-			speed = { 10, 17 },
-			size = { 0.9, 0.2 },
-			pull = -16,
-			spread = 22,
-			glow = 0.4,
-		})
-		spark.Name = "Spark"
-		spark.Parent = top
+-- A drawing table over a puddle of paint, with a stool that seats whoever walks up to it.
+local function desk(base: CFrame, i: number)
+	local spot, hex = Place.desks[i], Place.colors[i]
+	local here = base * C(spot.x, 0, spot.z)
+	-- Turned a little towards the middle of the board.
+	local turn = math.atan2(-spot.x * 0.55, spot.z - Place.board.z)
+	here *= CFrame.Angles(0, -turn, 0)
+	Props.blot(here * CFrame.Angles(0, i * 1.3, 0), hex, 10)
+	disc("QuizStool", here * C(0, 1.75, 0), 2.7, 0.5, hex, true)
+	disc("QuizStoolLeg", here * C(0, 0.8, 0), 0.9, 1.6, ink, true)
+	local top = here * C(0, 3.5, -3.6)
+	part("QuizDesk", V(7, 0.45, 3.4), top, "FFE2B0", true)
+	part("QuizDeskEdge", V(7.4, 0.7, 0.4), top * C(0, -0.05, -1.8), hex, true)
+	for _, side in ipairs({ -1, 1 }) do
+		part("QuizDeskLeg", V(0.5, 3.3, 2.6), top * C(side * 3, -1.8, 0), ink, true)
 	end
+	-- Paper, and a pot of pencils.
+	local sheet = top * C(-0.4, 0.26, 0.2) * CFrame.Angles(0, rad(8 - i * 3), 0)
+	part("QuizPaper", V(2.6, 0.08, 1.9), sheet, "FFFDF6").CastShadow = false
+	disc("QuizPot", top * C(2.6, 0.75, -0.6), 0.95, 1.1, hex)
+	for k = 0, 2 do
+		local lean = CFrame.Angles(rad(-8 + k * 8), 0, rad(10 - k * 10))
+		Build.pencil(top * C(2.6, 1, -0.6) * lean, tints[(i + k) % #tints + 1], 0.24, 1.5)
+	end
+	local seat = Instance.new("Seat")
+	seat.Name = "QuizSeat"
+	seat.Size = V(2.4, 0.3, 2.4)
+	seat.CFrame = here * C(0, 2.05, 0)
+	seat.Anchored = true
+	seat.Transparency = 1
+	seat.CanCollide = false
+	seat.Parent = Build.root
+	seats[i] = seat
+end
+
+-- A paint-pot robot with a brush on its head. They wait at the desks nobody uses.
+local function robot(i: number)
+	local model = Instance.new("Model")
+	model.Name = Artist.names[i]
+	local hex = ({ gold, pink, sky })[i]
+	local base = C(0, 0, 0)
+	local pieces = {
+		part("Body", V(2, 1.9, 1.5), base * C(0, 1.2, 0), hex),
+		part("Belt", V(2.1, 0.4, 1.6), base * C(0, 0.6, 0), "FFF4DA"),
+		part("Head", V(2.5, 1.9, 2), base * C(0, 3.3, 0), "F6F8FF"),
+		part("Cap", V(2.6, 0.4, 2.1), base * C(0, 4.35, 0), hex),
+		part("Face", V(2, 1.2, 0.1), base * C(0, 3.3, -1.02), ink),
+		ball("Eye", base * C(-0.45, 3.35, -1.06), 0.42, "8FF0D8", Enum.Material.Neon),
+		ball("Eye", base * C(0.45, 3.35, -1.06), 0.42, "8FF0D8", Enum.Material.Neon),
+		disc("Ear", base * C(-1.35, 3.3, 0) * CFrame.Angles(0, 0, rad(90)), 0.9, 0.3, hex),
+		disc("Ear", base * C(1.35, 3.3, 0) * CFrame.Angles(0, 0, rad(90)), 0.9, 0.3, hex),
+		disc("Handle", base * C(0, 5.1, 0), 0.3, 1.2, "C98B52"),
+		ball("Tuft", base * C(0, 5.9, 0), 0.75, hex),
+		part("Arm", V(0.55, 0.55, 2), base * C(-1.2, 1.6, -0.9) * CFrame.Angles(rad(12), 0, 0), "F6F8FF"),
+		part("Arm", V(0.55, 0.55, 2), base * C(1.2, 1.6, -0.9) * CFrame.Angles(rad(12), 0, 0), "F6F8FF"),
+	}
+	for _, p in ipairs(pieces) do
+		p.Parent = model
+	end
+	pieces[3]:SetAttribute("Bot", i)
+	Build.tag(pieces[3], "HalfDrawQuizBot")
+	model.WorldPivot = base
+	model.Parent = Build.root
+	bots[i] = model
+end
+
+-- Puts each bot at a desk, or out of sight for zero. A desk with a bot seats nobody else.
+function Quiz.arrange(places: { number })
+	for i, seat in ipairs(seats) do
+		seat.Disabled = table.find(places, i) ~= nil
+	end
+	for i, model in ipairs(bots) do
+		local at = places[i] or 0
+		model:PivotTo(if at > 0 then seats[at].CFrame * C(0, 0.1, 0) else C(Place.x, -60 - i * 8, Place.z))
+	end
+end
+
+function Quiz.taken(i: number): boolean
+	return seats[i].Occupant ~= nil
+end
+
+function Quiz.sit(i: number, human: Humanoid)
+	seats[i]:Sit(human)
 end
 
 -- Paper flags on a sagging string between two points.
@@ -184,7 +243,13 @@ function Quiz.build()
 	ground(base)
 	board(base)
 	questions(base)
-	pads(base)
+	for i in ipairs(Place.desks) do
+		desk(base, i)
+	end
+	for i in ipairs(Artist.names) do
+		robot(i)
+	end
+	Quiz.arrange({ 1, 2, 5 })
 	surroundings(base)
 end
 

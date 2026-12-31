@@ -38,37 +38,28 @@ function Layout.compute(w: number, h: number, free: { left: number, right: numbe
 		local x = math.min(math.max(math.floor((w - width) / 2), from), to - width)
 		return { x = x, y = bottom - 52, w = width, h = 52 }
 	end
-	-- On the quiz floor: the picture again, for when the big sheet is out of view.
+	-- On the quiz floor: clue and answer field at the bottom, and the picture again when the big sheet is out of view.
 	local tall = above or w < 480
-	local peekH = math.floor(math.min(if tall then (w - 24) / 2 else 124, 150, bottom - 52 - 10 - y))
-	local peek: any = { x = if tall then math.floor(w / 2) - peekH else 14, y = y, w = peekH * 2, h = peekH }
-	peek.choices, peek.sentences = {}, {}
-	local step = math.min(34, math.floor((bottom - 52 - y - peekH - 12) / 4))
-	for i = 0, 3 do
-		-- Under the picture on upright screens, beside it on wide ones.
-		local row = math.floor(i / 2)
-		local half = math.floor((peek.w - 6) / 2)
-		peek.choices[i + 1] = if tall
-			then { x = peek.x + i % 2 * (half + 6), y = y + peekH + 12 + row * 36, w = half, h = 30 }
-			else {
-				x = peek.x + peek.w + 12,
-				y = y + i * math.floor(peekH / 4),
-				w = 92,
-				h = math.floor(peekH / 4) - 3,
-			}
-		-- Whole sentences: one under another, as wide as they need for two lines.
-		peek.sentences[i + 1] = if tall
-			then { x = peek.x, y = y + peekH + 12 + i * step, w = peek.w, h = step - 4 }
-			else {
-				x = peek.x + peek.w + 12,
-				y = y + i * math.floor(peekH / 4),
-				w = math.min(230, w - 14 - peek.x - peek.w - 12),
-				h = math.floor(peekH / 4) - 3,
-			}
+	local answer = strip(360)
+	answer.h = 98
+	answer.y = bottom - answer.h
+	local peekH = math.floor(math.min(if tall then (w - 24) / 2 else 150, answer.y - 10 - y))
+	local peek = { x = if tall then math.floor(w / 2) - peekH else 14, y = y, w = peekH * 2, h = peekH }
+	-- A phone's keyboard hides the lower half, so while typing both move to the top.
+	local typing: any = { x = 8, y = 8 }
+	if tall then
+		typing.x = math.floor((w - answer.w) / 2)
+		typing.art = { x = peek.x, y = 8 + answer.h + 10, w = peek.w, h = peek.h }
+	else
+		local wide = math.min(264, w - answer.w - 34)
+		typing.x = w - answer.w - 8
+		typing.art = { x = 13, y = 13, w = wide, h = math.floor(wide / 2) }
 	end
 	return {
 		together = { x = right - 148, y = y, w = 148, h = 44 },
 		peek = peek,
+		answer = answer,
+		typing = typing,
 		quizX = right - menu,
 		quizW = quiz,
 		menuX = right - menu + quiz + gap,

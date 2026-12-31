@@ -81,15 +81,13 @@ return function()
 					assert(together.x >= 0 and together.x + together.w <= w and together.h >= 44)
 					assert(together.y >= start.menuY + start.size and together.y + together.h <= a.y - 13)
 					assert(together.y >= start.moneyY + 36 or together.x >= start.moneyX + start.wallet)
-					assert(peek.x >= 0 and peek.x + peek.w <= w and peek.h >= 90)
+					assert(peek.x >= 0 and peek.x + peek.w <= w and peek.h >= 55)
 					assert(peek.y >= start.moneyY + 36 or peek.x + peek.w <= start.moneyX)
-					assert(peek.y + peek.h <= start.queue.y)
-					for i = 1, 8 do
-						local c = peek.choices[i] or peek.sentences[i - 4]
-						assert(c.x >= 0 and c.x + c.w <= w and c.y + c.h <= start.queue.y and c.h >= 19 and c.w >= 90)
-						assert(c.x >= peek.x + peek.w + 7 or c.y >= peek.y + peek.h + 7)
-						assert(c.y >= start.moneyY + 36 or c.x + c.w <= start.moneyX)
-					end
+					local field, typing = start.answer, start.typing
+					assert(peek.y + peek.h <= field.y and field.x >= 0 and field.x + field.w <= w)
+					assert(field.w >= math.min(330, w - 28) and field.y + field.h <= h)
+					assert(typing.x >= 0 and typing.x + field.w <= w and typing.art.h >= 80)
+					assert(typing.art.x + typing.art.w + 5 <= typing.x or typing.art.y >= typing.y + field.h + 5)
 					if start.jump then
 						assert(b.x + b.w <= w - start.jump.w or b.y + b.h <= h - start.jump.h)
 					end

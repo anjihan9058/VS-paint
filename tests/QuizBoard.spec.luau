@@ -6,6 +6,8 @@ local Config = require("../src/shared/Config")
 local Place = require("../src/shared/QuizPlaza")
 local Topics = require("../src/shared/Topics")
 local Theme = require("../src/shared/TopicRules")
+local Artist = require("../src/shared/BotArtist")
+local Answer = require("../src/server/QuizAnswer")
 local Rules = require("../src/server/QuizRules")
 local Catalog = require("../src/server/QuizCatalog")
 local Profiles = require("../src/server/ProfileRules")
@@ -68,7 +70,13 @@ local function setup(row: any): any
 		},
 		ReplicatedStorage = {
 			WaitForChild = function()
-				return { Config = "Config", QuizPlaza = "QuizPlaza" }
+				return {
+					Config = "Config",
+					QuizPlaza = "QuizPlaza",
+					Topics = "Topics",
+					TopicRules = "TopicRules",
+					BotArtist = "BotArtist",
+				}
 			end,
 		},
 	}
@@ -76,6 +84,21 @@ local function setup(row: any): any
 		Config = Config,
 		QuizPlaza = Place,
 		QuizRules = Rules,
+		Topics = Topics,
+		TopicRules = Theme,
+		BotArtist = Artist,
+		QuizAnswer = Answer,
+		PlazaQuiz = {
+			arrange = function(places)
+				world.places = places
+			end,
+			taken = function()
+				return false
+			end,
+			sit = function(desk)
+				world.sat = desk
+			end,
+		},
 		Network = {
 			listen = function(name, fn)
 				world.listeners[name] = fn
@@ -161,6 +184,7 @@ local function setup(row: any): any
 			require = function(name)
 				return assert(modules[name], name)
 			end,
+			coroutine = coroutine,
 			Random = {
 				new = function()
 					return {
@@ -194,10 +218,13 @@ local function setup(row: any): any
 		body.IsA = function()
 			return true
 		end
-		local p: any = { UserId = id, body = body }
+		local p: any = { UserId = id, body = body, Parent = players, DisplayName = "P" .. id }
 		p.Character = {
 			FindFirstChild = function()
 				return body
+			end,
+			FindFirstChildOfClass = function()
+				return { Sit = false }
 			end,
 		}
 		world.online[id] = p
@@ -219,20 +246,42 @@ local function setup(row: any): any
 end
 
 local function geometry()
-	for i, pad in ipairs(Place.pads) do
-		local at = spot(pad.x, pad.z)
-		assert(Place.pad(at.X, at.Z) == i and Place.inside(at.X, at.Z))
+	assert(#Place.desks == #Place.colors)
+	for i, desk in ipairs(Place.desks) do
+		local at = spot(desk.x, desk.z)
+		assert(Place.desk(at.X, at.Z) == i and Place.inside(at.X, at.Z))
 		for j = 1, i - 1 do
-			local other = Place.pads[j]
-			assert(math.sqrt((pad.x - other.x) ^ 2 + (pad.z - other.z) ^ 2) > Place.reach * 2 + 1)
+			local other = Place.desks[j]
+			assert(math.sqrt((desk.x - other.x) ^ 2 + (desk.z - other.z) ^ 2) > Place.reach * 2 + 1)
 		end
-		-- Every pad lies wholly on the floor and in front of the board.
-		assert(math.sqrt(pad.x ^ 2 + pad.z ^ 2) + Place.reach < Place.radius)
-		assert(pad.z - Place.reach > Place.board.z + 4)
+		-- Every stool and table is on the floor and clear of the stage.
+		assert(math.sqrt(desk.x ^ 2 + desk.z ^ 2) + 6 < Place.radius)
+		assert(desk.z - 8 > Place.board.z + 8)
 	end
-	assert(Place.pad(Place.x, Place.z) == 0)
 	-- Nowhere near the arrival mat or the way to the two-player portal.
 	assert(not Place.inside(0, 68) and not Place.inside(-58, -6) and not Place.inside(-51, 40))
+end
+
+local function likeness()
+	assert(Answer.near("우주인", "우주인") == 100 and Answer.near("우주인", " 우주 인 ") == 100)
+	local close, far = Answer.near("우주인", "우주선"), Answer.near("우주인", "고양이")
+	assert(close > 60 and close < 100 and far < close)
+	assert(Answer.near("고래밥", "고래") > Answer.near("고래밥", "나무"))
+	assert(Answer.near("우주인", "") == 0 and Answer.near("우주인", string.rep("가", 80)) <= 10)
+	-- A bot gets warmer and never gets it.
+	local seed = 3
+	local function roll(n: number): number
+		seed = (seed * 16807) % 2147483647
+		return seed % n + 1
+	end
+	for _ = 1, 200 do
+		local steps = Rules.warm(25, roll)
+		assert(#steps >= 2)
+		for i, step in ipairs(steps) do
+			assert(step.near < 100 and step.at > 2 and step.at < 25)
+			assert(i == 1 or step.near > steps[i - 1].near and step.at > steps[i - 1].at)
+		end
+	end
 end
 
 local function money()
@@ -241,8 +290,8 @@ local function money()
 		assert(Rules.award(p, "a" .. i, 5) == "ok")
 	end
 	assert(p.coins == Q.Daily and Rules.today(p, 5) == Q.Daily)
-	assert(Rules.award(p, "next", 6) == "ok" and p.coins == Q.Daily + Q.Coins)
-	assert(Rules.award(p, "next", 6) == "ok" and p.coins == Q.Daily + Q.Coins)
+	assert(Rules.award(p, "next", 6) == "ok" and p.coins == Q.Daily + P.First)
+	assert(Rules.award(p, "next", 6) == "ok" and p.coins == Q.Daily + P.First)
 	assert(Rules.award(p, "old", 5) ~= "ok")
 	local artist = Profiles.make()
 	assert(Rules.royalty(artist, "one", { 7, 8 }, 5) == "ok" and artist.coins == P.Like * 2)
@@ -260,22 +309,12 @@ local function money()
 	assert(#p.quizLikes == P.LikeMemory and Profiles.valid(p) and Profiles.valid(artist))
 end
 
--- Four different answers of one kind, wherever the right one lands.
+-- What bots draw: never something that was just up, and stories only now and then.
 local function questions()
 	local rng = 7
 	local function roll(n: number): number
 		rng = (rng * 16807) % 2147483647
 		return rng % n + 1
-	end
-	for topic = 1, #Topics do
-		local q = Rules.board(topic, 50, roll)
-		local story = topic >= Theme.firstStory
-		assert(#q.choices == 4 and q.choices[q.answer] == topic)
-		assert(q.duration == (if story then P.StorySeconds else P.Seconds) and q.deadline == 50 + q.duration)
-		for i, id in ipairs(q.choices) do
-			assert((id >= Theme.firstStory) == story and (id >= Theme.firstFunny) == (topic >= Theme.firstFunny))
-			assert(table.find(q.choices, id) == i)
-		end
 	end
 	local recent, stories = {}, 0
 	for _ = 1, 400 do
@@ -287,51 +326,45 @@ local function questions()
 			table.remove(recent, 1)
 		end
 	end
-	assert(stories > 90 and stories < 190)
+	assert(stories > 60 and stories < 150)
 end
 
 return function()
 	assert(Net.QuizPlaza > 0 and Net.QuizBoard == 0)
 	geometry()
+	likeness()
 	money()
 	questions()
-	local first, second = Place.pads[1], Place.pads[2]
+	local first, second = Place.desks[1], Place.desks[2]
+	local function say(world: any, id: number, value: any)
+		world.listeners.QuizPlaza(world.online[id], "guess", world.last(id, "question").token, value)
+	end
+	local function line(packet: any, id: number): any
+		for _, item in ipairs(packet.scores) do
+			if item.id == id then
+				return item
+			end
+		end
+		return nil
+	end
+	-- Nothing a player gets before the bell may name the title or somebody's words.
+	local function sealed(world: any, secret: string)
+		for _, item in ipairs(world.sent) do
+			if item.packet.phase ~= "result" then
+				assert(item.packet.answer == nil and item.packet.topic == nil)
+			end
+			for _, value in pairs(item.packet) do
+				assert(value ~= secret)
+			end
+		end
+	end
 	-- Nobody on the floor: no question, and somebody far away hears nothing.
 	local quiet = setup(nil)
 	quiet.join(1, { X = 0, Y = 3, Z = 68 })
 	quiet.run(5)
 	assert(#quiet.sent == 0)
-	-- Two people and a bot picture. The answer stays on the server until the bell.
-	local bots = setup(nil)
-	bots.join(1, spot(first.x, first.z))
-	bots.join(2, spot(second.x, second.z))
-	bots.run(3)
-	local ask = bots.last(1)
-	assert(ask.phase == "question" and ask.pixels == "bot" and #ask.choices == 4 and ask.duration == P.StorySeconds)
-	assert(ask.answer == nil and ask.picked == nil and ask.right == nil)
-	-- Both have chosen, so the bell comes early. The picture is not sent again.
-	bots.run(P.Look + P.Settled)
-	local soon = bots.last(1)
-	assert(soon.phase == "question" and soon.token == ask.token and soon.pixels == nil and soon.answer == nil)
-	assert(soon.deadline < ask.deadline and soon.deadline >= bots.now)
-	bots.run(P.Hurry)
-	local won, lost = bots.last(1), bots.last(2)
-	assert(won.phase == "result" and won.answer == 1 and won.paid == Q.Coins and won.players == 2 and won.right == 1)
-	assert(won.pixels == nil and lost.paid == 0 and lost.picked == 2)
-	assert(bots.profiles[1].coins == Q.Coins and bots.profiles[2].coins == 0)
-	-- Bot pictures take no recommendations.
-	bots.listeners.QuizPlaza(bots.online[1], "like", won.token)
-	bots.run(P.Result)
-	bots.online[2].body.Position = spot(0, 0)
-	assert(bots.likes == 0 and bots.last(1).phase == "question" and bots.last(1).token ~= won.token)
-	-- Somebody is still between the pads, so the full time runs.
-	bots.run(P.Look + P.Settled + 1)
-	assert(bots.last(1).phase == "question" and bots.last(1).deadline - bots.now > P.Hurry)
-	-- Everybody walks off: the board rests and nobody is paid.
-	bots.online[1].busy = true
-	bots.online[2].body.Position = { X = 0, Y = 3, Z = 68 }
-	bots.run(P.StorySeconds * 2)
-	assert(bots.last(1).phase == "idle" and bots.last(2).phase == "idle" and bots.profiles[1].coins == Q.Coins)
+	quiet.listeners.QuizPlaza(quiet.online[1], "visit")
+	assert(quiet.sat == 1)
 
 	local function entry(): any
 		return {
@@ -345,52 +378,114 @@ return function()
 			full = true,
 		}
 	end
-	-- Artist 1 watches, 2 guesses and recommends, 9 is somewhere else.
+	local title = Topics[3]
+	-- Artist 1 watches. 2 and 4 guess, 9 is somewhere else, and two bots take free desks.
 	local people = setup(entry())
 	people.join(1, spot(first.x, first.z))
-	people.join(2, spot(first.x, first.z))
+	people.join(2, spot(second.x, second.z))
+	people.join(4, spot(0, 25))
 	people.profiles[9] = Profiles.make()
 	people.run(2)
-	assert(people.last(1).mine and not people.last(2).mine and people.last(2).source == "people")
-	people.run(P.Look + P.Settled + P.Hurry)
-	local shown = people.last(2)
-	assert(shown.phase == "result" and shown.players == 1 and shown.paid == Q.Coins)
-	assert(people.last(1).paid == 0 and people.profiles[1].coins == 0)
-	people.listeners.QuizPlaza(people.online[1], "like", shown.token)
+	local ask = people.last(2)
+	assert(ask.phase == "question" and ask.pixels == "people" and ask.source == "people" and ask.length > 0)
+	assert(ask.duration >= P.Seconds and ask.hint ~= title and not ask.mine)
+	assert(people.last(1).mine and line(ask, 1) == nil and line(ask, 2) and line(ask, 4))
+	assert(line(ask, -1) and line(ask, -2) and not line(ask, -3))
+	assert(people.places[1] == 3 and people.places[2] == 4 and people.places[3] == 0)
+	-- Wrong, too fast, not a string and from the artist: none of these win.
+	say(people, 2, "고양이 아님")
+	say(people, 2, title)
+	say(people, 4, 5)
+	say(people, 1, title)
+	assert(people.last(2).phase == "guess" and people.last(2).near < 100 and not people.last(2).place)
+	people.run(1)
+	local update = people.last(4)
+	assert(update.phase == "update" and update.pixels == nil and line(update, 2).near and not line(update, 4).near)
+	assert(people.now < update.deadline and update.deadline == ask.deadline)
+	-- 4 is first. 2 gets a few more seconds, and a second place without coins.
+	say(people, 4, title)
+	assert(people.last(4).near == 100 and people.last(4).place == 1)
+	people.run(0.5)
+	local late = people.last(2)
+	assert(late.deadline <= people.now + P.Hurry and late.deadline > people.now + 3 and line(late, 4).place == 1)
+	assert(people.profiles[4].coins == 0)
+	say(people, 2, title)
+	assert(people.last(2).place == 2)
+	people.run(2)
+	local won, lost = people.last(4), people.last(2)
+	assert(won.phase == "result" and won.answer == 3 and won.paid == P.First and won.place == 1 and won.pixels == nil)
+	assert(lost.phase == "result" and lost.paid == 0 and lost.place == 2 and won.scores[1].id == 4)
+	assert(people.profiles[4].coins == P.First and people.profiles[2].coins == 0 and people.profiles[1].coins == 0)
+	sealed(people, "고양이 아님")
+	-- Recommendations: not from the artist, not for an old question, once each.
+	people.listeners.QuizPlaza(people.online[1], "like", won.token)
 	people.listeners.QuizPlaza(people.online[2], "like", "stale")
-	people.listeners.QuizPlaza(people.online[2], "like", shown.token)
-	people.listeners.QuizPlaza(people.online[2], "like", shown.token)
+	people.listeners.QuizPlaza(people.online[2], "like", won.token)
+	people.listeners.QuizPlaza(people.online[2], "like", won.token)
 	people.run(P.Result)
 	assert(people.likes == 1)
 	assert(people.profiles[1].coins == P.Like and people.profiles[9].coins == P.Like)
-	-- A report clears the board for everybody, and pays nobody.
-	local before = people.profiles[1].coins
-	local again = people.last(2)
-	assert(again.phase == "question")
+	-- A report clears the board for everybody and pays nobody, not even who was right.
+	local again = people.last(2, "question")
+	assert(again.token ~= won.token)
+	say(people, 4, title)
 	people.listeners.QuizPlaza(people.online[2], "report", again.token)
 	people.run(1)
 	assert(people.flags == 1 and people.last(1).phase == "pulled" and people.last(2).phase == "pulled")
-	assert(people.profiles[1].coins == before)
-	-- Alone with their own drawing, artists get a bot picture instead.
+	assert(people.profiles[4].coins == P.First and people.profiles[1].coins == P.Like)
+
+	-- Alone against three bots: they come close, nobody but a person can win, and being right ends it at once.
 	local alone = setup(entry())
 	alone.profiles[9] = Profiles.make()
 	alone.join(1, spot(first.x, first.z))
+	alone.run(1)
+	local solo = alone.last(1)
+	assert(solo.source == "bot" and not solo.mine and #solo.scores == 4 and solo.duration == Q.StorySeconds)
+	alone.run(solo.duration + 1)
+	local over = alone.last(1)
+	assert(over.phase == "result" and over.paid == 0 and over.answer >= Theme.firstStory)
+	for _, item in ipairs(over.scores) do
+		assert(not item.place and (item.id == 1 or item.near and item.near < 100))
+	end
+	alone.run(P.Result + 0.5)
+	local next = alone.last(1, "question")
+	assert(next.token ~= solo.token)
+	-- Two clues open up on the way.
+	alone.run(next.duration * 0.75)
+	assert(alone.last(1).stage == 2 and alone.last(1).hint ~= next.hint)
+	-- A sentence with one word slightly off counts.
+	local sentence = nil
+	for id = Theme.firstStory, #Topics do
+		if Answer.hint(Topics[id], 0) == next.hint then
+			sentence = Topics[id]
+		end
+	end
+	assert(sentence)
+	say(alone, 1, (string.gsub(sentence, "가 ", " ", 1)))
+	assert(alone.last(1).place == 1)
 	alone.run(2)
-	assert(alone.last(1).source == "bot" and not alone.last(1).mine)
-	-- A block in either direction covers the picture for somebody who walks up later.
+	assert(alone.last(1).phase == "result" and alone.profiles[1].coins == P.First)
+	-- Everybody walks off: the board rests and nobody is paid.
+	alone.online[1].busy = true
+	alone.run(Q.StorySeconds * 2)
+	assert(alone.last(1).phase == "idle" and alone.profiles[1].coins == P.First)
+
+	-- A block in either direction covers the picture for somebody who walks up later, and their guesses do not count.
 	for _, way in ipairs({ { 9, 3 }, { 3, 9 } }) do
-		local late = setup(entry())
-		late.profiles[9] = Profiles.make()
-		late.profiles[1] = Profiles.make()
-		late.profiles[3] = Profiles.make()
-		late.join(2, spot(first.x, first.z))
-		late.run(2)
-		late.profiles[way[1]].blocked[tostring(way[2])] = true
-		late.join(3, spot(first.x, first.z))
-		late.run(2)
-		assert(late.last(3).hidden and late.last(3).pixels == nil)
-		late.run(P.Look + P.Settled + P.Hurry)
-		assert(late.profiles[3].coins == 0 and late.last(3).paid == 0)
+		local world = setup(entry())
+		world.profiles[9] = Profiles.make()
+		world.profiles[1] = Profiles.make()
+		world.profiles[3] = Profiles.make()
+		world.join(2, spot(first.x, first.z))
+		world.run(2)
+		world.profiles[way[1]].blocked[tostring(way[2])] = true
+		world.join(3, spot(second.x, second.z))
+		world.run(2)
+		local covered = world.last(3, "question")
+		assert(covered.hidden and covered.pixels == nil)
+		say(world, 3, title)
+		world.run(covered.duration + 1)
+		assert(world.profiles[3].coins == 0 and world.last(3).phase == "result" and not world.last(3).place)
 	end
 	-- A theme that was just shown waits its turn.
 	local row = entry()

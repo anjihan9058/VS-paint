@@ -88,7 +88,8 @@ end
 
 local function lobbyHud(app: any): any
 	local r = LobbyLayout.compute(app.w, app.h, app.free, Input.TouchEnabled)
-	UI.button(app.root, "그림 퀴즈", r.quizX, r.menuY, r.quizW, r.size, UI.lilac, function()
+	local menus: { GuiObject } = {}
+	menus[1] = UI.button(app.root, "그림 퀴즈", r.quizX, r.menuY, r.quizW, r.size, UI.lilac, function()
 		if not app.profile or not app.profile.playOpen then
 			app.toast("프로필과 플레이 상태를 확인해 주세요.")
 			return
@@ -104,13 +105,14 @@ local function lobbyHud(app: any): any
 		} :: { { any } })
 	do
 		local x = r.menuX + (i - 1) * (r.size + r.gap)
-		UI.button(app.root, item[1], x, r.menuY, r.size, r.size, item[3], function()
+		menus[i + 1] = UI.button(app.root, item[1], x, r.menuY, r.size, r.size, item[3], function()
 			app.open(item[2])
 		end, item[4])
 	end
 	if app.profile then
 		local purse = UI.box(app.root, r.moneyX, r.moneyY, r.wallet, 36, UI.ink, 18)
 		purse.Name = "Wallet"
+		table.insert(menus, purse)
 		UI.outline(purse, 1.5, UI.white)
 		local half = r.wallet / 2
 		for i, value in ipairs({ app.profile.coins, app.profile.stats.likes or 0 }) do
@@ -127,7 +129,7 @@ local function lobbyHud(app: any): any
 		app.cancelShown = true
 		app.toast("매칭이 취소됐어요. 인원을 골라 다시 시작해요.")
 	end
-	local quiz = QuizBoard.strip(app, r, if trial and app.w < 570 then 64 else 0)
+	local quiz = QuizBoard.strip(app, r, if trial and app.w < 570 then 64 else 0, menus)
 	local exhibit = Exhibit.strip(app, r.queue)
 	local function tick()
 		-- On the quiz floor and in front of a picture a strip takes the place of the start buttons.

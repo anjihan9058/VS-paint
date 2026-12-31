@@ -461,6 +461,9 @@ Wardrobe.hides = {
 	dragon = "all",
 	galaxy = "hat",
 	crystal = "all",
+	duck = "all",
+	octopus = "all",
+	dessert = "all",
 } :: { [string]: string }
 -- The wearer turns into a golden statue, hair and all.
 Wardrobe.statue = { master = true } :: { [string]: boolean }
@@ -479,9 +482,28 @@ Wardrobe.height = {
 	dragonWings = 1.5,
 	crystalWings = 1.7,
 	haloAura = 1.9,
+	duck = 1.6,
+	octopus = 2.9,
+	dessert = 2.8,
+	brushArms = 1.6,
+	candyWings = 1.5,
+	brushTail = 2.6,
+	rainCloud = 4,
 } :: {
 	[string]: number,
 }
+-- How far things that float overhead rise to stay clear of a tall hat.
+function Wardrobe.lift(outfit: string?): number
+	return math.max(0, (Wardrobe.height[outfit or ""] or 0) - 0.9)
+end
+-- The full height of a look above the head.
+function Wardrobe.clearance(outfit: string?, pack: string?, aura: string?): number
+	local over = Wardrobe.height[aura or ""] or 0
+	if aura == "rainCloud" then
+		over += Wardrobe.lift(outfit)
+	end
+	return math.max(Wardrobe.height[outfit or ""] or 0, Wardrobe.height[pack or ""] or 0, over)
+end
 
 -- Plain stand-ins for the sculpted showpieces, used where a game may not create meshes.
 local auras: { [string]: (any) -> () } = Show.auras
