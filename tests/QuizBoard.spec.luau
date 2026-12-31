@@ -6,7 +6,6 @@ local Config = require("../src/shared/Config")
 local Place = require("../src/shared/QuizPlaza")
 local Topics = require("../src/shared/Topics")
 local Theme = require("../src/shared/TopicRules")
-local Artist = require("../src/shared/BotArtist")
 local Answer = require("../src/server/QuizAnswer")
 local Rules = require("../src/server/QuizRules")
 local Catalog = require("../src/server/QuizCatalog")
@@ -20,7 +19,8 @@ local function spot(lx: number, lz: number): any
 end
 
 local function setup(row: any): any
-	local world: any = { now = 1000, sent = {}, online = {}, profiles = {}, listeners = {}, likes = 0, flags = 0 }
+	local world: any =
+		{ now = 1000, sent = {}, faces = {}, online = {}, profiles = {}, listeners = {}, likes = 0, flags = 0 }
 	local threads: { any } = {}
 	local function spawn(fn: any, ...: any)
 		local thread = coroutine.create(fn)
@@ -75,7 +75,6 @@ local function setup(row: any): any
 					QuizPlaza = "QuizPlaza",
 					Topics = "Topics",
 					TopicRules = "TopicRules",
-					BotArtist = "BotArtist",
 				}
 			end,
 		},
@@ -86,9 +85,9 @@ local function setup(row: any): any
 		QuizRules = Rules,
 		Topics = Topics,
 		TopicRules = Theme,
-		BotArtist = Artist,
 		QuizAnswer = Answer,
 		PlazaQuiz = {
+			names = { "가", "나", "다" },
 			arrange = function(places)
 				world.places = places
 			end,
@@ -105,7 +104,8 @@ local function setup(row: any): any
 			end,
 			send = function(p, name, packet)
 				assert(name == "QuizBoard")
-				table.insert(world.sent, { id = p.UserId, packet = packet })
+				local list = if packet.phase == "react" then world.faces else world.sent
+				table.insert(list, { id = p.UserId, packet = packet })
 			end,
 			notice = function() end,
 		},
@@ -342,18 +342,25 @@ return function()
 		},
 	})() :: any
 	for _, aspect in ipairs({ 390 / 844, 360 / 640, 768 / 1024 }) do
-		for _, middle in ipairs({ 0.3, 0.38 }) do
-			local at, look, view = View.upright(aspect, middle)
+		for i = 0, #Place.desks * 2 - 1 do
+			local middle = if i % 2 == 0 then 0.3 else 0.38
+			local at, look, view = View.upright(aspect, middle, Place.desks[math.floor(i / 2) + 1].x)
 			local half = math.tan(math.rad(view / 2))
-			local far = math.sqrt((look.X - at.X) ^ 2 + (look.Z - at.Z) ^ 2)
+			local dx, dz = look.X - at.X, look.Z - at.Z
+			local far = math.sqrt(dx * dx + dz * dz)
 			local pitch = math.atan2(look.Y - at.Y, far)
 			local b = Place.board
-			for _, rise in ipairs({ -1, 1 }) do
-				local up = b.y + rise * b.h / 2 - at.Y
-				local depth = far * math.cos(pitch) + up * math.sin(pitch)
-				local high = (up * math.cos(pitch) - far * math.sin(pitch)) / depth / half
-				assert(b.w / 2 / depth / half / aspect <= 1 and math.abs(high) < 1, "sheet leaves an upright screen")
+			for _, corner in ipairs({ { -1, -1 }, { 1, -1 }, { -1, 1 }, { 1, 1 } }) do
+				local x, z = Place.out(corner[1] * b.w / 2, b.z)
+				local up = b.y + corner[2] * b.h / 2 - at.Y
+				local ahead = ((x - at.X) * dx + (z - at.Z) * dz) / far
+				local across = ((x - at.X) * dz - (z - at.Z) * dx) / far
+				local depth = ahead * math.cos(pitch) + up * math.sin(pitch)
+				local high = (up * math.cos(pitch) - ahead * math.sin(pitch)) / depth / half
+				assert(math.abs(across) / depth / half / aspect <= 1, "sheet is wider than an upright screen")
+				assert(math.abs(high) < 1, "sheet leaves an upright screen")
 			end
+			assert(view < 118, "too wide a view " .. view .. " " .. aspect)
 		end
 	end
 	geometry()
@@ -448,10 +455,21 @@ return function()
 	assert(people.profiles[4].coins == 0)
 	say(people, 2, title)
 	assert(people.last(2).place == 2)
-	people.run(2)
+	people.run(2.8)
 	local won, lost = people.last(4), people.last(2)
 	assert(won.phase == "result" and won.answer == 3 and won.paid == P.First and won.place == 1 and won.pixels == nil)
 	assert(lost.phase == "result" and lost.paid == 0 and lost.place == 2 and won.scores[1].id == 4)
+	-- One of those who fill a seat got it as well, after the people, and earned points but nothing else.
+	assert(line(won, -1).place == 3 and not line(won, -2).place and won.right == 3 and won.round == 1)
+	assert(won.duration == P.Result and line(won, 4).gain == P.Points[1] and line(won, 4).total == P.Points[1])
+	assert(line(won, 2).gain == P.Points[2] and line(won, -1).gain == P.Points[3] and line(won, 1) == nil)
+	-- Reactions: a known face, from somebody who plays, not too often, and to everybody around.
+	people.listeners.QuizPlaza(people.online[2], "react", 2)
+	people.listeners.QuizPlaza(people.online[2], "react", 1)
+	people.listeners.QuizPlaza(people.online[4], "react", 9)
+	people.listeners.QuizPlaza(people.online[4], "react", "안녕")
+	people.listeners.QuizPlaza(people.online[1], "react", 1)
+	assert(#people.faces == 3 and people.faces[1].packet.id == 2 and people.faces[1].packet.face == 2)
 	assert(people.profiles[4].coins == P.First and people.profiles[2].coins == 0 and people.profiles[1].coins == 0)
 	sealed(people, "고양이 아님")
 	-- Recommendations: not from the artist, not for an old question, once each.
@@ -480,11 +498,11 @@ return function()
 	assert(solo.source == "bot" and not solo.mine and #solo.scores == 4 and solo.duration == Q.StorySeconds)
 	alone.run(solo.duration + 1)
 	local over = alone.last(1)
-	assert(over.phase == "result" and over.paid == 0 and Theme.isStory(over.answer))
+	assert(over.phase == "result" and over.duration == P.Missed and over.paid == 0 and Theme.isStory(over.answer))
 	for _, item in ipairs(over.scores) do
 		assert(not item.place and (item.id == 1 or item.near and item.near < 100))
 	end
-	alone.run(P.Result + 0.5)
+	alone.run(P.Missed + 0.5)
 	local next = alone.last(1, "question")
 	assert(next.token ~= solo.token)
 	-- Two clues open up on the way.
@@ -500,7 +518,7 @@ return function()
 	assert(sentence)
 	say(alone, 1, (string.gsub(sentence, "가 ", " ", 1)))
 	assert(alone.last(1).place == 1)
-	alone.run(2)
+	alone.run(2.8)
 	assert(alone.last(1).phase == "result" and alone.profiles[1].coins == P.First)
 	-- Everybody walks off: the board rests and nobody is paid.
 	alone.online[1].busy = true
