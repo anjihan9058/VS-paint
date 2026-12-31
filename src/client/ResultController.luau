@@ -7,6 +7,8 @@ local Math = require(Shared.CanvasMath)
 local Topics = require(Shared.Topics)
 local Config = require(Shared.Config)
 local Challenge = require(Shared.Challenge)
+local Flags = require(Shared.Flags)
+local Plates = require(script.Parent.Plates)
 local UI = require(script.Parent.UI)
 local Renderer = require(script.Parent.CanvasRenderer)
 local Effects = require(script.Parent.Effects)
@@ -285,7 +287,15 @@ local function credit(
 	local left = if id ~= 0 or isBot(art, slot) then face + 11 else 10
 	local side = if not votes then 0 elseif roomy then 80 else 54
 	local room = w - left - side - 8
-	UI.text(chip, name(art, slot), left, 4, room, 23, 16, UI.ink, true)
+	-- Read live and never saved with the picture, so somebody who left or hid it shows no flag.
+	local owner = live and id ~= 0 and Players:GetPlayerByUserId(id)
+	local flag = owner and Flags.emoji(owner:GetAttribute("Flag"))
+	local label = name(art, slot)
+	local span = if flag then math.min(room - 25, Plates.width(label, 16) + 4) else room
+	UI.text(chip, label, left, 4, span, 23, 16, UI.ink, true)
+	if flag then
+		UI.text(chip, flag, left + span + 1, 4, 24, 23, 17).Name = "Flag"
+	end
 	UI.text(chip, Math.region(art.mode, slot).label, left, 25, room, h - 29, 13, UI.ink2, true)
 	if not votes then
 		return nil
