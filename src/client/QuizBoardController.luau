@@ -302,7 +302,9 @@ function Board.start(app: any, parent: Instance)
 		gui.Name = "QuizAnswer"
 		gui.Adornee = part
 		gui.Size = UDim2.fromOffset(104, 42)
-		gui.StudsOffsetWorldSpace = Vector3.new(0, 2.6, 0)
+		-- On the near edge of the pad, so it does not cover whoever stands there.
+		local turn = math.rad(Place.yaw)
+		gui.StudsOffsetWorldSpace = Vector3.new(math.sin(turn) * Place.reach, 0.8, math.cos(turn) * Place.reach)
 		gui.AlwaysOnTop = true
 		gui.ResetOnSpawn = false
 		gui.Enabled = false
