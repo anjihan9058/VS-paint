@@ -2,7 +2,7 @@
 
 ## 2027-01-01 07:06:32 KST · 주제와 퀴즈 20개 언어판
 
-- **PR** TWENTY_PR · 기준 9baa21c · [언어 운영](https://github.com/anjihan9058/VS-paint/blob/main/docs/LOCALIZATION.md)
+- **PR** [#34](https://github.com/anjihan9058/VS-paint/pull/34) · 생성 2027-01-01 07:07:15 KST · 기준 9baa21c · [언어 운영](https://github.com/anjihan9058/VS-paint/blob/main/docs/LOCALIZATION.md)
 - **변경** 아랍어 제외 11개 언어판을 추가했다. 20개 언어판에 각각 주제 661개와 UI 키 1,054개를 연결했다. Language, QuizText, QuizAnswer에서 중국어와 필리핀어 코드, 대소문자, 성조, 힌디어 숫자와 결합 문자 처리를 보완했다.
 - **검증** StyLua, Selene 경고·오류 0건, Lune 36개 모음, Rojo 빌드, 릴·상황극 렌더, 아이콘 생성, 칭호 27개 대조, git diff --check 통과. 모의 광장과 개인 퀴즈에서 제목·정답·힌트·중복·서식을 검사했다.
 - **남음** 원어민 감수 전인 번역 초안이다. 특히 말레이어 어휘와 긴 상황극의 주체·동작을 우선 대조한다. Studio와 실기기에서 두 계정으로 78·123·151번 그림, 광장 퀴즈와 세로·가로 버튼 폭 및 힌디어 조합 입력을 확인한다. Roblox 게시와 대시보드 변경은 하지 않았다.
