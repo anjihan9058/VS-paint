@@ -2,7 +2,7 @@
 
 ## 2027-01-01 05:55:12 KST · 한국어와 영어로 함께 그리기
 
-- **PR** LANG_LINK
+- **PR** [#31](https://github.com/anjihan9058/VS-paint/pull/31) · 생성 2027-01-01 05:55:57 KST
 - **변경** 주제 661개에 고정 영문 제목을 연결하고 주요 플레이 화면과 안내 문구를 번역했다. 첫 Hello가 세션 언어를 정하고 그림 퀴즈와 광장에서는 참가자별 언어로 힌트·길이·답을 처리한다. 한국어 외에는 영어를 사용한다. Language, TopicsEn, Locale, QuizRules, QuizBoardService와 화면 컨트롤러를 변경했다.
 - **검증** StyLua, Selene, Lune 35개 모음(영어 전 제목 및 한영 광장 모의 테스트 포함), Rojo, git diff --check 통과. 릴과 상황극 렌더, 아이콘 7개 생성, 칭호 18개 검사 완료.
 - **남음** Studio 및 실기기, 실제 혼합 언어 서버, 원어민 감수 미확인. 일부 간판·아이템명·동적 알림·운영자 문구는 한국어다. Creator Dashboard 설정 변경과 Roblox 게시 없음.
