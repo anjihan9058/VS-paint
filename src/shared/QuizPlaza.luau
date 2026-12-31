@@ -19,7 +19,7 @@ Place.desks = table.freeze({
 -- Somebody this close to a stool has that desk.
 Place.reach = 5
 Place.colors = table.freeze({ "FFC845", "5AA9F7", "B48CF2", "4FCFAE", "FF7A59", "FF8FB8", "4FCFAE", "FFC845" })
-Place.board = table.freeze({ z = -27, y = 22.4, w = 60, h = 38 })
+Place.board = table.freeze({ z = -27, y = 20.4, w = 60, h = 34 })
 -- Where the shortcut from the lobby puts people: just inside, facing the board.
 Place.door = table.freeze({ x = 0, z = 28 })
 -- The picture is sent to people this close to the middle, and to nobody else.
@@ -58,20 +58,24 @@ function Place.desk(x: number, z: number): number
 	return 0
 end
 
--- A view of the whole board from behind the desks. `top` and `foot` are the parts of the screen, from 0 to 1,
--- that menus and the answer field cover. For the usual field of view of 70 degrees.
-function Place.camera(aspect: number, top: number, foot: number): (Vector3, Vector3)
+-- A straight view of the board. `top` and `foot` are the parts of the screen, from 0 to 1, to keep clear of it.
+-- `wide` steps back until the desks are in the picture too. For the usual field of view of 70 degrees.
+-- Also returns how wide the board then looks, as a part of the screen.
+function Place.camera(aspect: number, top: number, foot: number, wide: boolean?): (Vector3, Vector3, number)
 	local b = Place.board
 	local half = math.tan(math.rad(35))
 	local free = math.max(0.3, 1 - top - foot)
-	local far = math.max((b.h + 2) / (2 * half * free), (b.w + 5) / (2 * half * aspect))
+	local far = math.max((b.h + 3) / (2 * half * free), (b.w + 4) / (2 * half * aspect))
+	if wide then
+		far = math.max(far, 58)
+	end
 	-- Level with the middle of the free part, the middle of the board.
 	local lift = (top - foot) * half * far
 	local x, z = Place.out(0, b.z + far)
 	local fx, fz = Place.out(0, b.z)
 	local y = 17
 	local tilt = math.atan2(b.y - y, far) + math.atan2(lift, far)
-	return Vector3.new(x, y, z), Vector3.new(fx, y + math.tan(tilt) * far, fz)
+	return Vector3.new(x, y, z), Vector3.new(fx, y + math.tan(tilt) * far, fz), (b.w + 3.4) / (2 * half * far * aspect)
 end
 
 return table.freeze(Place)

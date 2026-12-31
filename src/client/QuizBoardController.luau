@@ -8,6 +8,7 @@ local Shared = game:GetService("ReplicatedStorage"):WaitForChild("HalfDraw")
 local Topics = require(Shared.Topics)
 local Config = require(Shared.Config)
 local Place = require(Shared.QuizPlaza)
+local Layout = require(Shared.LobbyLayout)
 local Renderer = require(script.Parent.CanvasRenderer)
 local Effects = require(script.Parent.Effects)
 local Sound = require(script.Parent.Sound)
@@ -16,7 +17,6 @@ local Board = {}
 local Q = Config.Quiz
 -- Pixels per stud: the sheet is always laid out 900 pixels wide.
 local density = 900 / Place.board.w
-local names = { people = "플레이어 작품", mixed = "플레이어 + 봇", bot = "봇 작품" }
 
 local medals = { UI.gold, Color3.fromHex("D7DCEA"), Color3.fromHex("F0A873") }
 
@@ -29,6 +29,8 @@ local clocks: { (number) -> () } = {}
 local folder: Instance? = nil
 local beam: BasePart? = nil
 local filming = false
+-- While filming: how much of the screen is free beside the board, in pixels.
+local margin = 0
 
 local function feet(): Vector3?
 	local character = Players.LocalPlayer.Character
@@ -147,77 +149,60 @@ local function draw(app: any)
 		return
 	end
 	local result = q.phase == "result"
-	-- Header: how long is left on the side that menus never cover, then what this is.
-	UI.box(sheet, 0, 0, w, 60, UI.ink)
-	local time = UI.text(sheet, "", 14, 2, 84, 56, 46, UI.gold)
-	local title = if result then "정답은  " .. Topics[q.answer] else "이 그림의 제목은?"
-	local head = UI.text(sheet, title, 104, 2, w - 330, 56, 42, if result then UI.gold else UI.white, true)
-	if result and (utf8.len(Topics[q.answer]) or 0) > 14 then
-		head.TextWrapped = true
-		UI.fit(head, 24)
-	end
-	UI.text(sheet, names[q.source] or "", w - 216, 2, 200, 56, 26, UI.lilac)
-	local bar = UI.box(sheet, 0, 60, w, 8, UI.mint)
+	-- One header for everything there is to read, so the drawing gets the rest: clock, then the clue or the answer.
+	local top = 78
+	UI.box(sheet, 0, 0, w, top, UI.ink)
+	local time = UI.text(sheet, "", 10, 2, 92, top - 4, 58, UI.gold)
+	local bar = UI.box(sheet, 0, top, w, 8, UI.mint)
 	table.insert(clocks, function(left: number)
 		time.Text = tostring(math.ceil(left))
 		bar.Size = UDim2.fromOffset(w * math.clamp(left / q.duration, 0, 1), 8)
 		bar.BackgroundColor3 = if left <= 5 and not result then UI.coral else UI.mint
 	end)
+	local function heading(value: string, room: number, color: Color3): TextLabel
+		local long = (utf8.len(value) or 0) > 16
+		local label = UI.text(sheet, value, 112, 2, room, top - 4, 54, color, true)
+		label.TextWrapped = long
+		UI.fit(label, if long then 31 else 54)
+		return label
+	end
 	if not result then
-		-- The drawing fills the sheet, with the first letters of the title under it.
-		local foot = 58
-		paint(app, sheet, q, 14, 76, w - 28, h - 76 - foot - 8)
-		local strip = UI.box(sheet, 14, h - foot, w - 28, foot - 8, UI.warm, 14)
-		local clue = UI.text(strip, "", 14, 0, w - 170, foot - 8, 36)
-		UI.text(strip, q.length .. "글자", w - 150, 0, 108, foot - 8, 26, UI.ink2)
-		local shown = ""
+		paint(app, sheet, q, 12, top + 14, w - 24, h - top - 22)
+		local clue = heading(q.hint, w - 270, UI.white)
+		UI.text(sheet, q.length .. "글자", w - 150, 2, 138, top - 4, 40, UI.lilac)
+		local shown = q.hint
 		table.insert(clocks, function()
 			if shown ~= q.hint then
 				shown = q.hint
 				clue.Text = shown
-				UI.fit(clue, 36)
-				strip.BackgroundColor3 = if q.stage == 2 then UI.mint elseif q.stage == 1 then UI.gold else UI.warm
+				clue.TextColor3 = UI.gold
 			end
 		end)
 		return
 	end
+	heading("정답은 " .. Topics[q.answer], w - 130, UI.gold)
 	-- The drawing beside the ranking.
-	local side = 316
-	paint(app, sheet, q, 14, 78, w - side - 42, h - 92)
-	local x, row = w - side - 12, math.floor((h - 84) / 7)
-	UI.text(sheet, "이번 문제 순위", x, 74, side, row - 8, 30, UI.ink2)
+	local side = 370
+	paint(app, sheet, q, 12, top + 14, w - side - 36, h - top - 26)
+	local x, row = w - side - 10, math.floor((h - top - 16) / 5)
 	for i, line in ipairs(q.scores) do
-		if i > 6 then
+		if i > 5 then
 			break
 		end
 		local mine = line.id == Players.LocalPlayer.UserId
-		local slot = UI.box(sheet, x, 74 + i * row, side, row - 10, if mine then UI.gold else UI.white, 14)
-		UI.outline(slot, if mine then 4 else 2)
 		local tall = row - 10
+		local slot = UI.box(sheet, x, top + 16 + (i - 1) * row, side, tall, if mine then UI.gold else UI.white, 14)
+		UI.outline(slot, if mine then 5 else 2)
 		local tint = if line.place then medals[line.place] or UI.mint else UI.faint
-		UI.text(
-			UI.box(slot, 8, 8, 50, tall - 16, tint, 12),
-			if line.place then tostring(line.place) else "-",
-			0,
-			0,
-			50,
-			tall - 16,
-			30
-		)
-		UI.text(slot, if mine then "나" else line.name, 66, 0, side - 178, tall, 28, nil, true)
-		UI.text(
-			slot,
-			if line.place then "정답!" elseif line.near then line.near .. "%" else "-",
-			side - 108,
-			0,
-			98,
-			tall,
-			28,
-			if line.place then Color3.fromHex("007A63") else UI.ink2
-		)
+		local badge = UI.box(slot, 8, 8, 56, tall - 16, tint, 12)
+		UI.text(badge, if line.place then tostring(line.place) else "-", 0, 0, 56, tall - 16, 40)
+		UI.text(slot, if mine then "나" else line.name, 74, 0, side - 192, tall, 36, nil, true)
+		local score = if line.place then "정답!" elseif line.near then line.near .. "%" else "-"
+		local tone = if line.place then Color3.fromHex("007A63") else UI.ink2
+		UI.text(slot, score, side - 116, 0, 108, tall, 36, tone)
 	end
 	if #q.scores == 0 then
-		UI.text(sheet, "아무도 답하지 않았어요", x, 74 + row, side, row, 26, UI.muted)
+		UI.text(sheet, "아무도 답하지 않았어요", x, top + 20, side, row, 32, UI.muted)
 	end
 end
 
@@ -346,9 +331,10 @@ local function send(app: any, action: string, q: any, value: string?)
 	app.send("QuizPlaza", action, q.token, value)
 end
 
--- The answer field. Returns what keeps it up to date.
-local function field(app: any, card: Frame, w: number, q: any, typing: (boolean) -> ()): () -> ()
-	local slot = UI.box(card, 6, 50, w - 102, 42, UI.white, 12)
+-- The answer row: what you type, how close it was, and the button. `size` fits it to a new width.
+-- Returns what keeps it up to date.
+local function field(app: any, card: Frame, w: number, q: any, typing: (boolean) -> ()): (() -> (), (number) -> ())
+	local slot = UI.box(card, 4, 4, w - 98, 44, UI.white, 13)
 	local border = UI.outline(slot, 2)
 	local box = Instance.new("TextBox")
 	box.Name = "QuizGuess"
@@ -356,17 +342,19 @@ local function field(app: any, card: Frame, w: number, q: any, typing: (boolean)
 	box.MultiLine = false
 	box.FontFace = UI.font
 	box.TextColor3 = UI.ink
-	box.TextSize = 17
+	box.TextSize = 19
 	box.TextXAlignment = Enum.TextXAlignment.Left
-	box.PlaceholderText = "제목 입력 (" .. q.length .. "글자)"
+	box.PlaceholderText = if q.today >= Q.Daily
+		then "제목을 써 보세요"
+		else "제목 쓰기 · 1등 " .. Config.QuizPlaza.First .. "코인"
 	box.PlaceholderColor3 = UI.muted
 	box.BackgroundTransparency = 1
 	box.ClipsDescendants = true
 	box.Text = q.draft or ""
-	UI.place(box, 10, 2, w - 180, 38)
+	UI.place(box, 12, 2, w - 180, 40)
 	box.Parent = slot
-	local pill = UI.box(slot, w - 164, 6, 56, 30, UI.faint, 15)
-	local near = UI.text(pill, "", 2, 0, 52, 30, 17)
+	local pill = UI.box(slot, w - 164, 6, 60, 32, UI.faint, 16)
+	local near = UI.text(pill, "", 2, 0, 56, 32, 19)
 	box:GetPropertyChangedSignal("Text"):Connect(function()
 		local value = box.Text
 		if #value > 240 then
@@ -407,8 +395,16 @@ local function field(app: any, card: Frame, w: number, q: any, typing: (boolean)
 			end
 		end
 	end)
-	local button = UI.button(card, "제출", w - 90, 49, 84, 44, UI.gold, submit)
+	local button = UI.button(card, "제출", w - 88, 4, 84, 44, UI.gold, submit)
 	local tries, done = -1, false
+	local function size(width: number)
+		w = width
+		UI.place(slot, 4, 4, if done then w - 8 else w - 98, 44)
+		UI.place(box, 12, 2, w - 180, 40)
+		pill.Position = UDim2.fromOffset(w - 164, 6)
+		-- Buttons are placed by their middle.
+		button.Position = UDim2.fromOffset(w - 46, 26)
+	end
 	return function()
 		if tries ~= (q.tries or 0) then
 			tries = q.tries or 0
@@ -428,16 +424,67 @@ local function field(app: any, card: Frame, w: number, q: any, typing: (boolean)
 			box.Visible = false
 			button.Visible = false
 			pill.Visible = false
-			UI.place(slot, 6, 50, w - 12, 42)
+			UI.place(slot, 4, 4, w - 8, 44)
 			slot.BackgroundColor3 = medals[q.place] or UI.mint
 			local cheer = if q.place == 1
 				then "정답! 내가 1등이에요"
 				else "정답! " .. q.place .. "등이에요"
-			UI.text(slot, cheer, 8, 0, w - 28, 42, 20)
+			UI.text(slot, cheer, 8, 0, w - 24, 44, 22)
 			if not app.settings.reduce then
 				Effects.confetti(card, w / 2, 0, 190)
 			end
 		end
+	end,
+		size
+end
+
+-- The clock and the clue in one dark bar, for the picture on the screen itself. The big sheet has its own.
+local function clueBar(parent: Instance, q: any, x: number, y: number, w: number, h: number): (number) -> ()
+	local bar = UI.box(parent, x, y, w, h, UI.ink, 12)
+	local time = UI.text(bar, "", 4, 0, 46, h, 25, UI.gold)
+	local clue = UI.text(bar, "", 52, 1, w - 122, h - 2, 24, UI.white, true)
+	UI.text(bar, q.length .. "글자", w - 68, 0, 62, h, 18, UI.lilac)
+	local shown = ""
+	return function(left: number)
+		time.Text = tostring(left)
+		if shown ~= q.hint then
+			shown = q.hint
+			local long = (utf8.len(shown) or 0) > 13
+			clue.TextWrapped = long
+			clue.Text = shown
+			UI.fit(clue, if long then 17 else 24)
+		end
+	end
+end
+
+-- Everybody's best beside the board, for when it fills the view and nobody's head is in the picture.
+local function standings(parent: Instance, q: any): (number, number, number) -> ()
+	local rows: { { box: Frame, name: TextLabel, score: TextLabel } } = {}
+	local shown: any = nil
+	return function(x: number, y: number, w: number)
+		local fits = w >= 74
+		if fits and #rows == 0 then
+			for i = 1, 4 do
+				local box = UI.box(parent, x, y + (i - 1) * 49, w, 43, UI.paper, 11)
+				UI.outline(box, 2)
+				local name = UI.text(box, "", 5, 1, w - 10, 18, 14)
+				rows[i] = { box = box, name = name, score = UI.text(box, "", 5, 18, w - 10, 23, 20) }
+			end
+			shown = nil
+		end
+		for i, row in ipairs(rows) do
+			local line = q.scores[i]
+			row.box.Visible = fits and line ~= nil
+			if line and shown ~= q.scores then
+				row.name.Text = if line.id == Players.LocalPlayer.UserId then "나" else line.name
+				row.score.Text = standing(line)
+				row.box.BackgroundColor3 = if line.place
+					then medals[line.place] or UI.mint
+					elseif line.near then heat(line.near)
+					else UI.paper
+			end
+		end
+		shown = q.scores
 	end
 end
 
@@ -452,7 +499,7 @@ function Board.strip(app: any, layout: any, down: number, menus: { GuiObject }):
 		app.send("QuizPlaza", "visit")
 	end)
 	visit.Name = "다 같이 퀴즈"
-	local leave = UI.button(app.root, "일어나기", app.w - 116, layout.menuY, 108, layout.size, UI.white, function()
+	local leave = UI.button(app.root, "일어나기", app.w - 98, layout.menuY, 92, layout.size, UI.white, function()
 		local human = Players.LocalPlayer.Character and Players.LocalPlayer.Character:FindFirstChildOfClass("Humanoid")
 		if human then
 			human.Sit = false
@@ -460,7 +507,7 @@ function Board.strip(app: any, layout: any, down: number, menus: { GuiObject }):
 	end)
 	leave.Visible = false
 	local caption = UI.text(visit, "다 같이 퀴즈", 6, 3, go.w - 12, 20, 16)
-	local people = UI.text(visit, "", 6, 21, go.w - 12, 16, 12, UI.ink2)
+	local people = UI.text(visit, "", 6, 22, go.w - 12, 18, 14, UI.ink2)
 	caption.Name = "Title"
 	local peek: Frame? = nil
 	local checked, counted = 0, -1
@@ -469,31 +516,43 @@ function Board.strip(app: any, layout: any, down: number, menus: { GuiObject }):
 	local writing = false
 	local badge: Frame, mark: TextLabel, status: TextLabel, tip: TextLabel
 	local refresh: (() -> ())? = nil
+	local ranks: ((number, number, number) -> ())? = nil
+	local bars: { (number) -> () } = {}
 	local place: () -> () = function() end
+	-- Typing on the glass covers the lower half. Until the keyboard says where it starts, take a little over half.
+	local function edge(): number
+		local whole = app.h + layout.rise
+		local guess = whole * (if layout.tall then 0.55 else 0.48) - layout.rise
+		local at = Input.OnScreenKeyboardVisible and Input.OnScreenKeyboardPosition.Y or 0
+		return if at > whole * 0.25 and at < whole then math.floor(at - layout.rise) else math.floor(guess)
+	end
 	local function build(q: any)
 		holder:ClearAllChildren()
-		peek, refresh, writing = nil, nil, false
+		peek, refresh, ranks, writing = nil, nil, nil, false
+		table.clear(bars)
 		local asking = q ~= nil and q.phase == "question"
 		local open = asking and not q.mine and not q.hidden
-		local a = if open then layout.answer else r
+		local a = layout.answer
 		local dock = UI.box(holder, a.x, a.y, a.w, a.h, nil)
 		local card = UI.card(dock, 0, 0, a.w, a.h, UI.paper, 16)
 		local real = q ~= nil and q.source ~= "bot" and not q.mine and not q.hidden and q.pixels ~= nil
 		local like = real and q.phase == "result"
 		local right = a.w - 4
-		if real and (asking or like) then
-			right -= 60
-			UI.button(card, "신고", right, 4, 60, 44, UI.white, function()
-				app.confirm("이 그림을 숨기고 다시 심사를 요청할까요?", function()
-					if app.quizBoard and app.quizBoard.token == q.token then
-						send(app, "report", q)
-					end
-				end)
+		local function report()
+			app.confirm("이 그림을 숨기고 다시 심사를 요청할까요?", function()
+				if app.quizBoard and app.quizBoard.token == q.token then
+					send(app, "report", q)
+				end
 			end)
-			right -= 5
 		end
-		if like then
-			right -= 72
+		local flag: TextButton? = nil
+		if real and asking then
+			-- Out of the way of the answer, at the edge of the screen.
+			flag = UI.button(holder, "신고", app.w - 66, a.y - 54, 58, 44, UI.white, report)
+		elseif like then
+			right -= 60
+			UI.button(card, "신고", right, 4, 60, 44, UI.white, report)
+			right -= 77
 			UI.button(
 				card,
 				if q.liked then "완료" else "추천",
@@ -513,34 +572,74 @@ function Board.strip(app: any, layout: any, down: number, menus: { GuiObject }):
 			right -= 5
 		end
 		local small: Frame? = nil
-		if q ~= nil and q.pixels then
+		local wide = q ~= nil and q.mode == 2 and q.pixels ~= nil and buffer.len(q.pixels) ~= 16384
+		-- The picture on the screen itself, with the clue under it, or beside it while typing sideways.
+		local function poster(art: any, bar: any): Frame
 			local box = UI.box(holder, 0, 0, app.w, app.h, nil)
-			box.Name = "QuizPeek"
-			paint(app, box, q, layout.peek.x, layout.peek.y + down, layout.peek.w, layout.peek.h)
-			peek = box
-			if open then
-				local art = layout.typing.art
-				small = UI.box(holder, 0, 0, app.w, app.h, nil)
-				paint(app, small, q, art.x, art.y, art.w, art.h)
+			paint(app, box, q, art.x, art.y, art.w, art.h)
+			if asking then
+				local at = bar or { x = art.x - 5, y = art.y + art.h + 5, w = art.w + 10 }
+				table.insert(bars, clueBar(box, q, at.x, at.y, at.w, layout.head - 4))
 			end
+			return box
 		end
-		badge = UI.box(card, 7, 7, 38, 38, UI.faint, 12)
-		mark = UI.text(badge, "", 0, 0, 38, 38, 22, UI.ink)
-		status = UI.text(card, "", 53, 5, right - 57, 23, 17, nil, true)
-		tip = UI.text(card, "", 53, 28, right - 57, 18, 13, UI.ink2, true)
+		if q ~= nil and q.pixels then
+			local p = layout.peek
+			local pw = if wide then math.min(p.w, p.h * 2) else math.min(p.w, p.h)
+			local ph = if wide then pw / 2 else pw
+			local px = if layout.tall then (app.w - pw) / 2 else p.x
+			peek = poster({ x = px, y = p.y + down, w = pw - 10, h = ph - 10 }, nil)
+			peek.Name = "QuizPeek"
+		end
+		badge = UI.box(card, 6, 6, 40, 40, UI.faint, 12)
+		mark = UI.text(badge, "", 0, 0, 40, 40, 24, UI.ink)
+		status = UI.text(card, "", 54, 4, right - 58, 25, 19, nil, true)
+		tip = UI.text(card, "", 54, 28, right - 58, 20, 15, UI.ink2, true)
+		local size: ((number) -> ())? = nil
 		if open then
-			refresh = field(app, card, a.w, q, function(on)
+			badge.Visible, status.Visible, tip.Visible = false, false, false
+			refresh, size = field(app, card, a.w, q, function(on)
 				writing = on and Input.TouchEnabled
 				place()
 			end)
 		end
+		if asking then
+			ranks = standings(holder, q)
+		end
+		local typed: string? = nil
 		place = function()
-			dock.Position = if writing
-				then UDim2.fromOffset(layout.typing.x, layout.typing.y)
-				else UDim2.fromOffset(a.x, a.y)
+			local fit = if writing and open then Layout.typing(app.w, layout.tall, layout.rise, edge(), wide) else nil
+			local w = if fit then fit.bar.w else a.w
+			dock.Position = UDim2.fromOffset(if fit then fit.bar.x else a.x, if fit then fit.bar.y else a.y)
+			-- The card and its shadow are the only two pieces that span the row.
+			for _, piece in ipairs(dock:GetChildren()) do
+				if piece:IsA("Frame") then
+					piece.Size = UDim2.fromOffset(w, a.h)
+				end
+			end
+			if size then
+				size(w)
+			end
 			holder.ZIndex = if writing then 30 else 1
+			if flag then
+				flag.Visible = not writing
+			end
+			if fit and q.pixels then
+				-- Drawn once for each height of the keyboard.
+				local key = fit.art.w .. "/" .. fit.art.h
+				if typed ~= key then
+					typed = key
+					if small then
+						small:Destroy()
+					end
+					small = poster(
+						{ x = fit.art.x + 5, y = fit.art.y + 5, w = fit.art.w - 10, h = fit.art.h - 10 },
+						fit.head
+					)
+				end
+			end
 			if small then
-				small.Visible = writing
+				small.Visible = fit ~= nil
 			end
 			if peek then
 				peek.Visible = not writing and not sheetInView()
@@ -548,18 +647,24 @@ function Board.strip(app: any, layout: any, down: number, menus: { GuiObject }):
 		end
 		place()
 	end
-	-- A long clue or title takes two smaller lines.
+	-- A long title takes two smaller lines.
 	local function say(value: string)
 		if status.Text == value then
 			return
 		end
-		local wordy = (utf8.len(value) or 0) > 16
+		local wordy = (utf8.len(value) or 0) > 13
 		status.TextWrapped = wordy
-		UI.place(status, 53, if wordy then 1 else 5, status.Size.X.Offset, if wordy then 31 else 23)
-		UI.place(tip, 53, if wordy then 32 else 28, tip.Size.X.Offset, if wordy then 15 else 18)
+		UI.place(status, 54, if wordy then 1 else 4, status.Size.X.Offset, if wordy then 32 else 25)
+		UI.place(tip, 54, if wordy then 33 else 28, tip.Size.X.Offset, if wordy then 17 else 20)
+		UI.fit(tip, if wordy then 14 else 15)
 		status.Text = value
-		UI.fit(status, if wordy then 13 else 17)
+		UI.fit(status, if wordy then 14 else 19)
 	end
+	Input:GetPropertyChangedSignal("OnScreenKeyboardPosition"):Connect(function()
+		if writing and holder.Parent then
+			place()
+		end
+	end)
 	local lastCount = -1
 	return function(): boolean
 		local show = onFloor()
@@ -605,29 +710,26 @@ function Board.strip(app: any, layout: any, down: number, menus: { GuiObject }):
 		if q.phase == "question" then
 			mark.Text = tostring(left)
 			badge.BackgroundColor3 = if left <= 5 then UI.coral else UI.gold
+			for _, tick in ipairs(bars) do
+				tick(left)
+			end
+			if ranks then
+				-- Under the Roblox buttons, up to the edge of the board.
+				ranks(6, 4, if filming and not writing then math.min(margin - 14, 170) else 0)
+			end
 			if q.mine then
 				say("내가 그린 그림이에요!")
 				tip.Text = "누가 맞힐지 지켜봐요."
 			elseif q.hidden then
 				say("이 그림은 볼 수 없어요")
 				tip.Text = left .. "초 뒤 다음으로 넘어가요."
-			else
-				say(q.hint)
-				local first = q.scores[1]
-				tip.Text = if q.place
-					then "곧 정답이 나와요."
-					elseif first and first.place then first.name .. " 정답! 얼른 써 보세요"
-					elseif q.today >= Q.Daily then "오늘 코인 완료, 연습 중"
-					else "1등 +" .. Config.QuizPlaza.First .. "코인  ·  비슷할수록 % 가 올라요"
-				if left ~= lastCount and left <= 3 and left > 0 then
-					Sound.play("count")
-				end
+			elseif left ~= lastCount and left <= 3 and left > 0 and not q.place then
+				Sound.play("count")
 			end
 		else
 			mark.Text = if q.place then tostring(q.place) elseif q.mine then "!" else "-"
 			badge.BackgroundColor3 = if q.place then medals[q.place] or UI.mint else UI.faint
 			local first = q.scores[1]
-			say("정답은 " .. Topics[q.answer])
 			local own = if q.mine
 				then "내가 그린 그림이에요!"
 				elseif q.place == 1 then (if (app.quizStreak or 0) > 1
@@ -636,17 +738,22 @@ function Board.strip(app: any, layout: any, down: number, menus: { GuiObject }):
 				elseif q.place then q.place .. "등!"
 				elseif q.near then (if q.near >= 75 then "아까워요! " else "가장 비슷한 답 ") .. q.near .. "%"
 				else "다음 문제에 도전해 보세요"
-			tip.Text = own
-				.. (if q.place == 1 then "" elseif first and first.place then "  ·  1등 " .. first.name else "")
+			local other = if q.place ~= 1 and first and first.place then "1등은 " .. first.name else ""
+			-- From a desk the answer is in big letters on the board already.
+			say(if filming then own else "정답은 " .. Topics[q.answer])
+			tip.Text = if filming
+				then (if other == "" then "곧 다음 그림이 나와요" else other)
+				elseif other == "" then own
+				else own .. "  ·  " .. other
 		end
 		lastCount = left
 		return true
 	end
 end
 
--- Seated at a desk on a wide screen, the camera frames the board over everybody's heads, like a seat in a quiz show.
+-- Seated at a desk on a wide screen, the camera frames the board, like a seat in a quiz show.
 -- Standing up gives the usual camera back.
-local function film(app: any)
+local function film(app: any, step: number)
 	local camera = workspace.CurrentCamera
 	local character = Players.LocalPlayer.Character
 	local human = character and character:FindFirstChildOfClass("Humanoid")
@@ -673,7 +780,9 @@ local function film(app: any)
 		end
 		return
 	end
+	local fresh = false
 	if camera.CameraType ~= Enum.CameraType.Scriptable then
+		fresh = true
 		if camera.CameraType ~= Enum.CameraType.Custom then
 			return
 		end
@@ -683,10 +792,15 @@ local function film(app: any)
 	if not filming then
 		return
 	end
-	-- Pages start below the Roblox bar, the camera at the very top of the screen.
+	-- The board fills the height above the answer row. When the answer is out, first a look at who got it,
+	-- then back to the board for the ranking.
 	local screen = camera.ViewportSize
-	local at, look = Place.camera(screen.X / screen.Y, (screen.Y - app.h + 4) / screen.Y, 138 / screen.Y)
-	camera.CFrame = CFrame.lookAt(at, look)
+	local left = q.deadline - workspace:GetServerTimeNow()
+	local party = q.phase == "result" and left > q.duration - 2.6 and not app.settings.reduce
+	local at, look, share = Place.camera(screen.X / screen.Y, 2 / screen.Y, 74 / screen.Y, party)
+	margin = (app.w - screen.X * share) / 2
+	local goal = CFrame.lookAt(at, look)
+	camera.CFrame = if fresh or app.settings.reduce then goal else camera.CFrame:Lerp(goal, 1 - math.exp(-7 * step))
 end
 
 function Board.start(app: any, parent: Instance)
@@ -723,8 +837,8 @@ function Board.start(app: any, parent: Instance)
 	for _, part in ipairs(CollectionService:GetTagged("HalfDrawQuizBot")) do
 		addBot(part)
 	end
-	RunService.RenderStepped:Connect(function()
-		film(app)
+	RunService.RenderStepped:Connect(function(step)
+		film(app, step)
 	end)
 	RunService.Heartbeat:Connect(function()
 		local q = app.quizBoard

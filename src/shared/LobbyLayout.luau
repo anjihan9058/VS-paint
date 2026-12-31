@@ -38,28 +38,22 @@ function Layout.compute(w: number, h: number, free: { left: number, right: numbe
 		local x = math.min(math.max(math.floor((w - width) / 2), from), to - width)
 		return { x = x, y = bottom - 52, w = width, h = 52 }
 	end
-	-- On the quiz floor: clue and answer field at the bottom, and the picture again when the big sheet is out of view.
+	-- On the quiz floor: one slim row to answer in, and the picture again when the big sheet is out of view.
 	local tall = above or w < 480
 	local answer = strip(360)
-	answer.h = 98
-	answer.y = bottom - answer.h
-	local peekH = math.floor(math.min(if tall then (w - 24) / 2 else 150, answer.y - 10 - y))
-	local peek = { x = if tall then math.floor(w / 2) - peekH else 14, y = y, w = peekH * 2, h = peekH }
-	-- A phone's keyboard hides the lower half, so while typing both move to the top.
-	local typing: any = { x = 8, y = 8 }
-	if tall then
-		typing.x = math.floor((w - answer.w) / 2)
-		typing.art = { x = peek.x, y = 8 + answer.h + 10, w = peek.w, h = peek.h }
-	else
-		local wide = math.min(264, w - answer.w - 34)
-		typing.x = w - answer.w - 8
-		typing.art = { x = 13, y = 13, w = wide, h = math.floor(wide / 2) }
-	end
+	local head = 44
+	local room = answer.y - 12 - y - head
+	local peek = if tall
+		then { x = 8, y = y, w = w - 16, h = math.min(w - 16, room) }
+		else { x = 14, y = y, w = math.min(360, room * 2, math.floor(w * 0.48)), h = math.min(180, room) }
 	return {
+		-- How far up a page may reach: beside the Roblox buttons, when there is room.
+		rise = if free then free.height else 0,
+		tall = tall,
+		head = head,
 		together = { x = right - 148, y = y, w = 148, h = 44 },
 		peek = peek,
 		answer = answer,
-		typing = typing,
 		quizX = right - menu,
 		quizW = quiz,
 		menuX = right - menu + quiz + gap,
@@ -78,6 +72,29 @@ function Layout.compute(w: number, h: number, free: { left: number, right: numbe
 			{ x = startX + startW + gap + 2, y = startY, w = startW, h = startH },
 		},
 		small = small,
+	}
+end
+
+-- While typing in the quiz: picture, clue and answer row all stay above the keyboard, whose top edge is at `edge`.
+-- `wide` is the shape of the drawing: two halves side by side, or a square.
+function Layout.typing(w: number, tall: boolean, rise: number, edge: number, wide: boolean): any
+	local head, row = 44, 52
+	if tall then
+		local top = 8
+		local h = math.max(60, math.min((w - 16) / (if wide then 2 else 1), edge - top - head - row - 20))
+		local y = top + head + h + 6
+		return { art = { x = 8, y = top, w = w - 16, h = h }, bar = { x = 8, y = y, w = w - 16 } }
+	end
+	-- Sideways the picture takes the right, up beside the Roblox buttons. Clue and answer go under those.
+	local top = if rise > 0 then 6 - rise else 8
+	local h = math.max(60, edge - top - 10)
+	local pw = math.min(if wide then h * 2 else h, w - 270)
+	local x = w - pw - 14
+	local y = math.max(8, edge - head - row - 14)
+	return {
+		art = { x = x, y = top, w = pw, h = if wide then math.min(h, pw / 2) else h },
+		head = { x = 8, y = y, w = math.min(x - 24, 430) },
+		bar = { x = 8, y = y + head + 4, w = math.min(x - 24, 430) },
 	}
 end
 

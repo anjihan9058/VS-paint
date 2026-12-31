@@ -83,11 +83,24 @@ return function()
 					assert(together.y >= start.moneyY + 36 or together.x >= start.moneyX + start.wallet)
 					assert(peek.x >= 0 and peek.x + peek.w <= w and peek.h >= 55)
 					assert(peek.y >= start.moneyY + 36 or peek.x + peek.w <= start.moneyX)
-					local field, typing = start.answer, start.typing
-					assert(peek.y + peek.h <= field.y and field.x >= 0 and field.x + field.w <= w)
-					assert(field.w >= math.min(330, w - 28) and field.y + field.h <= h)
-					assert(typing.x >= 0 and typing.x + field.w <= w and typing.art.h >= 80)
-					assert(typing.art.x + typing.art.w + 5 <= typing.x or typing.art.y >= typing.y + field.h + 5)
+					local field = start.answer
+					assert(peek.y + peek.h + start.head <= field.y and field.x >= 0 and field.x + field.w <= w)
+					assert(field.h == 52 and field.w >= math.min(330, w - 28) and field.y + field.h <= h)
+					for _, wide in ipairs({ true, false }) do
+						local edge = math.floor((h + start.rise) * 0.48) - start.rise
+						local t = Lobby.typing(w, start.tall, start.rise, edge, wide)
+						assert(t.art.x >= 0 and t.art.x + t.art.w <= w and t.art.y >= -start.rise and t.art.h >= 60)
+						assert(t.bar.x >= 0 and t.bar.w >= 220 and t.bar.x + t.bar.w <= w)
+						if start.tall then
+							assert(t.bar.y >= t.art.y + t.art.h + start.head)
+						else
+							assert(t.bar.x + t.bar.w + 8 <= t.art.x and t.head.y + start.head <= t.bar.y)
+						end
+						-- On ordinary phones everything stays above the keyboard.
+						if edge >= 118 then
+							assert(t.bar.y + 52 <= edge and t.art.y + t.art.h <= edge)
+						end
+					end
 					if start.jump then
 						assert(b.x + b.w <= w - start.jump.w or b.y + b.h <= h - start.jump.h)
 					end
