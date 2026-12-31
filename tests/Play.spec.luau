@@ -71,6 +71,7 @@ local function setup(newcomers: { [number]: boolean }, blocked: ((number, number
 				world.listeners[event] = fn
 			end,
 		},
+		QuizRules = require("../src/server/QuizRules"),
 		["../src/shared/Config"] = Config,
 		["../src/shared/CanvasMath"] = require("../src/shared/CanvasMath"),
 		["../src/shared/Challenge"] = require("../src/shared/Challenge"),

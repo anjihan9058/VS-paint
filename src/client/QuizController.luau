@@ -1,6 +1,7 @@
 --!strict
+local T = require(script.Parent.Locale).text
 local Shared = game:GetService("ReplicatedStorage"):WaitForChild("HalfDraw")
-local Topics = require(Shared.Topics)
+local Topics = require(script.Parent.Locale).topics
 local Config = require(Shared.Config)
 local Layout = require(Shared.QuizLayout)
 local Renderer = require(script.Parent.CanvasRenderer)
@@ -9,7 +10,7 @@ local UI = require(script.Parent.UI)
 local Sound = require(script.Parent.Sound)
 local Q = Config.Quiz
 local Quiz = {}
-local names = { people = "플레이어 작품", mixed = "플레이어 + 봇", bot = "봇 작품" }
+local names = { people = T("플레이어 작품"), mixed = T("플레이어 + 봇"), bot = T("봇 작품") }
 
 -- Every completion packet refers to a view already held here. No second pixel transfer on answer.
 local function send(app: any, action: string, key: string?, value: any?)
@@ -90,10 +91,10 @@ local function close(app: any)
 	if app.page == "quizReview" then
 		app.open("settings")
 	elseif q and q.retry then
-		app.toast("보상 저장을 다시 시도하거나 광장으로 나갈 수 있어요.")
-		app.confirm("저장하지 못한 보상이 있어요. 나갈까요?", app.close)
+		app.toast(T("보상 저장을 다시 시도하거나 광장으로 나갈 수 있어요."))
+		app.confirm(T("저장하지 못한 보상이 있어요. 나갈까요?"), app.close)
 	elseif q and q.index and not q.paid and (q.index > 1 or q.phase == "result") then
-		app.confirm("지금 나가면 이번 판의 코인을 받을 수 없어요. 나갈까요?", app.close)
+		app.confirm(T("지금 나가면 이번 판의 코인을 받을 수 없어요. 나갈까요?"), app.close)
 	else
 		app.close()
 	end
@@ -133,7 +134,7 @@ local function picture(app: any, panel: Frame, r: any, q: any, review: boolean)
 			end
 		end
 	else
-		label(canvas, "숨긴 작품", 3, 0, r.pw - 6, r.ph, 18, UI.muted)
+		label(canvas, T("숨긴 작품"), 3, 0, r.pw - 6, r.ph, 18, UI.muted)
 	end
 	local flag = q.source ~= "bot" and not review and q.pixels ~= nil
 	local width = if r.side then 142 elseif flag then math.min(178, r.sourceW - 84) else math.min(180, r.sourceW)
@@ -141,10 +142,10 @@ local function picture(app: any, panel: Frame, r: any, q: any, review: boolean)
 		then r.sourceRight - width - (if flag then 84 else 0)
 		else 16 + math.floor((r.sourceW - width - (if flag then 84 else 0)) / 2)
 	local stamp = UI.box(panel, x, r.sourceY + 5, width, 32, UI.ink, 15)
-	UI.text(stamp, names[q.source] or "퀴즈 작품", 5, 0, width - 10, 32, 15, UI.white)
+	UI.text(stamp, names[q.source] or T("퀴즈 작품"), 5, 0, width - 10, 32, 15, UI.white)
 	if flag then
-		UI.button(panel, "신고", x + width + 10, r.sourceY, 74, 42, UI.white, function()
-			app.confirm("이 그림을 숨기고 다시 심사를 요청할까요?", function()
+		UI.button(panel, T("신고"), x + width + 10, r.sourceY, 74, 42, UI.white, function()
+			app.confirm(T("이 그림을 숨기고 다시 심사를 요청할까요?"), function()
 				if app.quiz ~= q or app.quizBusy then
 					return
 				end
@@ -169,7 +170,7 @@ local function judge(app: any, panel: Frame, r: any, q: any)
 		18,
 		if q.flagged then UI.red else UI.muted
 	)
-	UI.wrap(label(panel, Topics[q.topic], x, top + 31, w, 47, 25), 25)
+	UI.wrap(label(panel, Topics[q.topic], x, top + 31, w, 47, 25), 25).AutoLocalize = false
 	UI.text(panel, "주제와 내용이 적절한지 확인해 주세요", x, top + 81, w, 24, 15, UI.ink2)
 	for i, caption in ipairs({ "제외", "승인" }) do
 		local bw = (w - 12) / 2
@@ -211,10 +212,10 @@ local function result(app: any, panel: Frame, r: any, q: any)
 	local done = q.index == Q.Count
 	local right = q.correct
 	local title = if q.skipped
-		then "다음엔 맞힐 수 있어요!"
-		elseif q.timedOut then "시간 끝!"
-		elseif right then (if q.streak > 1 then q.streak .. "연속 정답!" else "정답!")
-		else "아쉬워요!"
+		then T("다음엔 맞힐 수 있어요!")
+		elseif q.timedOut then T("시간 끝!")
+		elseif right then (if q.streak > 1 then q.streak .. T("연속 정답!") else T("정답!"))
+		else T("아쉬워요!")
 	local top = y + math.max(0, math.floor((h - 238) / 2))
 	local dense = h < 238
 	local tag = UI.box(panel, x, top, w, if dense then 32 else 42, if right then UI.mint else UI.coral, 12)
@@ -223,33 +224,33 @@ local function result(app: any, panel: Frame, r: any, q: any)
 	local solution =
 		label(panel, answer, x, top + (if dense then 33 else 45), w, if dense then 42 else 60, if dense then 23 else 29)
 	solution.Name = "QuizSolution"
+	solution.AutoLocalize = false
 	UI.wrap(solution, if dense then 23 else 29)
 	local line = if done
 		then (if q.retry
-			then "코인을 저장하지 못했어요"
-			else q.score .. " / " .. Q.Count .. " 정답   ·   +" .. q.paid .. "코인")
-		elseif right and q.today >= Q.Daily then q.score .. "개 정답  ·  연습 중"
-		elseif right then q.score
-			.. "개 정답   ·   "
-			.. math.min(Q.Daily - q.today, q.score * Q.Coins)
-			.. "코인 적립 중"
-		elseif not q.timedOut then "지금까지 " .. q.score .. "개 정답"
-		else "다음 그림에 도전해 보세요"
+			then T("코인을 저장하지 못했어요")
+			else q.score .. " / " .. Q.Count .. T(" 정답   ·   +") .. q.paid .. T("코인"))
+		elseif right and q.today >= Q.Daily then q.score .. T("개 정답  ·  연습 중")
+		elseif right then q.score .. T("개 정답   ·   ") .. math.min(Q.Daily - q.today, q.score * Q.Coins) .. T(
+			"코인 적립 중"
+		)
+		elseif not q.timedOut then T("지금까지 ") .. q.score .. T("개 정답")
+		else T("다음 그림에 도전해 보세요")
 	local lineY = top + (if dense then 75 else 108)
 	UI.text(panel, line, x, lineY, w, if dense then 22 else 31, if dense then 16 else 21)
 	local detail = if done and not q.retry
 		then (if q.today >= Q.Daily
-			then "오늘 보상 완료 · 계속 연습할 수 있어요"
-			else "오늘 " .. q.today .. " / " .. Q.Daily .. "코인  ·  최고 " .. q.best .. "연속")
-		elseif q.today >= Q.Daily then "오늘 코인을 모두 받았어요"
-		else Q.Count .. "문제 완주 시 지급  ·  만점 보너스 +" .. Q.Perfect
+			then T("오늘 보상 완료 · 계속 연습할 수 있어요")
+			else T("오늘 ") .. q.today .. " / " .. Q.Daily .. T("코인  ·  최고 ") .. q.best .. T("연속"))
+		elseif q.today >= Q.Daily then T("오늘 코인을 모두 받았어요")
+		else Q.Count .. T("문제 완주 시 지급  ·  만점 보너스 +") .. Q.Perfect
 	UI.text(panel, detail, x, lineY + (if dense then 22 else 33), w, if dense then 22 else 28, 15, UI.muted)
 	local bh = if dense then 46 else 54
 	local by = top + (if dense then 125 else 182)
 	if done and not q.retry then
 		local half = (w - 12) / 2
-		UI.button(panel, "광장으로", x, by, half, bh, UI.white, app.close, "home")
-		UI.button(panel, "한 판 더", x + half + 12, by, half, bh, UI.gold, function()
+		UI.button(panel, T("광장으로"), x, by, half, bh, UI.white, app.close, "home")
+		UI.button(panel, T("한 판 더"), x + half + 12, by, half, bh, UI.gold, function()
 			if app.quizBusy then
 				return
 			end
@@ -259,7 +260,7 @@ local function result(app: any, panel: Frame, r: any, q: any)
 	else
 		UI.button(
 			panel,
-			if q.retry then "보상 저장 재시도" else "다음 문제",
+			if q.retry then T("보상 저장 재시도") else T("다음 문제"),
 			x,
 			by,
 			w,
@@ -292,6 +293,7 @@ local function question(app: any, panel: Frame, r: any, q: any)
 	local timer = UI.text(panel, "", x + w - 45, y, 45, r.before - 6, 17, UI.ink)
 	local tip = UI.box(panel, x, y + r.before + 2, w, r.hintH - 2, UI.warm, 10)
 	local clue = label(tip, q.hint, 6, 0, w - 12, r.hintH - 2, 26, UI.ink)
+	clue.AutoLocalize = false
 	clue.Name = "QuizHint"
 	UI.wrap(clue, if r.hintH < 52 then 21 else 27)
 	local field = UI.box(panel, x, r.fieldY, w, r.fieldH, UI.white, 11)
@@ -299,13 +301,14 @@ local function question(app: any, panel: Frame, r: any, q: any)
 	local count = UI.text(field, "", w - 60, 0, 56, r.fieldH, 14, UI.muted)
 	local box = Instance.new("TextBox")
 	box.Name = "QuizAnswer"
+	box.AutoLocalize = false
 	box.ClearTextOnFocus = false
 	box.MultiLine = false
 	box.FontFace = UI.font
 	box.TextColor3 = UI.ink
 	box.TextSize = if w < 290 then 16 else 19
 	box.TextXAlignment = Enum.TextXAlignment.Left
-	box.PlaceholderText = "제목 전체 입력"
+	box.PlaceholderText = T("제목 전체 입력")
 	box.PlaceholderColor3 = UI.muted
 	box.BackgroundTransparency = 1
 	box.Text = q.draft or ""
@@ -353,19 +356,21 @@ local function question(app: any, panel: Frame, r: any, q: any)
 	end)
 	box.ReturnPressedFromOnScreenKeyboard:Connect(submit)
 	local a, b = r.buttons[1], r.buttons[2]
-	UI.button(panel, "넘기기", a.x, a.y, a.w, a.h, UI.white, function()
+	UI.button(panel, T("넘기기"), a.x, a.y, a.w, a.h, UI.white, function()
 		if app.quiz == q then
 			send(app, "skip", q.token)
 		end
 	end)
-	UI.button(panel, "정답 제출", b.x, b.y, b.w, b.h, UI.gold, submit, "done")
+	UI.button(panel, T("정답 제출"), b.x, b.y, b.w, b.h, UI.gold, submit, "done")
 	if r.pad >= 25 then
-		UI.text(panel, "띄어쓰기 없이도 정답 · 제목 전체를 맞혀요", x, y - 29, w, 25, 16, UI.muted)
+		UI.text(panel, T("띄어쓰기 없이도 정답 · 제목 전체를 맞혀요"), x, y - 29, w, 25, 16, UI.muted)
 		UI.text(
 			panel,
 			if q.today >= Q.Daily
-				then "오늘 보상 완료 · 연습 중"
-				else "정답 +" .. Q.Coins .. "코인  ·  만점 +" .. Q.Perfect .. "  ·  완주 시 지급",
+				then T("오늘 보상 완료 · 연습 중")
+				else T("정답 +") .. Q.Coins .. T("코인  ·  만점 +") .. Q.Perfect .. T(
+					"  ·  완주 시 지급"
+				),
 			x,
 			b.y + b.h + 3,
 			w,
@@ -387,7 +392,7 @@ local function question(app: any, panel: Frame, r: any, q: any)
 		local left = math.ceil(math.max(0, t))
 		if old ~= left then
 			old = left
-			timer.Text = left .. "초"
+			timer.Text = left .. T("초")
 			timer.TextColor3 = if left <= 4 then UI.red else UI.ink
 			if not app.quizBusy and left > 0 and left <= 3 then
 				Sound.play("count")
@@ -406,20 +411,28 @@ function Quiz.mount(app: any): any
 	local q = app.quiz
 	local review = app.page == "quizReview"
 	local title = if review
-		then "퀴즈 심사"
-		elseif q.index then "그림 퀴즈   " .. q.index .. " / " .. Q.Count
-		else "그림 퀴즈"
+		then T("퀴즈 심사")
+		elseif q.index then T("그림 퀴즈   ") .. q.index .. " / " .. Q.Count
+		else T("그림 퀴즈")
 	local panel, w, h = UI.modal(app, title, 1110, 697, function()
 		close(app)
 	end, UI.lilac, Layout.minimum(app.w, app.h))
 	panel.Name = "QuizPanel"
 	local tick
 	if q.phase == "loading" or q.phase == "empty" or q.phase == "error" then
-		label(panel, q.message or "그림을 고르고 있어요…", 15, h / 2 - 28, w - 30, 64, 23)
+		label(
+			panel,
+			if q.message then T(q.message) else T("그림을 고르고 있어요…"),
+			15,
+			h / 2 - 28,
+			w - 30,
+			64,
+			23
+		)
 		if q.phase ~= "loading" then
 			UI.button(
 				panel,
-				if review then "새로고침" else "다시 시작",
+				if review then T("새로고침") else T("다시 시작"),
 				w / 2 - 102,
 				h / 2 + 51,
 				204,
@@ -450,10 +463,10 @@ function Quiz.mount(app: any): any
 				app.quizBusy = nil
 				if q.phase == "loading" then
 					q.phase = "error"
-					q.message = "문제를 불러오지 못했어요."
+					q.message = T("문제를 불러오지 못했어요.")
 					app.render()
 				else
-					app.toast("응답이 늦어요. 한 번 더 눌러 주세요.")
+					app.toast(T("응답이 늦어요. 한 번 더 눌러 주세요."))
 				end
 				return
 			end

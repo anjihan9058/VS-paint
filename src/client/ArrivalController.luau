@@ -1,4 +1,5 @@
 --!strict
+local T = require(script.Parent.Locale).text
 -- The first seconds in the game: a cover while the island loads, then one flight over it to the avatar.
 local Input = game:GetService("UserInputService")
 local Players = game:GetService("Players")
@@ -49,7 +50,7 @@ function Arrival.cover(gui: ScreenGui): (Frame, (number, number) -> ())
 		fill.Size = UDim2.fromScale(0.06, 1)
 		fills[i] = fill
 	end
-	UI.text(group, "섬을 그리고 있어요", 0, 210, w, 30, 18, UI.muted)
+	UI.text(group, T("섬을 그리고 있어요"), 0, 210, w, 30, 18, UI.muted)
 	return cover,
 		function(share: number, time: number)
 			for _, fill in ipairs(fills) do
@@ -72,7 +73,7 @@ local function loaded(): boolean
 end
 
 local function hint(gui: ScreenGui): TextLabel
-	local label = UI.text(gui, "화면을 누르면 바로 시작해요", 0, 0, 320, 40, 18, UI.white)
+	local label = UI.text(gui, T("화면을 누르면 바로 시작해요"), 0, 0, 320, 40, 18, UI.white)
 	label.AnchorPoint = Vector2.new(0.5, 1)
 	label.Position = UDim2.new(0.5, 0, 1, -28)
 	UI.sticker(label, 3)

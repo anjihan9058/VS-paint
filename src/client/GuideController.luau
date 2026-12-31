@@ -1,4 +1,5 @@
 --!strict
+local T = require(script.Parent.Locale).text
 -- Points the way to a round: a sign on each portal and on the quiz board, and paw prints that light up towards it.
 local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
@@ -19,7 +20,7 @@ local function sign(anchor: BasePart, parent: Instance): BillboardGui
 	gui.ResetOnSpawn = false
 	local pill = UI.box(gui, 2, 2, 108, 26, UI.gold, 13)
 	UI.outline(pill, 2.5)
-	UI.text(pill, tostring(anchor:GetAttribute("Sign") or "들어가면 시작!"), 4, 0, 100, 26, 14)
+	UI.text(pill, tostring(anchor:GetAttribute("Sign") or T("들어가면 시작!")), 4, 0, 100, 26, 14)
 	gui.Parent = parent
 	return gui
 end
