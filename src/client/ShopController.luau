@@ -1,4 +1,5 @@
 --!strict
+local T = require(script.Parent.Locale).text
 -- The shop: a turntable with the chosen item, category tabs and a grid of cards.
 local Players = game:GetService("Players")
 local Catalog = require(game:GetService("ReplicatedStorage"):WaitForChild("HalfDraw").Catalog)
@@ -18,26 +19,26 @@ end
 -- Short status for a card and the mark in front of it.
 local function status(app: any, row: any, item: any): (string, string?)
 	if row.wearing then
-		return "착용 중", "done"
+		return T("착용 중"), "done"
 	elseif row.own then
-		return if item.kind == "tools" then "사용 중" else "보유", nil
+		return if item.kind == "tools" then T("사용 중") else T("보유"), nil
 	elseif row.cost then
 		return Prices.number(row.cost), "star"
 	elseif item.stat then
 		return string.format("%d / %d", progress(app, item), item.goal), "lock"
 	elseif item.rank then
-		return if item.rank == "champion" then "주간 1등" else "TOP 10", "crown"
+		return if item.rank == "champion" then T("주간 1등") else "TOP 10", "crown"
 	elseif item.bundle then
-		return "의상과 함께", nil
+		return T("의상과 함께"), nil
 	elseif row.passId then
 		return "Robux", nil
 	end
-	return if item.pass then "준비 중" else "기념품", nil
+	return if item.pass then T("준비 중") else "기념품", nil
 end
 
 local function saving(short: number): string
-	return (if short > 0 then Prices.number(short) .. "코인이 더 필요해요. " else "")
-		.. "코인은 사람들과 그림을 완성하거나 퀴즈를 맞히면 모여요."
+	return (if short > 0 then string.format(T("%s코인이 더 필요해요. "), Prices.number(short)) else "")
+		.. T("코인은 사람들과 그림을 완성하거나 퀴즈를 맞히면 모여요.")
 end
 
 -- The main button under the preview.
@@ -47,30 +48,33 @@ local function action(app: any, parent: Instance, row: any, item: any, x: number
 		UI.text(parent, text, x + 6, y, w - 12, h, 16, UI.muted)
 	end
 	if row.own and item.kind ~= "tools" then
-		local caption, color = "착용하기", UI.mint
+		local caption, color = T("착용하기"), UI.mint
 		if row.wearing then
-			caption, color = "벗기", UI.white
+			caption, color = T("벗기"), UI.white
 		end
 		UI.button(parent, caption, x, y, w, h, color, function()
 			app.send("Shop", "equip", row.id, not row.wearing)
 		end)
 	elseif row.own then
-		note("사용 중")
+		note(T("사용 중"))
 	elseif row.cost then
 		local short = row.cost - app.profile.coins
 		if short > 0 and #app.profile.shop.packs > 0 then
-			UI.button(parent, "코인 충전", x, y, w, h, UI.gold, function()
+			UI.button(parent, T("코인 충전"), x, y, w, h, UI.gold, function()
 				app.open("coins")
 			end)
 		elseif short > 0 then
-			note(Prices.number(short) .. "코인 부족")
+			note(string.format(T("%s코인 부족"), Prices.number(short)))
 		else
 			-- Low phone windows have half the room. The question that follows says it in full.
-			local caption = Prices.number(row.cost) .. (if w < 150 then "코인" else "코인으로 사기")
+			local caption = Prices.number(row.cost) .. T(if w < 150 then "코인" else "코인으로 사기")
 			UI.button(parent, caption, x, y, w, h, UI.gold, function()
-				app.confirm(item.label .. "  ·  " .. Prices.number(row.cost) .. "코인으로 살까요?", function()
-					app.send("Shop", "buy", row.id, row.cost)
-				end)
+				app.confirm(
+					item.label .. "  ·  " .. Prices.number(row.cost) .. T("코인으로 살까요?"),
+					function()
+						app.send("Shop", "buy", row.id, row.cost)
+					end
+				)
 			end)
 		end
 	elseif item.stat then
@@ -83,10 +87,12 @@ local function action(app: any, parent: Instance, row: any, item: any, x: number
 		UI.text(bar, if app.h < 410 and app.w > app.h then item.hint .. "  " .. goal else goal, 6, 0, w - 12, h - 8, 17)
 	elseif item.rank then
 		note(
-			if item.rank == "champion" then "이번 주 추천 1등에게 드려요" else "누적 추천 TOP 10 전용"
+			if item.rank == "champion"
+				then T("이번 주 추천 1등에게 드려요")
+				else T("누적 추천 TOP 10 전용")
 		)
 	elseif item.bundle then
-		note("의상을 사면 받아요")
+		note(T("의상을 사면 받아요"))
 	elseif row.passId then
 		local active, loading = false, false
 		local caption: TextLabel
@@ -112,10 +118,10 @@ local function action(app: any, parent: Instance, row: any, item: any, x: number
 			end
 		end)
 		b.Name = "Buy"
-		caption = UI.text(b, "가격 조회 중", 6, 0, w - 12, h - 5, 19)
+		caption = UI.text(b, T("가격 조회 중"), 6, 0, w - 12, h - 5, 19)
 		refresh()
 	else
-		note(if item.pass then "곧 판매를 시작해요" else "운영자가 드리는 기념품이에요")
+		note(if item.pass then T("곧 판매를 시작해요") else T("운영자가 드리는 기념품이에요"))
 	end
 end
 
@@ -123,7 +129,7 @@ function Shop.mount(app: any): any
 	local wide = app.w >= 640 or app.w > app.h
 	local panel, w, h = UI.modal(
 		app,
-		"상점",
+		T("상점"),
 		if wide then 1080 else 560,
 		if wide then 650 else 860,
 		app.close,
@@ -229,7 +235,7 @@ function Shop.mount(app: any): any
 		action(app, stage, row, item, x + room - buyW, line, buyW, 46)
 		if tryable then
 			local top, tall = if half then line else line - 48, if half then 46 else 42
-			UI.button(stage, "입어보기", x, top, buyW, tall, UI.white, function()
+			UI.button(stage, T("입어보기"), x, top, buyW, tall, UI.white, function()
 				app.send("TryOn", row.id)
 			end, if half then nil else Stage.marks[item.kind])
 		end
@@ -296,7 +302,7 @@ function Shop.mount(app: any): any
 		local line = math.floor(((table.find(rows, chosen) or 1) - 1) / columns)
 		list.CanvasPosition = Vector2.new(0, math.max(0, (line + 1) * (cardH + 6) + 8 - gridH))
 	else
-		UI.text(stage, "현재 진열된 상품이 없어요.", 10, 0, stageW - 20, stageH, 17, UI.muted)
+		UI.text(stage, T("현재 진열된 상품이 없어요."), 10, 0, stageW - 20, stageH, 17, UI.muted)
 	end
 	local begun = os.clock()
 	return {

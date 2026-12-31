@@ -1,4 +1,9 @@
 --!strict
+local T = if script
+	then require(script.Parent.Locale).text
+	else function(text: string)
+		return text
+	end
 -- Network-independent document state survives device rotation and GUI reconstruction.
 local shared = if script then game:GetService("ReplicatedStorage"):WaitForChild("HalfDraw") else nil
 local Canvas = if shared then require(shared.Canvas) else require("../shared/Canvas")
@@ -52,7 +57,7 @@ function Session.new(packet: any, send: (string, ...any) -> (), toast: (string) 
 			return false
 		end
 		if not doc.board.layers[doc.board.active].visible then
-			toast("숨긴 레이어예요. 눈을 눌러 켜 주세요.")
+			toast(T("숨긴 레이어예요. 눈을 눌러 켜 주세요."))
 			doc.tab = "layers"
 			doc.panelOpen = true
 			return false
@@ -255,7 +260,7 @@ function Session.new(packet: any, send: (string, ...any) -> (), toast: (string) 
 			doc.lock = doc.ready
 			doc.dirty = true
 			doc.finish()
-			toast("서버가 확인한 마지막 획으로 돌아갔어요.")
+			toast(T("서버가 확인한 마지막 획으로 돌아갔어요."))
 		end
 	end
 
@@ -299,7 +304,7 @@ function Session.new(packet: any, send: (string, ...any) -> (), toast: (string) 
 			table.clear(doc.pending)
 			doc.finish()
 			doc.dirty = true
-			toast("마지막 획을 다시 그려 주세요.")
+			toast(T("마지막 획을 다시 그려 주세요."))
 			return
 		end
 		for _ = 1, #ops do

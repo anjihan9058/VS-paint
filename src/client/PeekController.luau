@@ -1,4 +1,5 @@
 --!strict
+local T = require(script.Parent.Locale).text
 -- Looking at another player in the plaza: what they wear, where it comes from, and a way to try it on.
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
@@ -40,13 +41,13 @@ end
 local function origin(app: any, item: any): string
 	local row = rowFor(app, item.id)
 	if row and row.own then
-		return "나도 가지고 있어요"
+		return T("나도 가지고 있어요")
 	elseif item.cost then
-		return item.cost .. "코인"
+		return item.cost .. T("코인")
 	elseif item.pass then
-		return "상점 특별 아이템"
+		return T("상점 특별 아이템")
 	elseif item.rank then
-		return if item.rank == "champion" then "이번 주 추천 1등만" else "명예의 전당 작가만"
+		return if item.rank == "champion" then T("이번 주 추천 1등만") else T("명예의 전당 작가만")
 	end
 	return item.hint
 end
@@ -98,15 +99,15 @@ function Peek.mount(app: any): any
 		UI.text(line, item.label, 86, 9, room - 106 - span, 24, 17, nil, true)
 		UI.text(line, origin(app, item), 86, 33, room - 106 - span, 20, 14, UI.muted, true)
 		if lend then
-			UI.button(line, "입어보기", room - 8 - span, 9, 74, 44, UI.mint, function()
+			UI.button(line, T("입어보기"), room - 8 - span, 9, 74, 44, UI.mint, function()
 				app.send("TryOn", item.id)
 			end)
 		end
 	end
 	if #list == 0 then
-		UI.text(shelf, "아직 꾸미지 않은 화가예요.", 0, 20, room, 30, 17, UI.muted)
+		UI.text(shelf, T("아직 꾸미지 않은 화가예요."), 0, 20, room, 30, 17, UI.muted)
 	end
-	UI.button(panel, "상점 둘러보기", x, h - 60, room, 48, UI.gold, function()
+	UI.button(panel, T("상점 둘러보기"), x, h - 60, room, 48, UI.gold, function()
 		app.open("shop", if list[1] then list[1].id else nil)
 	end, "shop")
 	local begun = os.clock()
@@ -140,7 +141,7 @@ function Peek.start(app: any)
 	spot.Parent = workspace
 	local prompt = Instance.new("ProximityPrompt")
 	prompt.Name = "Peek"
-	prompt.ActionText = "구경하기"
+	prompt.ActionText = T("구경하기")
 	prompt.KeyboardKeyCode = Enum.KeyCode.F
 	prompt.GamepadKeyCode = Enum.KeyCode.ButtonY
 	prompt.MaxActivationDistance = reach + 2

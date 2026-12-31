@@ -1,4 +1,5 @@
 --!strict
+local T = require(script.Parent.Locale).text
 -- The wallet in the shop header and the page that sells coins for Robux.
 local UI = require(script.Parent.UI)
 local Prices = require(script.Parent.Prices)
@@ -59,16 +60,24 @@ local function priceButton(app: any, card: Instance, pack: any, x: number, y: nu
 		end
 	end)
 	b.Name = "Buy"
-	caption = UI.text(b, "가격 조회 중", 4, 0, w - 8, h - 5, 18)
+	caption = UI.text(b, T("가격 조회 중"), 4, 0, w - 8, h - 5, 18)
 	refresh()
 end
 
 function Coins.mount(app: any)
 	local packs = app.profile.shop.packs
 	local wide = app.w >= 640 or app.w > app.h
-	local panel, w, h = UI.modal(app, "코인 충전", if wide then 760 else 430, if wide then 400 else 560, function()
-		app.open("shop")
-	end, nil, if wide then 310 else 500)
+	local panel, w, h = UI.modal(
+		app,
+		T("코인 충전"),
+		if wide then 760 else 430,
+		if wide then 400 else 560,
+		function()
+			app.open("shop")
+		end,
+		nil,
+		if wide then 310 else 500
+	)
 	Coins.purse(app, panel, w)
 	local foot = 52
 	local top = 70
@@ -85,14 +94,15 @@ function Coins.mount(app: any)
 		local artH = cardH - 8 - 100
 		local art = UI.box(card, 8, 8, cardW - 24, artH, UI.warm, 12)
 		heap(art, 0, 0, cardW - 24, artH, i)
-		UI.text(card, Prices.number(pack.coins) .. "코인", 6, artH + 12, cardW - 20, 28, 22)
+		UI.text(card, Prices.number(pack.coins) .. T("코인"), 6, artH + 12, cardW - 20, 28, 22)
 		priceButton(app, card, pack, 8, cardH - 8 - 54, cardW - 24, 46)
 	end
 	if #packs == 0 then
-		UI.text(panel, "지금은 코인을 팔지 않아요.", 12, top, w - 24, h - top - foot, 18, UI.muted)
+		UI.text(panel, T("지금은 코인을 팔지 않아요."), 12, top, w - 24, h - top - foot, 18, UI.muted)
 	end
-	local note =
+	local note = T(
 		"코인은 HALF DRAW 안에서만 쓰고 Robux로 되돌릴 수 없어요. 그림을 완성하거나 퀴즈를 맞혀도 모을 수 있어요."
+	)
 	UI.wrap(UI.text(panel, note, 16, h - foot + 4, w - 32, foot - 12, 13, UI.muted), 13)
 end
 

@@ -1,4 +1,5 @@
 --!strict
+local T = require(script.Parent.Locale).text
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -102,6 +103,7 @@ function app.send(name: string, ...: any)
 end
 
 function app.toast(text: string)
+	text = T(text)
 	noticeNumber += 1
 	local id = noticeNumber
 	local width = math.min(480, root.AbsoluteSize.X - 16)
@@ -138,10 +140,10 @@ function app.confirm(title: string, action: () -> ())
 	local prompt = UI.text(panel, title, 14, 14, w - 28, 62 + extra, 21)
 	prompt.TextWrapped = true
 	UI.fit(prompt, if extra > 0 then 16 else 18)
-	UI.button(panel, "취소", 16, 90 + extra, w / 2 - 22, 50, UI.white, function()
+	UI.button(panel, T("취소"), 16, 90 + extra, w / 2 - 22, 50, UI.white, function()
 		cover:Destroy()
 	end)
-	UI.button(panel, "확인", w / 2 + 6, 90 + extra, w / 2 - 22, 50, UI.mint, function()
+	UI.button(panel, T("확인"), w / 2 + 6, 90 + extra, w / 2 - 22, 50, UI.mint, function()
 		cover:Destroy()
 		action()
 	end)
@@ -331,7 +333,7 @@ event("MatchState").OnClientEvent:Connect(function(packet)
 	app.report = nil
 	if packet.state == "Drawing" then
 		if packet.missing and not wasMissing then
-			app.toast("빈 자리가 생겼어요. 결과 보기 또는 나가기를 선택하세요.")
+			app.toast(T("빈 자리가 생겼어요. 결과 보기 또는 나가기를 선택하세요."))
 		end
 		if app.doc and app.doc.id == packet.id then
 			app.doc.update(packet)
@@ -381,7 +383,7 @@ event("Votes").OnClientEvent:Connect(function(id, totals, slot)
 	if app.state.id == id then
 		app.votes = totals
 		if slot and not app.voted then
-			app.toast("추천 완료! 라운드가 끝나면 전당에 반영돼요.")
+			app.toast(T("추천 완료! 라운드가 끝나면 전당에 반영돼요."))
 		end
 		app.voted = slot
 	end
@@ -484,7 +486,7 @@ Exhibit.start(app, player:WaitForChild("PlayerGui"))
 task.spawn(Arrival.start, app)
 task.spawn(function()
 	repeat
-		app.send("Hello")
+		app.send("Hello", require(script.Parent.Locale).code)
 		task.wait(5)
 	until app.profile ~= nil
 end)

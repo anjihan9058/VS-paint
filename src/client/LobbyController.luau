@@ -1,4 +1,5 @@
 --!strict
+local T = require(script.Parent.Locale).text
 local UI = require(script.Parent.UI)
 local Input = game:GetService("UserInputService")
 local Shared = game:GetService("ReplicatedStorage"):WaitForChild("HalfDraw")
@@ -7,7 +8,7 @@ local Config = require(Shared.Config)
 local LobbyLayout = require(Shared.LobbyLayout)
 local Challenge = require(Shared.Challenge)
 local TopicRules = require(Shared.TopicRules)
-local Topics = require(Shared.Topics)
+local Topics = require(script.Parent.Locale).topics
 local Effects = require(script.Parent.Effects)
 local Sound = require(script.Parent.Sound)
 local Stage = require(script.Parent.Stage)
@@ -21,8 +22,8 @@ local function play(app: any, event: string, mode: number)
 	else
 		app.toast(
 			if app.profile
-				then "공개 전 안전 설정을 확인해 주세요."
-				else "프로필을 연결하고 있어요."
+				then T("공개 전 안전 설정을 확인해 주세요.")
+				else T("프로필을 연결하고 있어요.")
 		)
 	end
 end
@@ -30,7 +31,7 @@ end
 -- Walking into a portal is the main way in. These start the same round from anywhere with the right thumb.
 local function startButton(app: any, spot: any, mode: number): (number, boolean) -> ()
 	local color = if mode == 2 then UI.coral else UI.mint
-	local main = UI.button(app.root, mode .. "인 시작", spot.x, spot.y, spot.w, spot.h, color, function()
+	local main = UI.button(app.root, mode .. T("인 시작"), spot.x, spot.y, spot.w, spot.h, color, function()
 		-- These come up under the finger that just left the queue, so a double tap must not join again.
 		if os.clock() - (app.leftAt or 0) > 1 then
 			play(app, "QueueJoin", mode)
@@ -45,7 +46,7 @@ local function startButton(app: any, spot: any, mode: number): (number, boolean)
 	return function(count: number, shown: boolean)
 		main.Visible = shown
 		badge.Visible = count > 0
-		label.Text = count .. "명 대기"
+		label.Text = count .. T("명 대기")
 	end
 end
 
@@ -67,14 +68,14 @@ local function borrowBanner(app: any): (() -> ())?
 	local y = if app.w >= 570 then math.max(8, layout.moneyY + 44) else layout.y
 	local card = UI.card(app.root, x, y, width, 58, UI.paper, 18)
 	card.Name = "Borrowed"
-	local label = if #names > 1 then string.format("%s 외 %d개", names[1], #names - 1) else names[1]
+	local label = if #names > 1 then string.format(T("%s 외 %d개"), names[1], #names - 1) else names[1]
 	UI.text(card, label, 12, 7, width - 160, 24, 16, nil, true)
-	UI.text(card, "입어보는 중", 12, 30, width - 160, 20, 14, UI.muted, true)
-	UI.button(card, "바꾸기", width - 144, 8, 70, 42, UI.gold, function()
+	UI.text(card, T("입어보는 중"), 12, 30, width - 160, 20, 14, UI.muted, true)
+	UI.button(card, T("바꾸기"), width - 144, 8, 70, 42, UI.gold, function()
 		app.adminTab, app.adminItem = 4, nil
 		app.open("admin")
 	end)
-	UI.button(card, "벗기", width - 69, 8, 60, 42, UI.white, function()
+	UI.button(card, T("벗기"), width - 69, 8, 60, 42, UI.white, function()
 		app.send("Admin", "wear", "", false)
 	end)
 	return function() end
@@ -97,7 +98,7 @@ local function trialBanner(app: any): (() -> ())?
 	UI.mark(icon, Stage.marks[item.kind], 9, 9, 24)
 	local line = UI.text(card, "", 58, 7, width - 146, 24, 16, nil, true)
 	local small = UI.text(card, "", 58, 30, width - 146, 20, 14, UI.muted, true)
-	UI.button(card, "상점", width - 80, 8, 70, 42, UI.gold, function()
+	UI.button(card, T("상점"), width - 80, 8, 70, 42, UI.gold, function()
 		app.trial = if trial.ends > 0 then trial else nil
 		app.open("shop", item.id)
 	end)
@@ -105,9 +106,9 @@ local function trialBanner(app: any): (() -> ())?
 		if trial.ends > 0 then
 			local left = math.max(0, math.ceil(trial.ends - workspace:GetServerTimeNow()))
 			line.Text = item.label
-			small.Text = "입어보는 중 · " .. left .. "초"
+			small.Text = T("입어보는 중 · ") .. left .. T("초")
 		else
-			line.Text = "마음에 들었나요?"
+			line.Text = T("마음에 들었나요?")
 			small.Text = item.label
 			if os.clock() > trial.till then
 				app.trial = nil
@@ -137,9 +138,9 @@ local function topMenu(app: any, r: any): ({ GuiObject }, () -> ())
 			app.open(page)
 		end
 	end
-	local quiz = top(1, "퀴즈", UI.lilac, "quiz", toggle("quizzes"))
-	top(2, "상점", UI.gold, "shop", go("shop"))
-	local more = top(3, "메뉴", UI.paper, "menu", toggle("more"))
+	local quiz = top(1, T("퀴즈"), UI.lilac, "quiz", toggle("quizzes"))
+	top(2, T("상점"), UI.gold, "shop", go("shop"))
+	local more = top(3, T("메뉴"), UI.paper, "menu", toggle("more"))
 	-- How many people are at the shared quiz right now, as an invitation.
 	local badge = UI.box(quiz, r.size - 15, -6, 22, 18, UI.ink, 9)
 	badge.Name = "Guests"
@@ -164,9 +165,9 @@ local function topMenu(app: any, r: any): ({ GuiObject }, () -> ())
 			return UI.button(card, caption, 7 + (index - 1) * (d.tile + r.gap), 8, d.tile, r.size, color, action, mark)
 		end
 		if open == "more" then
-			tile(1, "전당", UI.mint, go("hall"), "crown")
-			tile(2, "내 작품", UI.white, go("works"), "works")
-			tile(3, "설정", UI.white, go("settings"), "settings")
+			tile(1, T("전당"), UI.mint, go("hall"), "crown")
+			tile(2, T("내 작품"), UI.white, go("works"), "works")
+			tile(3, T("설정"), UI.white, go("settings"), "settings")
 		else
 			local function choice(index: number, name: string, hint: string, color: Color3, action: () -> ()): TextLabel
 				local button = tile(index, "", color, action)
@@ -175,14 +176,14 @@ local function topMenu(app: any, r: any): ({ GuiObject }, () -> ())
 				UI.text(button, name, 5, middle - 18, d.tile - 10, 20, 16).Name = "Title"
 				return UI.text(button, hint, 5, middle + 1, d.tile - 10, 17, 13, UI.ink2)
 			end
-			people = choice(1, "다 같이 퀴즈", "", UI.lilac, function()
+			people = choice(1, T("다 같이 퀴즈"), "", UI.lilac, function()
 				app.drawer = nil
 				app.send("QuizPlaza", "visit")
 				app.render()
 			end)
-			choice(2, "혼자 퀴즈", Config.Quiz.Count .. "문제 이어 풀기", UI.white, function()
+			choice(2, T("혼자 퀴즈"), Config.Quiz.Count .. T("문제 이어 풀기"), UI.white, function()
 				if not app.profile or not app.profile.playOpen then
-					app.toast("프로필과 플레이 상태를 확인해 주세요.")
+					app.toast(T("프로필과 플레이 상태를 확인해 주세요."))
 					return
 				end
 				go("quiz")()
@@ -204,7 +205,7 @@ local function topMenu(app: any, r: any): ({ GuiObject }, () -> ())
 			badge.Visible = n > 0
 			number.Text = tostring(n)
 			if people then
-				people.Text = if n > 0 then n .. "명이 풀고 있어요" else "눌러서 바로 앉기"
+				people.Text = if n > 0 then n .. T("명이 풀고 있어요") else T("눌러서 바로 앉기")
 			end
 		end
 end
@@ -230,7 +231,7 @@ local function lobbyHud(app: any): any
 	local four = startButton(app, r.start[2], 4)
 	if app.state.cancelled and not app.cancelShown then
 		app.cancelShown = true
-		app.toast("매칭이 취소됐어요. 인원을 골라 다시 시작해요.")
+		app.toast(T("매칭이 취소됐어요. 인원을 골라 다시 시작해요."))
 	end
 	local quiz = QuizBoard.strip(app, r, if trial and app.w < 570 then 64 else 0, menus)
 	local exhibit = Exhibit.strip(app, r.queue)
@@ -284,7 +285,7 @@ local function queueHud(app: any): any
 	local function ready(): boolean
 		return workspace:GetServerTimeNow() - app.state.since > 0.7
 	end
-	local leave = if whole then "먼저 구경할래요" else "대기 취소"
+	local leave = if whole then T("먼저 구경할래요") else T("대기 취소")
 	UI.button(card, leave, 12 + room + 6, 4, leaveW, 44, UI.white, function()
 		if ready() then
 			app.welcome = false
@@ -294,7 +295,7 @@ local function queueHud(app: any): any
 	end)
 	local other = if mode == 2 then 4 else 2
 	if not whole then
-		UI.button(card, other .. "인으로 변경", width - otherW - 4, 4, otherW, 44, UI.gold, function()
+		UI.button(card, other .. T("인으로 변경"), width - otherW - 4, 4, otherW, 44, UI.gold, function()
 			if ready() then
 				app.switchTo = other
 				app.send("QueueLeave")
@@ -307,12 +308,12 @@ local function queueHud(app: any): any
 		local left = math.max(0, math.ceil(app.state.due - stamp))
 		local current = math.clamp(if mode == 2 then app.two else app.four, 1, mode)
 		status.Text = if whole
-			then "반쪽만 그려요! 나머지는 짝이 그려요"
-			else string.format("%d인 친구 찾는 중 %d/%d", mode, current, mode)
+			then T("반쪽만 그려요! 나머지는 짝이 그려요")
+			else string.format(T("%d인 친구 찾는 중 %d/%d"), mode, current, mode)
 		tip.Text = if left <= 0
-			then "지금 시작할게요!"
-			elseif whole then left .. "초 뒤 시작해요. 빈자리는 봇이 채워요."
-			else left .. "초 뒤 시작, 빈자리는 봇"
+			then T("지금 시작할게요!")
+			elseif whole then left .. T("초 뒤 시작해요. 빈자리는 봇이 채워요.")
+			else left .. T("초 뒤 시작, 빈자리는 봇")
 		if current > shown then
 			Sound.play("pop")
 		end
@@ -327,14 +328,14 @@ function Lobby.mount(app: any): any
 end
 
 local tips = {
-	"가장자리 눈금에 맞춰 선을 끝내면 옆 그림과 잘 이어져요.",
-	"가운데 빨간 눈금이 그림의 한가운데예요.",
-	"큰 모양부터 그리고 채우기로 색을 넣으면 빨라요.",
-	"짝도 같은 주제를 그려요. 크기를 크게 잡아 보세요.",
-	"휴지통을 누르면 선택한 레이어만 지울 수 있어요.",
-	"도형은 끌어서 크기를 정하고 손을 떼면 완성돼요.",
-	"색상환에서 원하는 색을 골라요. 옆 막대로 밝기도 바꿔 보세요.",
-	"레이어를 나눠 그리면 밑그림을 남겨 두고 색칠할 수 있어요.",
+	T("가장자리 눈금에 맞춰 선을 끝내면 옆 그림과 잘 이어져요."),
+	T("가운데 빨간 눈금이 그림의 한가운데예요."),
+	T("큰 모양부터 그리고 채우기로 색을 넣으면 빨라요."),
+	T("짝도 같은 주제를 그려요. 크기를 크게 잡아 보세요."),
+	T("휴지통을 누르면 선택한 레이어만 지울 수 있어요."),
+	T("도형은 끌어서 크기를 정하고 손을 떼면 완성돼요."),
+	T("색상환에서 원하는 색을 골라요. 옆 막대로 밝기도 바꿔 보세요."),
+	T("레이어를 나눠 그리면 밑그림을 남겨 두고 색칠할 수 있어요."),
 }
 
 function Lobby.intermission(app: any): any
@@ -351,7 +352,7 @@ function Lobby.intermission(app: any): any
 	local tape = UI.box(note, width / 2 - 52, -13, 104, 27, UI.gold, 3)
 	tape.Rotation = -2
 	tape.BackgroundTransparency = 0.1
-	local caption = if preparing then "이번에 그릴 주제" else "그림을 합치고 있어요"
+	local caption = if preparing then T("이번에 그릴 주제") else T("그림을 합치고 있어요")
 	-- The time tag needs the right end of this row, so the caption moves left on narrow screens too.
 	local captionW = if preparing then width - 156 else width - 20
 	UI.text(note, caption, if preparing then 18 else 10, 20, captionW, 28, 18, UI.muted, preparing)
@@ -359,23 +360,24 @@ function Lobby.intermission(app: any): any
 		-- The time changes with the theme, so say it before the round starts.
 		local level = TopicRules.level(packet.topicId)
 		local tag = UI.box(note, width - 132, 19, 116, 30, if level == "hard" then UI.coral else UI.mint, 15)
-		local time = TopicRules.labels[level] .. " · " .. TopicRules.seconds(packet.topicId) .. "초"
+		local time = T(TopicRules.labels[level]) .. " · " .. TopicRules.seconds(packet.topicId) .. T("초")
 		UI.text(tag, time, 6, 0, 104, 30, 17, UI.ink)
 	end
 	local topicH = height - 168
 	local topic = UI.wrap(UI.text(note, Topics[packet.topicId], 16, 48, width - 32, topicH, 68), 68)
 	local goal = Challenge.goals[packet.challenge]
 	local mission = UI.box(note, 14, height - 130, width - 28, 28, UI.ink, 14)
-	UI.text(mission, goal.title .. "  ·  " .. goal.hint, 6, 0, width - 40, 28, 15, UI.gold)
+	UI.text(mission, T(goal.title) .. "  ·  " .. T(goal.hint), 6, 0, width - 40, 28, 15, UI.gold)
+	topic.AutoLocalize = false
 	local label = require(Shared.CanvasMath).region(packet.mode, packet.region).label
 	local rowY = height - 88
 	UI.box(note, 18, rowY - 8, width - 36, 2, UI.faint)
 	UI.minimap(note, 22, rowY + 6, 66, packet.mode, packet.region, packet.bots or packet.filled)
-	local where = if preparing then "나는 " .. label else "잠시만요!"
+	local where = if preparing then T("나는 ") .. T(label) else T("잠시만요!")
 	UI.text(note, where, 100, rowY + 6, width - 200, 38, 25, UI.red)
 	UI.text(
 		note,
-		if packet.bots then "봇과 연습" else "도전 성공 +" .. Config.ChallengeBonus .. "코인",
+		if packet.bots then T("봇과 연습") else T("도전 성공 +") .. Config.ChallengeBonus .. T("코인"),
 		100,
 		rowY + 42,
 		width - 200,

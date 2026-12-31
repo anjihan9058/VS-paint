@@ -91,6 +91,16 @@ end
 
 -- Reveal initials, then a few syllables, keeping at least one blank in every phrase.
 function Answer.hint(title: string, stage: number): string
+	if not string.find(title, "[\128-\255]") then
+		local n = 0
+		return (
+			string.gsub(title, "%w", function(letter)
+				n += 1
+				local reveal = n % 4 == 1 or (stage >= 1 and n % 4 == 3) or (stage >= 2 and n % 4 == 0)
+				return if reveal then letter else "_"
+			end)
+		)
+	end
 	local parts = {}
 	local pos = 0
 	for _, c in utf8.codes(title) do
