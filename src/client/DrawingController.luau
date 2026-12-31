@@ -1,8 +1,8 @@
 --!strict
 local Shared = game:GetService("ReplicatedStorage"):WaitForChild("HalfDraw")
 local Challenge = require(Shared.Challenge)
-local Config = require(Shared.Config)
 local Layout = require(Shared.DrawingLayout)
+local TopicRules = require(Shared.TopicRules)
 local Topics = require(Shared.Topics)
 local UI = require(script.Parent.UI)
 local P = require(script.Parent.PaintUI)
@@ -33,7 +33,9 @@ function Drawing.mount(app: any): any
 	local goal = Challenge.goals[packet.challenge]
 	local hint = P.hit(root, "Mission", topic.x, topic.y, topic.w, topic.h, function()
 		app.toast(
-			goal.hint
+			Topics[packet.topicId]
+				.. " · "
+				.. goal.hint
 				.. " · "
 				.. Challenge.progress(packet.challenge, doc.board.pixels, packet.region, packet.mode)
 				.. "/"
@@ -41,8 +43,11 @@ function Drawing.mount(app: any): any
 		)
 	end)
 	local sub = if layout.compact then 0 else math.floor(topic.h * 0.4)
-	UI.text(hint, Topics[packet.topicId], 1, 0, topic.w - 2, topic.h - sub, math.clamp(topic.h * 0.5, 14, 26)).Name =
-		"Topic"
+	local title =
+		UI.text(hint, Topics[packet.topicId], 1, 0, topic.w - 2, topic.h - sub, math.clamp(topic.h * 0.5, 14, 26))
+	title.Name = "Topic"
+	-- Only the smallest screens need a second line for the longer themes.
+	title.TextWrapped = layout.compact
 	local counter = UI.text(hint, "", 1, topic.h - sub, topic.w - 2, sub, math.min(15, sub - 1), P.blue)
 	counter.Visible = not layout.compact
 	local track = UI.box(root, topic.x + 4, topic.y + topic.h + 1, topic.w - 8, 4, P.pale, 3)
@@ -62,7 +67,7 @@ function Drawing.mount(app: any): any
 	local paint, disconnect = Paper.mount(root, app, layout, bind)
 	local tools, unbind = Tools.mount(root, app, layout)
 	local panel = Panel.mount(root, app, layout, bind)
-	local total = Config.Draw[packet.mode]
+	local total = TopicRules.seconds(packet.topicId)
 	local lastSecond = -1
 	local progressAt = 0
 	local changed = true

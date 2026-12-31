@@ -11,10 +11,26 @@ Build.root.Name = "HalfDrawPlaza"
 Build.font = Font.new("rbxassetid://12187361718", Enum.FontWeight.ExtraBold)
 Build.back = Enum.NormalId.Back
 
+-- While set, everything built grows around `pivot`. Used to enlarge a finished piece as a whole.
+local zoom: { pivot: CFrame, by: number }? = nil
+local function grown(cf: CFrame): CFrame
+	if not zoom then
+		return cf
+	end
+	local from = zoom.pivot:Inverse() * cf
+	return zoom.pivot * C(from.Position * zoom.by) * (from - from.Position)
+end
+
+function Build.enlarge(pivot: CFrame, by: number, make: () -> ())
+	zoom = { pivot = pivot, by = by }
+	make()
+	zoom = nil
+end
+
 local function setup(p: any, name: string, size: Vector3, cf: CFrame, hex: string, solid: boolean?, material: any)
 	p.Name = name
-	p.Size = size
-	p.CFrame = cf
+	p.Size = if zoom then size * zoom.by else size
+	p.CFrame = grown(cf)
 	p.Color = Color3.fromHex(hex)
 	p.Material = material or Smooth
 	p.TopSurface = Enum.SurfaceType.Smooth
@@ -359,7 +375,7 @@ function Build.animate(p: BasePart, motion: string, phase: number, pivot: CFrame
 	p:SetAttribute("Motion", motion)
 	p:SetAttribute("Phase", phase)
 	if pivot then
-		p:SetAttribute("Pivot", pivot)
+		p:SetAttribute("Pivot", grown(pivot))
 	end
 	CollectionService:AddTag(p, "HalfDrawMotion")
 end

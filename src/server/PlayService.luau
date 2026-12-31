@@ -7,7 +7,7 @@ local Config = require(Shared.Config)
 local Math = require(Shared.CanvasMath)
 local Challenge = require(Shared.Challenge)
 local Codec = require(Shared.ArtworkCodec)
-local Topics = require(Shared.Topics)
+local TopicRules = require(Shared.TopicRules)
 local Queue = require(script.Parent.QueueService)
 local Match = require(script.Parent.MatchService)
 local Canvas = require(script.Parent.CanvasService)
@@ -93,15 +93,16 @@ end
 local function start(ids: { number }, mode: number)
 	local stamp = now()
 	local key = HttpService:GenerateGUID(false)
-	local topic = Match.topic(ids, recent, #Topics, roll)
+	local topic = Match.topic(ids, recent, TopicRules.pool(mode, roll), roll)
 	local m = if #ids < mode
 		then Match.withBots(ids, mode, key, topic, stamp, roll)
 		else Match.new(ids, key, topic, stamp, roll)
 	Match.rotateChallenge(m, previousChallenge)
 	matches[m.id] = m
-	for _, id in ipairs(ids) do
+	for place, id in ipairs(ids) do
 		local player = assert(get(id))
 		byId[id] = m
+		Plaza.stepOut(player, place)
 		m.boards[id] = Canvas.new(m.mode, hooks.rights(player), stamp)
 		lock(player)
 		if not m.bots then

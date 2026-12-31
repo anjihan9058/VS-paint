@@ -9,7 +9,7 @@ local blob = Build.blob
 
 Island.sea = -4
 
--- Centre, reach and height of each hill. The two tall ones carry the HALF and DRAW letters.
+-- Centre, reach and height of each hill. The two tall ones frame the hall.
 local hills = {
 	{ -98, -178, 94, 69 },
 	{ 98, -178, 94, 69 },
@@ -23,21 +23,49 @@ local hills = {
 
 -- Footpaths as line segments: x, z to x, z.
 local paths = {
-	{ 0, 62, 0, 140 },
-	{ -58, 34, -104, 52 },
-	{ -104, 52, -150, 96 },
-	{ 58, 34, 104, 48 },
-	{ 104, 48, 152, 78 },
+	{ 0, 118, 0, 140 },
+	{ -84, 70, -150, 96 },
+	{ 84, 64, 152, 78 },
 }
 
--- Level ground under buildings: x, z, radius. Nothing grows through their floors.
+-- The one big floor of the lobby. Everything stands around its edge.
+Island.floor = { x = 0, z = 28, radius = 88 }
+
+-- Everything in the lobby that has a floor of its own: x, z, radius. Nothing grows through these.
 local pads = {
-	{ 0, 0, 65 },
-	{ -72, -4, 17 },
-	{ 72, -4, 17 },
-	{ -62, -38, 10 },
-	{ 62, -38, 10 },
+	{ Island.floor.x, Island.floor.z, Island.floor.radius + 4 },
+	{ -117, -6, 17 },
+	{ 117, -6, 17 },
+	{ -80, -50, 10 },
+	{ 80, -50, 10 },
+	{ 70, 80, 9 },
+	{ -70, 80, 10 },
+	{ -108, 50, 10 },
+	{ 109, 47, 12 },
+	{ -52, 124, 13 },
+	{ 51, 118, 11 },
 }
+
+-- The way from the arrival mat to each portal. Paw prints follow it.
+Island.trails = {
+	two = { points = { { -9, 61 }, { -44, 52 }, { -51, 9 } } },
+	four = { points = { { 9, 61 }, { 44, 52 }, { 51, 9 } } },
+} :: { [string]: { points: { { number } } } }
+
+-- Point on a trail's curve, t from 0 to 1.
+function Island.along(trail: { points: { { number } } }, t: number): Vector3
+	local points = {}
+	for i, p in ipairs(trail.points) do
+		points[i] = V(p[1], 0, p[2])
+	end
+	while #points > 1 do
+		for i = 1, #points - 1 do
+			points[i] = points[i]:Lerp(points[i + 1], t)
+		end
+		points[#points] = nil
+	end
+	return points[1]
+end
 
 local function smooth(from: number, to: number, value: number): number
 	local t = math.clamp((value - from) / (to - from), 0, 1)
@@ -55,10 +83,10 @@ function Island.path(x: number, z: number): number
 	return best
 end
 
--- True on ground that a building or the paving covers, with an optional margin.
-function Island.built(x: number, z: number, margin: number?): boolean
+-- True under a floor, with an optional margin.
+function Island.paved(x: number, z: number, margin: number?): boolean
 	local extra = margin or 0
-	if math.abs(x) < 54 + extra and z > -110 - extra and z < -40 then
+	if math.abs(x) < 53 + extra and z > -108 - extra and z < -38 + extra then
 		return true
 	end
 	for _, pad in ipairs(pads) do
@@ -69,7 +97,19 @@ function Island.built(x: number, z: number, margin: number?): boolean
 	return false
 end
 
-function Island.height(x: number, z: number): number
+-- True on ground that a building or the paving covers, with an optional margin.
+function Island.built(x: number, z: number, margin: number?): boolean
+	local extra = margin or 0
+	return math.abs(x) < 54 + extra and z > -110 - extra and z < -40 or Island.paved(x, z, extra)
+end
+
+-- True on or near anything players walk on or up to. Planting keeps off it.
+function Island.busy(x: number, z: number, margin: number): boolean
+	return Island.built(x, z, margin) or Island.path(x, z) < 4 + margin
+end
+
+-- Height of the ground, and how level it is kept there: 1 around the lobby, 0 on the hills and the coast.
+function Island.height(x: number, z: number): (number, number)
 	local dz = z + 46
 	local angle = math.atan2(dz, x)
 	local wobble = 11 * math.sin(angle * 3 + 0.8) + 7 * math.sin(angle * 5 + 2.1) + 16 * math.noise(x / 60, z / 60, 3)
@@ -94,13 +134,13 @@ function Island.height(x: number, z: number): number
 	local cliff = (math.floor(level) + smooth(0.32, 0.72, level % 1)) * step - shift
 	h += (rise * 0.45 + math.max(0, cliff) * 0.55) * land
 	-- Keep the ground level around the plaza, the terrace and the footpaths.
-	local plaza = smooth(78, 108, math.sqrt(x * x + z * z))
-	local terrace = math.max(smooth(60, 84, math.abs(x)), smooth(112, 138, -z), smooth(-50, -30, z))
+	local plaza = smooth(138, 164, math.sqrt(x * x + z * z))
+	local terrace = math.max(smooth(72, 100, math.abs(x)), smooth(112, 138, -z), smooth(-50, -30, z))
 	h = -0.6 + (h + 0.6) * math.min(plaza, terrace)
 	if h > -0.6 then
 		h = -0.6 + (h + 0.6) * smooth(5, 14, Island.path(x, z))
 	end
-	return if Island.built(x, z) then -3 else h
+	return h, 1 - math.min(plaza, terrace)
 end
 
 local function skin(x: number, z: number, h: number): Enum.Material
@@ -108,7 +148,8 @@ local function skin(x: number, z: number, h: number): Enum.Material
 		math.abs(Island.height(x + 3, z) - Island.height(x - 3, z)),
 		math.abs(Island.height(x, z + 3) - Island.height(x, z - 3))
 	) / 6
-	if Island.built(x, z) then
+	-- Grass blades would poke through a floor.
+	if Island.paved(x, z, -2) then
 		return Material.Ground
 	elseif h < Island.sea + 2.1 + math.noise(x / 14, z / 14, 5) then
 		return Material.Sand
@@ -131,8 +172,11 @@ local function sculpt()
 			local x = x0 + i * 4 - 2
 			local tops, skins = {}, {}
 			for k = 1, 12 do
-				tops[k] = Island.height(x, slab + k * 4 - 2)
-				skins[k] = skin(x, slab + k * 4 - 2, tops[k])
+				local h, level = Island.height(x, slab + k * 4 - 2)
+				skins[k] = skin(x, slab + k * 4 - 2, h)
+				-- Studio draws the surface two studs above the filled part of a voxel. Around the lobby that would
+				-- bury the edge of the floor. The coast keeps its shape, because the sea is drawn higher too.
+				tops[k] = h - 2 * level
 			end
 			materials[i], amounts[i] = {}, {}
 			for j = 1, layers do
@@ -163,7 +207,7 @@ local function sea()
 	terrain.WaterReflectance = 0.35
 	terrain.WaterWaveSize = 0.16
 	terrain.WaterWaveSpeed = 9
-	terrain:SetMaterialColor(Material.Grass, Color3.fromHex("7DC75F"))
+	terrain:SetMaterialColor(Material.Grass, Color3.fromHex("6FD14C"))
 	terrain:SetMaterialColor(Material.LeafyGrass, Color3.fromHex("5DB069"))
 	terrain:SetMaterialColor(Material.Sand, Color3.fromHex("F2DFAE"))
 	terrain:SetMaterialColor(Material.Rock, Color3.fromHex("B3A394"))
