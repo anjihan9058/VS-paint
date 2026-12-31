@@ -6,6 +6,7 @@ local Ink = if script then require(script.Parent.Ink) else require("./Ink")
 local Sketches = if script then require(script.Parent.BotSketches) else require("./BotSketches")
 
 local Stories = if script then require(script.Parent.StorySketches) else require("./StorySketches")
+local Pairs = if script then require(script.Parent.ScenePairs) else require("./ScenePairs")
 local Artist = {}
 type Path = { { x: number, y: number } }
 type Shape = { kind: string, color: number, path: Path, closed: boolean }
@@ -62,20 +63,7 @@ local function parse(source: string): { Shape }
 	return shapes
 end
 
-function Artist.draw(topic: number, mode: number, slot: number, random: () -> number): buffer
-	if topic >= Stories.first then
-		local sheet = Stories.draw(topic, mode, slot, random)
-		local h = if mode == 2 then 128 else 64
-		local thumbnail = buffer.create(64 * h)
-		for y = 0, h - 1, 2 do
-			for x = 0, 63, 2 do
-				local c = buffer.readu8(sheet, (y * 128 / h + 1) * 128 + x * 2 + 1)
-				buffer.fill(thumbnail, y * 64 + x, c, 2)
-				buffer.fill(thumbnail, (y + 1) * 64 + x, c, 2)
-			end
-		end
-		return thumbnail
-	end
+local function sketch(topic: number, mode: number, slot: number, random: () -> number): buffer
 	local source = Sketches[topic] or Sketches[1]
 	local pose = string.sub(source, 1, 1) == "!"
 	local region = Math.region(mode, slot, true)
@@ -196,11 +184,51 @@ function Artist.draw(topic: number, mode: number, slot: number, random: () -> nu
 	return pixels
 end
 
+-- A player owns one character in pairs, or its upper/lower half in squads.
+local function sceneSheet(topic: number, mode: number, slot: number, random: () -> number): buffer
+	if topic <= Stories.last then
+		return Stories.draw(topic, mode, slot, random)
+	end
+	local pair = Pairs[topic - Stories.last]
+	local id = if slot % 2 == 1 then pair.left else pair.right
+	local out = buffer.create(128 * 128)
+	buffer.fill(out, 0, 1)
+	local scale = if mode == 4 then 2 else 1
+	local first = if slot >= 3 then 64 else 0
+	for side = 1, 2 do
+		local half = sketch(id, 2, side, random)
+		for y = 0, 127 do
+			local row = first + math.floor(y / scale)
+			if row >= 6 and row < 122 then
+				buffer.copy(out, y * 128 + (side - 1) * 64, half, math.floor((row - 6) * 128 / 116) * 64, 64)
+			end
+		end
+	end
+	return out
+end
+
+function Artist.draw(topic: number, mode: number, slot: number, random: () -> number): buffer
+	if topic >= Stories.first then
+		local sheet = sceneSheet(topic, mode, slot, random)
+		local h = if mode == 2 then 128 else 64
+		local thumbnail = buffer.create(64 * h)
+		for y = 0, h - 1, 2 do
+			for x = 0, 63, 2 do
+				local c = buffer.readu8(sheet, (y * 128 / h + 1) * 128 + x * 2 + 1)
+				buffer.fill(thumbnail, y * 64 + x, c, 2)
+				buffer.fill(thumbnail, (y + 1) * 64 + x, c, 2)
+			end
+		end
+		return thumbnail
+	end
+	return sketch(topic, mode, slot, random)
+end
+
 -- The plaza still uses the original indexed sketches. In a live game, enlarge
 -- each piece to a square, keeping the inner edge aligned with its neighbour.
 function Artist.tile(topic: number, mode: number, slot: number, random: () -> number): buffer
 	if topic >= Stories.first then
-		local sheet = Stories.draw(topic, mode, slot, random)
+		local sheet = sceneSheet(topic, mode, slot, random)
 		local rgba = buffer.create(128 * 128 * 4)
 		for i = 0, 128 * 128 - 1 do
 			buffer.writeu32(rgba, i * 4, Ink.opaque + Ink.palette[buffer.readu8(sheet, i)])

@@ -233,7 +233,7 @@ function Scene.draw(topic: number, mode: number, slot: number, random: () -> num
 		p(11, x, y - 17, x - 14, y + 4, x - 3, y + 4, x - 9, y + 21, x + 14, y - 5, x + 2, y - 5, x + 11, y - 17)
 	end
 
-	if topic == 151 then -- 새벽에 카페인 중독에 걸린 해골이 노래방에서 노래를 부른다
+	if topic == 151 then -- 새벽에 커피를 잔뜩 마신 해골이 노래방에서 노래한다
 		d(23, 197, 63, 52, 51)
 		d(24, 198, 58, 42, 42)
 		l(2, 50, 76, 53, 108, 45, 120)
@@ -269,7 +269,7 @@ function Scene.draw(topic: number, mode: number, slot: number, random: () -> num
 		note(149, 86, 20)
 		star(189, 14, 9)
 		star(241, 67, 7)
-	elseif topic == 152 then -- 면접 보러 온 문어가 긴장해서 이력서에 먹물을 쏟았다
+	elseif topic == 152 then -- 문어가 떨다가 자기 사진에 먹물을 뿜는다
 		l(2, 70, 72, 108, 80, 138, 64, 164, 64)
 		for i = 0, 4 do
 			local x = 21 + i * 15
@@ -295,7 +295,7 @@ function Scene.draw(topic: number, mode: number, slot: number, random: () -> num
 		end
 		d(2, 209, 90, 6, 7)
 		d(2, 156, 36, 4, 5)
-	elseif topic == 153 then -- 목욕탕에서 녹던 눈사람이 아이스커피를 주문한다
+	elseif topic == 153 then -- 목욕하다 녹는 눈사람이 찬 커피를 시킨다
 		d(22, 66, 108, 61, 13)
 		o(1, 65, 89, 36, 21)
 		o(1, 61, 54, 34, 29)
@@ -317,7 +317,7 @@ function Scene.draw(topic: number, mode: number, slot: number, random: () -> num
 		star(151, 31, 8)
 		star(238, 89, 7)
 		wave(114)
-	elseif topic == 154 then -- 화성에 피자를 배달한 거북이가 팁으로 운석을 받았다
+	elseif topic == 154 then -- 화성에 피자를 배달한 거북이가 돌을 받는다
 		p(9, 0, 105, 35, 95, 102, 103, 141, 88, 210, 101, 255, 93, 255, 128, 0, 128)
 		d(18, 204, 113, 25, 6)
 		o(17, 40, 72, 30, 30)
@@ -339,7 +339,7 @@ function Scene.draw(topic: number, mode: number, slot: number, random: () -> num
 		star(120, 18, 8)
 		star(25, 22, 10)
 		star(178, 21, 5)
-	elseif topic == 155 then -- 번개 맞은 식빵이 토스터에서 영웅으로 깨어났다
+	elseif topic == 155 then -- 번개 맞은 식빵이 망토를 두르고 날아간다
 		p(8, 74, 50, 119, 54, 149, 38, 143, 80, 97, 98, 65, 79)
 		legs(58, 80)
 		p(18, 26, 38, 17, 30, 22, 16, 41, 11, 81, 13, 93, 27, 86, 41, 86, 84, 28, 81)
@@ -383,7 +383,7 @@ function Scene.draw(topic: number, mode: number, slot: number, random: () -> num
 		star(134, 23, 11)
 		star(175, 101, 9)
 		star(237, 99, 7)
-	elseif topic == 157 then -- 버스를 놓친 달팽이가 로켓을 메고 출근한다
+	elseif topic == 157 then -- 버스를 놓친 달팽이가 로켓을 타고 쫓아간다
 		l(2, 6, 110, 107, 111, 145, 110, 253, 110)
 		p(11, 29, 68, 3, 80, 19, 63, 5, 50, 40, 56)
 		o(8, 47, 56, 33, 15)
@@ -546,7 +546,7 @@ function Scene.draw(topic: number, mode: number, slot: number, random: () -> num
 		o(1, 216, 72, 35, 38)
 		face(216, 62)
 		d(2, 216, 68, 7, 4)
-	elseif topic == 165 then -- 헬스장에 간 감자가 아령 대신 감자튀김을 들어 올린다
+	elseif topic == 165 then -- 힘센 감자가 감자튀김을 번쩍 든다
 		b(4, 18, 34, 210, 8)
 		for x = 11, 201, 190 do
 			b(2, x, 13, 12, 52)
@@ -587,7 +587,7 @@ function Scene.draw(topic: number, mode: number, slot: number, random: () -> num
 		end
 		o(1, 207, 21, 13, 12)
 		l(2, 199, 29, 202, 37, 208, 30, 214, 37, 216, 28)
-	elseif topic == 167 then -- 해변에서 녹아 버린 아이스크림이 빨대로 자기 몸을 마신다
+	elseif topic == 167 then -- 바닷가에서 녹은 아이스크림이 빨대로 자기를 마신다
 		d(12, 134, 109, 116, 15)
 		d(24, 79, 102, 55, 13)
 		p(18, 35, 57, 99, 56, 71, 112)
@@ -606,7 +606,7 @@ function Scene.draw(topic: number, mode: number, slot: number, random: () -> num
 		p(1, 165, 48, 198, 16, 188, 55)
 		d(11, 122, 22, 15, 15)
 		action(138, 14, 10)
-	elseif topic == 168 then -- 불면증에 걸린 양이 친구들을 세다가 잠이 들었다
+	elseif topic == 168 then -- 잠이 안 오는 양이 친구들을 세다가 잠든다
 		b(23, 9, 77, 235, 29)
 		b(22, 14, 59, 85, 29)
 		cloud(62, 61, 1)
@@ -642,7 +642,7 @@ function Scene.draw(topic: number, mode: number, slot: number, random: () -> num
 		star(163, 85, 10)
 		rabbit(211, 84)
 		d(22, 230, 112, 9, 5)
-	elseif topic == 170 then -- 야근하던 로봇이 충전기 대신 바나나를 꽂았다
+	elseif topic == 170 then -- 밤새 일한 로봇이 충전기 대신 바나나를 꽂는다
 		b(19, 12, 20, 84, 65)
 		b(22, 21, 30, 65, 43)
 		face(53, 47, "sleep")
@@ -676,7 +676,7 @@ function Scene.draw(topic: number, mode: number, slot: number, random: () -> num
 		fries(210, 87)
 		cloud(39, 21, 22)
 		wave(116)
-	elseif topic == 172 then -- 우주로 간 젖소가 빨대로 은하수를 마신다
+	elseif topic == 172 then -- 우주에 간 소가 빨대로 별을 빨아 먹는다
 		d(19, 177, 62, 69, 53)
 		o(22, 60, 63, 49, 49)
 		o(1, 36, 42, 15, 12)
@@ -722,7 +722,7 @@ function Scene.draw(topic: number, mode: number, slot: number, random: () -> num
 		l(1, 156, 95, 225, 93)
 		action(73, 20, 8)
 		l(4, 219, 51, 216, 39, 223, 27, 217, 16)
-	elseif topic == 174 then -- 지각한 토끼가 당근을 타고 시계탑을 뛰어넘는다
+	elseif topic == 174 then -- 늦잠 잔 토끼가 당근을 타고 시계탑을 넘는다
 		l(17, 37, 94, 9, 71, 8, 89, 33, 97, 11, 108, 42, 107)
 		p(10, 32, 82, 150, 69, 36, 111)
 		l(18, 54, 85, 56, 94)
@@ -824,7 +824,7 @@ function Scene.draw(topic: number, mode: number, slot: number, random: () -> num
 		star(230, 70, 8)
 		star(192, 88, 7)
 		star(178, 62, 6)
-	elseif topic == 179 then -- 고래가 노래 대회에서 고음을 내자 잠수함이 튀어 올랐다
+	elseif topic == 179 then -- 고래가 크게 노래하자 잠수함이 튀어 오른다
 		p(20, 31, 81, 6, 63, 25, 62, 22, 47, 44, 66)
 		o(21, 74, 75, 50, 32)
 		d(22, 82, 93, 35, 11)
@@ -847,7 +847,7 @@ function Scene.draw(topic: number, mode: number, slot: number, random: () -> num
 		l(21, 209, 62, 221, 88)
 		l(20, 228, 60, 237, 79)
 		wave(110)
-	elseif topic == 180 then -- 마라톤에 나간 나무늘보가 결승선 앞에서 생일을 두 번 맞았다
+	elseif topic == 180 then -- 나무늘보가 달리기를 하다가 생일을 두 번 맞는다
 		l(2, 15, 109, 62, 117, 112, 111, 162, 117, 244, 111)
 		o(18, 57, 63, 34, 37)
 		o(6, 57, 63, 26, 24)
@@ -907,7 +907,7 @@ function Scene.draw(topic: number, mode: number, slot: number, random: () -> num
 		o(6, 193, 32, 28, 18)
 		l(18, 177, 28, 189, 42, 193, 23, 202, 39, 207, 23)
 		action(121, 38, 8)
-	elseif topic == 183 then -- 왕관을 잃어버린 왕이 파인애플을 쓰고 즉위한다
+	elseif topic == 183 then -- 왕이 왕관 대신 파인애플을 머리에 쓴다
 		p(7, 9, 116, 31, 62, 80, 60, 119, 114)
 		o(6, 59, 72, 32, 29)
 		face(59, 69)
@@ -969,7 +969,7 @@ function Scene.draw(topic: number, mode: number, slot: number, random: () -> num
 		d(2, 205, 29, 3, 4)
 		d(2, 224, 28, 3, 4)
 		d(8, 216, 39, 4, 5)
-	elseif topic == 186 then -- 빵집에 간 흡혈귀가 마늘빵을 보고 박쥐로 변했다
+	elseif topic == 186 then -- 뱀파이어가 마늘빵을 보고 박쥐로 변한다
 		p(7, 11, 113, 10, 40, 59, 60, 108, 39, 110, 115)
 		o(5, 57, 50, 33, 32)
 		p(2, 24, 49, 22, 27, 42, 12, 79, 14, 94, 32, 88, 50, 75, 29, 55, 43, 37, 29)
@@ -1037,7 +1037,7 @@ function Scene.draw(topic: number, mode: number, slot: number, random: () -> num
 		l(18, 168, 95, 144, 105)
 		action(199, 53, 8)
 		star(24, 16, 9)
-	elseif topic == 188 then -- 메두사가 미용실에 갔더니 뱀들이 모두 파마를 했다
+	elseif topic == 188 then -- 머리에 달린 뱀들이 다 같이 파마를 한다
 		o(15, 63, 76, 34, 33)
 		face(63, 77, "panic")
 		for i = 0, 4 do
@@ -1057,7 +1057,7 @@ function Scene.draw(topic: number, mode: number, slot: number, random: () -> num
 		l(21, 151, 43, 126, 40)
 		l(20, 153, 53, 121, 60)
 		star(224, 88, 11)
-	elseif topic == 189 then -- 요가하던 코끼리가 코로 매듭을 묶어 버렸다
+	elseif topic == 189 then -- 요가하던 코끼리가 자기 코를 묶는다
 		b(23, 9, 108, 234, 11)
 		o(4, 35, 62, 25, 29)
 		o(4, 95, 60, 25, 29)
