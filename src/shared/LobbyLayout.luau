@@ -76,21 +76,26 @@ function Layout.compute(w: number, h: number, free: { left: number, right: numbe
 end
 
 -- While typing in the quiz: picture, clue and answer row all stay above the keyboard, whose top edge is at `edge`.
--- `wide` is the shape of the drawing: two halves side by side, or a square.
-function Layout.typing(w: number, tall: boolean, rise: number, edge: number, wide: boolean): any
+-- `wide` is the shape of the drawing: two halves side by side, or a square. `shift` is how far the phone pushed the
+-- whole screen up to make room: that much of it is past the top edge.
+function Layout.typing(w: number, tall: boolean, rise: number, edge: number, wide: boolean, shift: number): any
 	local head, row = 44, 52
 	if tall then
-		local top = 8
+		local top = math.max(8, shift - rise + 8)
 		local h = math.max(60, math.min((w - 16) / (if wide then 2 else 1), edge - top - head - row - 20))
+		if shift > 0 then
+			-- Down against the keyboard, where the eyes are.
+			top = math.max(top, edge - 8 - row - 6 - head - h)
+		end
 		local y = top + head + h + 6
 		return { art = { x = 8, y = top, w = w - 16, h = h }, bar = { x = 8, y = y, w = w - 16 } }
 	end
 	-- Sideways the picture takes the right, up beside the Roblox buttons. Clue and answer go under those.
-	local top = if rise > 0 then 6 - rise else 8
+	local top = if shift > 0 then shift - rise + 6 elseif rise > 0 then 6 - rise else 8
 	local h = math.max(60, edge - top - 10)
 	local pw = math.min(if wide then h * 2 else h, w - 270)
 	local x = w - pw - 14
-	local y = math.max(8, edge - head - row - 14)
+	local y = math.max(if shift > 0 then top else 8, edge - head - row - 14)
 	return {
 		art = { x = x, y = top, w = pw, h = if wide then math.min(h, pw / 2) else h },
 		head = { x = 8, y = y, w = math.min(x - 24, 430) },
