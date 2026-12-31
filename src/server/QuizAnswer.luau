@@ -46,6 +46,49 @@ function Answer.matches(expected: string, value: any): boolean
 	return true
 end
 
+-- Hangul syllables fall apart into their letters, so 고래 is closer to 고래밥 than to 나무.
+local function letters(codes: { number }): { number }
+	local list = {}
+	for _, c in ipairs(codes) do
+		if c >= 0xac00 and c <= 0xd7a3 then
+			local n = c - 0xac00
+			table.insert(list, 0x1100 + math.floor(n / 588))
+			table.insert(list, 0x1161 + math.floor(n % 588 / 28))
+			if n % 28 > 0 then
+				table.insert(list, 0x11a7 + n % 28)
+			end
+		else
+			table.insert(list, c)
+		end
+	end
+	return list
+end
+
+-- How alike a guess is written, from 0 to 100. Only a right answer reaches 100.
+function Answer.near(expected: string, value: string): number
+	if Answer.matches(expected, value) then
+		return 100
+	end
+	local a, b = letters(clean(expected)), letters(clean(value))
+	if #a == 0 or #b == 0 then
+		return 0
+	end
+	local row = {}
+	for j = 0, #b do
+		row[j] = j
+	end
+	for i, x in ipairs(a) do
+		local corner = row[0]
+		row[0] = i
+		for j, y in ipairs(b) do
+			local above = row[j]
+			row[j] = math.min(above + 1, row[j - 1] + 1, corner + (if x == y then 0 else 1))
+			corner = above
+		end
+	end
+	return math.clamp(math.floor((1 - row[#b] / math.max(#a, #b)) * 100), 0, 99)
+end
+
 -- Reveal initials, then a few syllables, keeping at least one blank in every phrase.
 function Answer.hint(title: string, stage: number): string
 	local parts = {}

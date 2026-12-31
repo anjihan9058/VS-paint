@@ -30,17 +30,19 @@ return table.freeze({
 		Daily = 60,
 		ArtistCoins = 5,
 	}),
-	-- The shared quiz in the plaza. Answers there earn Quiz.Coins and count towards Quiz.Daily.
-	-- Once everybody has stood on a pad for Settled seconds (Look longer without moving), the bell rings Hurry seconds later.
+	-- The shared quiz in the plaza. Everybody types; only the first right answer earns coins, within Quiz.Daily.
+	-- Once somebody has it, the others get Hurry more seconds. Bots fill the desks up to Fill guessers, and only come close.
 	-- Artists get their adoption bonus once (Quiz.ArtistCoins) and here Like coins per recommendation, up to AuthorDaily.
 	QuizPlaza = table.freeze({
-		Seconds = 15,
-		StorySeconds = 25,
-		StoryPercent = 35,
-		Settled = 3,
-		Look = 5,
-		Hurry = 3,
-		Result = 7,
+		Seconds = 25,
+		StoryPercent = 25,
+		StoryNear = 85,
+		First = 5,
+		Fill = 4,
+		Hurry = 6,
+		Result = 8,
+		Gap = 0.6,
+		Tries = 40,
 		Like = 3,
 		AuthorDaily = 60,
 		LikeMemory = 120,

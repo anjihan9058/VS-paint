@@ -1,20 +1,25 @@
 --!strict
--- Where the shared quiz stands and which answer pad a spot belongs to. The server judges with the same numbers
--- that the client lights up, so what a player sees is what counts.
+-- Where the shared quiz stands, with its board and its desks. Server and client use the same numbers.
 local Place = {}
 
 Place.x, Place.z, Place.radius = -133, 50, 38
 -- Turned so its open side faces the middle of the lobby floor.
 Place.yaw = 99.4
-Place.pads = table.freeze({
-	{ x = -11, z = -6 },
-	{ x = 11, z = -6 },
-	{ x = -11, z = 12 },
-	{ x = 11, z = 12 },
+-- Drawing tables in two rows, all facing the board. `x`, `z` is the stool; the table stands in front of it.
+Place.desks = table.freeze({
+	{ x = -8, z = 4 },
+	{ x = 8, z = 4 },
+	{ x = -24, z = 1 },
+	{ x = 24, z = 1 },
+	{ x = -9, z = 21 },
+	{ x = 9, z = 21 },
+	{ x = -26, z = 16 },
+	{ x = 26, z = 16 },
 })
-Place.reach = 7
-Place.colors = table.freeze({ "FFC845", "5AA9F7", "B48CF2", "4FCFAE" })
-Place.board = table.freeze({ z = -27, y = 18.2, w = 42, h = 28 })
+-- Somebody this close to a stool has that desk.
+Place.reach = 5
+Place.colors = table.freeze({ "FFC845", "5AA9F7", "B48CF2", "4FCFAE", "FF7A59", "FF8FB8", "4FCFAE", "FFC845" })
+Place.board = table.freeze({ z = -27, y = 22.4, w = 60, h = 38 })
 -- Where the shortcut from the lobby puts people: just inside, facing the board.
 Place.door = table.freeze({ x = 0, z = 28 })
 -- The picture is sent to people this close to the middle, and to nobody else.
@@ -42,15 +47,31 @@ function Place.inside(x: number, z: number): boolean
 	return Place.distance(x, z) <= Place.radius
 end
 
--- The answer somebody stands on, or zero between the pads.
-function Place.pad(x: number, z: number): number
+-- The desk somebody is at, or zero.
+function Place.desk(x: number, z: number): number
 	local lx, lz = Place.within(x, z)
-	for i, pad in ipairs(Place.pads) do
-		if (lx - pad.x) ^ 2 + (lz - pad.z) ^ 2 <= Place.reach ^ 2 then
+	for i, desk in ipairs(Place.desks) do
+		if (lx - desk.x) ^ 2 + (lz - desk.z) ^ 2 <= Place.reach ^ 2 then
 			return i
 		end
 	end
 	return 0
+end
+
+-- A view of the whole board from behind the desks. `top` and `foot` are the parts of the screen, from 0 to 1,
+-- that menus and the answer field cover. For the usual field of view of 70 degrees.
+function Place.camera(aspect: number, top: number, foot: number): (Vector3, Vector3)
+	local b = Place.board
+	local half = math.tan(math.rad(35))
+	local free = math.max(0.3, 1 - top - foot)
+	local far = math.max((b.h + 2) / (2 * half * free), (b.w + 5) / (2 * half * aspect))
+	-- Level with the middle of the free part, the middle of the board.
+	local lift = (top - foot) * half * far
+	local x, z = Place.out(0, b.z + far)
+	local fx, fz = Place.out(0, b.z)
+	local y = 17
+	local tilt = math.atan2(b.y - y, far) + math.atan2(lift, far)
+	return Vector3.new(x, y, z), Vector3.new(fx, y + math.tan(tilt) * far, fz)
 end
 
 return table.freeze(Place)
