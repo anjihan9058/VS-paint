@@ -12,7 +12,7 @@ local bots: { Model } = {}
 local V = Vector3.new
 local C = CFrame.new
 local rad = math.rad
-local part, disc, ball = Build.part, Build.disc, Build.ball
+local part, disc, ball, blob = Build.part, Build.disc, Build.ball, Build.blob
 local ink, paper, gold, coral, sky, lilac = "34304F", "FFF4DA", "FFC845", "FF7A59", "5AA9F7", "B48CF2"
 local mint, pink = "4FCFAE", "FF8FB8"
 local tints = { coral, gold, mint, sky, lilac, pink }
@@ -154,34 +154,162 @@ local function desk(base: CFrame, i: number)
 	end)
 end
 
--- A paint-pot robot with a brush on its head. They wait at the desks nobody uses.
-local function robot(i: number)
+-- What sets each bot apart, mostly from behind: that is the side everybody at the other desks sees.
+local styles: { any } = {
+	-- A yellow hoodie, with a big pencil on the back and a small one behind the ear.
+	{
+		skin = "F2C49B",
+		sleeve = gold,
+		top = gold,
+		legs = "3F5B9B",
+		shoes = "FFFDF6",
+		extras = function(at: CFrame)
+			disc("Hood", at * C(0, 2.95, 0.42) * CFrame.Angles(rad(-20), 0, 0), 1.5, 0.45, "EDB02F")
+			part("Pocket", V(1.2, 0.6, 0.1), at * C(0, 1.5, -0.53), "EDB02F")
+			for _, side in ipairs({ -1, 1 }) do
+				part("Cord", V(0.09, 0.5, 0.08), at * C(side * 0.25, 2.6, -0.53), "FFFDF6")
+			end
+			-- Short hair, swept to one side.
+			blob("Hair", at * C(0, 3.98, 0.17), V(1.56, 1.16, 1.5), "6B4630")
+			part("Hair", V(1.34, 0.75, 0.4), at * C(0, 3.72, 0.5), "6B4630")
+			blob("Hair", at * C(0.22, 4.2, -0.42) * CFrame.Angles(0, 0, rad(-16)), V(1.15, 0.42, 0.6), "6B4630")
+			blob("Hair", at * C(-0.45, 4.12, -0.38) * CFrame.Angles(0, 0, rad(28)), V(0.6, 0.36, 0.5), "6B4630")
+			Build.pencil(at * C(0.76, 3.3, 0.5) * CFrame.Angles(rad(-62), 0, 0), coral, 0.2, 1.2)
+			Build.pencil(at * C(0.85, 0.75, 0.78) * CFrame.Angles(0, 0, rad(34)), coral, 0.5, 2.7)
+		end,
+	},
+	-- Pink dungarees over a white shirt, two buns, and a box of crayons for a backpack.
+	{
+		skin = "B97A50",
+		sleeve = "FFFDF6",
+		top = "FFFDF6",
+		legs = pink,
+		shoes = lilac,
+		extras = function(at: CFrame)
+			part("Bib", V(1.3, 1.2, 0.12), at * C(0, 1.7, -0.53), pink)
+			part("Waist", V(2.06, 0.7, 1.08), at * C(0, 1.3, 0), pink)
+			for _, side in ipairs({ -1, 1 }) do
+				part("Strap", V(0.3, 1, 1.1), at * C(side * 0.6, 2.55, 0), pink)
+				ball("Button", at * C(side * 0.5, 2.15, -0.6), 0.2, gold)
+				ball("Bun", at * C(side * 0.66, 4.5, 0.22), 0.86, "3B2A4A")
+				disc("Ribbon", at * C(side * 0.52, 4.24, 0.2) * CFrame.Angles(0, 0, rad(side * -38)), 0.62, 0.14, coral)
+				blob(
+					"Hair",
+					at * C(side * 0.36, 4.13, -0.42) * CFrame.Angles(0, 0, rad(side * -24)),
+					V(0.8, 0.36, 0.5),
+					"3B2A4A"
+				)
+			end
+			blob("Hair", at * C(0, 3.98, 0.17), V(1.56, 1.16, 1.5), "3B2A4A")
+			part("Hair", V(1.34, 0.8, 0.4), at * C(0, 3.7, 0.5), "3B2A4A")
+			part("CrayonBox", V(1.5, 1.5, 0.6), at * C(0, 1.75, 0.82), mint)
+			part("CrayonBoxBand", V(1.54, 0.4, 0.64), at * C(0, 1.6, 0.82), "FFF4DA")
+			for i, hex in ipairs({ coral, gold, sky }) do
+				disc("Crayon", at * C((i - 2) * 0.44, 2.65, 0.82), 0.36, 0.5, hex)
+				Build.cone("CrayonTip", at * C((i - 2) * 0.44, 2.9, 0.82), 0.3, 0.12, 0.26, { hex }, 1)
+			end
+		end,
+	},
+	-- A painter with a beret and an apron, and a palette on the back.
+	{
+		skin = "FFDCC0",
+		sleeve = "FFFDF6",
+		top = "FFFDF6",
+		legs = "4A4370",
+		shoes = coral,
+		extras = function(at: CFrame)
+			part("Apron", V(1.6, 1.75, 0.12), at * C(0, 1.95, -0.53), sky)
+			part("ApronTie", V(2.06, 0.22, 1.08), at * C(0, 1.5, 0), sky)
+			for i, hex in ipairs({ coral, gold, mint }) do
+				disc(
+					"Dab",
+					at * C(i * 0.42 - 0.9, 1.6 + i % 2 * 0.5, -0.6) * CFrame.Angles(rad(90), 0, 0),
+					0.32,
+					0.06,
+					hex
+				)
+			end
+			-- Longer hair, down to the shoulders.
+			blob("Hair", at * C(0, 3.9, 0.2), V(1.6, 1.2, 1.5), "F0A54A")
+			part("Hair", V(1.46, 1.25, 0.42), at * C(0, 3.42, 0.52), "F0A54A")
+			for _, side in ipairs({ -1, 1 }) do
+				part("Hair", V(0.24, 1.05, 0.7), at * C(side * 0.7, 3.5, 0.2), "F0A54A")
+			end
+			blob("Hair", at * C(0, 4.08, -0.4), V(1.2, 0.34, 0.5), "F0A54A")
+			blob("Beret", at * C(0.14, 4.42, 0.1) * CFrame.Angles(0, 0, rad(-10)), V(2, 0.62, 1.9), lilac)
+			disc("BeretStem", at * C(0.18, 4.78, 0.1), 0.16, 0.24, "7C5BC4")
+			disc("Palette", at * C(0, 1.9, 0.62) * CFrame.Angles(rad(90), 0, 0), 1.6, 0.16, "E2B270")
+			for i, hex in ipairs({ coral, gold, mint, sky, pink }) do
+				local turn = CFrame.Angles(0, 0, rad(i * 62))
+				disc("Dab", at * C(0, 1.9, 0.72) * turn * C(0, 0.52, 0) * CFrame.Angles(rad(90), 0, 0), 0.36, 0.08, hex)
+			end
+		end,
+	},
+}
+
+-- A blocky avatar on the stool, as tall as a player's, drawing at the desk. They wait where nobody sits.
+-- The name over the head says it is a bot, so that nobody takes it for a player.
+local function avatar(i: number)
 	local model = Instance.new("Model")
 	model.Name = Artist.names[i]
-	local hex = ({ gold, pink, sky })[i]
-	local base = C(0, 0, 0)
-	local pieces = {
-		part("Body", V(2, 1.9, 1.5), base * C(0, 1.2, 0), hex),
-		part("Belt", V(2.1, 0.4, 1.6), base * C(0, 0.6, 0), "FFF4DA"),
-		part("Head", V(2.5, 1.9, 2), base * C(0, 3.3, 0), "F6F8FF"),
-		part("Cap", V(2.6, 0.4, 2.1), base * C(0, 4.35, 0), hex),
-		part("Face", V(2, 1.2, 0.1), base * C(0, 3.3, -1.02), ink),
-		ball("Eye", base * C(-0.45, 3.35, -1.06), 0.42, "8FF0D8", Enum.Material.Neon),
-		ball("Eye", base * C(0.45, 3.35, -1.06), 0.42, "8FF0D8", Enum.Material.Neon),
-		disc("Ear", base * C(-1.35, 3.3, 0) * CFrame.Angles(0, 0, rad(90)), 0.9, 0.3, hex),
-		disc("Ear", base * C(1.35, 3.3, 0) * CFrame.Angles(0, 0, rad(90)), 0.9, 0.3, hex),
-		disc("Handle", base * C(0, 5.1, 0), 0.3, 1.2, "C98B52"),
-		ball("Tuft", base * C(0, 5.9, 0), 0.75, hex),
-		part("Arm", V(0.55, 0.55, 2), base * C(-1.2, 1.6, -0.9) * CFrame.Angles(rad(12), 0, 0), "F6F8FF"),
-		part("Arm", V(0.55, 0.55, 2), base * C(1.2, 1.6, -0.9) * CFrame.Angles(rad(12), 0, 0), "F6F8FF"),
-	}
-	for _, p in ipairs(pieces) do
-		p.Parent = model
+	local at, look = C(0, 0, 0), styles[i]
+	local plaza = Build.root
+	Build.root = model
+	part("Torso", V(2, 2, 1), at * C(0, 2, 0), look.top)
+	local head = part("Head", V(2, 1, 1), at * C(0, 3.63, 0), look.skin)
+	local mesh = Instance.new("SpecialMesh")
+	mesh.MeshType = Enum.MeshType.Head
+	mesh.Scale = V(1.25, 1.25, 1.25)
+	mesh.Parent = head
+	for _, side in ipairs({ -1, 1 }) do
+		part("Leg", V(0.96, 0.96, 1.7), at * C(side * 0.5, 0.5, -0.6), look.legs)
+		part("Shoe", V(0.98, 0.98, 0.5), at * C(side * 0.5, 0.5, -1.7), look.shoes)
+		-- The right hand draws, a little higher than the one that holds the paper.
+		local arm = at
+			* C(side * 1.46, 2.5, -0.1)
+			* CFrame.Angles(rad(if side > 0 then -11 else -18), rad(side * 12), 0)
+		part("Arm", V(0.94, 0.94, 1.9), arm * C(0, 0, -0.6), look.sleeve)
+		part("Hand", V(0.92, 0.92, 0.5), arm * C(0, 0, -1.8), look.skin)
+		if side > 0 then
+			Build.pencil(arm * C(-0.1, 0.8, -1.7) * CFrame.Angles(rad(200), 0, 0), tints[i], 0.2, 1.5)
+		end
+		blob("Eye", at * C(side * 0.23, 3.7, -0.585), V(0.17, 0.3, 0.1), ink)
+		blob("Cheek", at * C(side * 0.38, 3.48, -0.5), V(0.2, 0.12, 0.08), "FF9E8E")
+		part("Smile", V(0.16, 0.06, 0.06), at * C(side * 0.13, 3.43, -0.6) * CFrame.Angles(0, 0, rad(side * 28)), ink)
 	end
-	pieces[3]:SetAttribute("Bot", i)
-	Build.tag(pieces[3], "HalfDrawQuizBot")
-	model.WorldPivot = base
-	model.Parent = Build.root
+	part("Smile", V(0.16, 0.06, 0.06), at * C(0, 3.39, -0.62), ink)
+	look.extras(at)
+	Build.root = plaza
+	for _, p in ipairs(model:GetDescendants()) do
+		if p:IsA("BasePart") then
+			p.CanCollide = false
+		end
+	end
+	local sign = Instance.new("BillboardGui")
+	sign.Name = "BotName"
+	sign.Size = UDim2.fromOffset(120, 24)
+	-- Where the names of players stand too.
+	sign.SizeOffset = Vector2.new(0, 0.5)
+	sign.StudsOffsetWorldSpace = V(0, 1.5, 0)
+	sign.LightInfluence = 0
+	sign.MaxDistance = 90
+	local label = Instance.new("TextLabel")
+	label.Size = UDim2.fromScale(1, 1)
+	label.BackgroundTransparency = 1
+	label.FontFace = Build.font
+	label.Text = model.Name
+	label.TextColor3 = Color3.fromHex("FFFFFF")
+	label.TextSize = 19
+	local edge = Instance.new("UIStroke")
+	edge.Color = Color3.fromHex(ink)
+	edge.Thickness = 2
+	edge.Parent = label
+	label.Parent = sign
+	sign.Parent = head
+	head:SetAttribute("Bot", i)
+	Build.tag(head, "HalfDrawQuizBot")
+	model.WorldPivot = at
+	model.Parent = plaza
 	bots[i] = model
 end
 
@@ -267,7 +395,7 @@ function Quiz.build()
 		desk(base, i)
 	end
 	for i in ipairs(Artist.names) do
-		robot(i)
+		avatar(i)
 	end
 	Quiz.arrange({ 1, 2, 5 })
 	surroundings(base)
