@@ -1,33 +1,15 @@
 --!strict
 -- The shop: a turntable with the chosen item, category tabs and a grid of cards.
-local Market = game:GetService("MarketplaceService")
 local Players = game:GetService("Players")
 local Catalog = require(game:GetService("ReplicatedStorage"):WaitForChild("HalfDraw").Catalog)
 local UI = require(script.Parent.UI)
 local Art = require(script.Parent.PassArt)
+local Coins = require(script.Parent.CoinController)
 local Plate = require(script.Parent.PlateController)
 local Plates = require(script.Parent.Plates)
+local Prices = require(script.Parent.Prices)
 local Stage = require(script.Parent.Stage)
 local Shop = {}
-local priceCache: { [number]: { at: number, label: string, active: boolean } } = {}
-
--- Prices are requested by the viewing client so regional and optimized prices match the native prompt.
-local function price(id: number): (string, boolean)
-	local last = priceCache[id]
-	if last and os.clock() - last.at < 60 then
-		return last.label, last.active
-	end
-	local ok, info = pcall(function()
-		return Market:GetProductInfoAsync(id, Enum.InfoType.GamePass)
-	end)
-	if not ok or not info then
-		return "다시 조회", false
-	end
-	local active = info.IsForSale == true and type(info.PriceInRobux) == "number"
-	local label = if active then tostring(info.PriceInRobux) .. " Robux" else "판매 중지"
-	priceCache[id] = { at = os.clock(), label = label, active = active }
-	return label, active
-end
 
 local function progress(app: any, item: any): number
 	return app.profile.stats[item.stat] or 0
@@ -40,15 +22,22 @@ local function status(app: any, row: any, item: any): (string, string?)
 	elseif row.own then
 		return if item.kind == "tools" then "사용 중" else "보유", nil
 	elseif row.cost then
-		return tostring(row.cost), "star"
+		return Prices.number(row.cost), "star"
 	elseif item.stat then
 		return string.format("%d / %d", progress(app, item), item.goal), "lock"
 	elseif item.rank then
 		return if item.rank == "champion" then "주간 1등" else "TOP 10", "crown"
+	elseif item.bundle then
+		return "의상과 함께", nil
 	elseif row.passId then
 		return "Robux", nil
 	end
 	return if item.pass then "준비 중" else "기념품", nil
+end
+
+local function saving(short: number): string
+	return (if short > 0 then Prices.number(short) .. "코인이 더 필요해요. " else "")
+		.. "코인은 사람들과 그림을 완성하거나 퀴즈를 맞히면 모여요."
 end
 
 -- The main button under the preview.
@@ -69,11 +58,17 @@ local function action(app: any, parent: Instance, row: any, item: any, x: number
 		note("사용 중")
 	elseif row.cost then
 		local short = row.cost - app.profile.coins
-		if short > 0 then
-			note(string.format("%d코인 부족", short))
+		if short > 0 and #app.profile.shop.packs > 0 then
+			UI.button(parent, "코인 충전", x, y, w, h, UI.gold, function()
+				app.open("coins")
+			end)
+		elseif short > 0 then
+			note(Prices.number(short) .. "코인 부족")
 		else
-			UI.button(parent, row.cost .. "코인으로 사기", x, y, w, h, UI.gold, function()
-				app.confirm(item.label .. "  ·  " .. row.cost .. "코인으로 살까요?", function()
+			-- Low phone windows have half the room. The question that follows says it in full.
+			local caption = Prices.number(row.cost) .. (if w < 150 then "코인" else "코인으로 사기")
+			UI.button(parent, caption, x, y, w, h, UI.gold, function()
+				app.confirm(item.label .. "  ·  " .. Prices.number(row.cost) .. "코인으로 살까요?", function()
 					app.send("Shop", "buy", row.id, row.cost)
 				end)
 			end)
@@ -90,6 +85,8 @@ local function action(app: any, parent: Instance, row: any, item: any, x: number
 		note(
 			if item.rank == "champion" then "이번 주 추천 1등에게 드려요" else "누적 추천 TOP 10 전용"
 		)
+	elseif item.bundle then
+		note("의상을 사면 받아요")
 	elseif row.passId then
 		local active, loading = false, false
 		local caption: TextLabel
@@ -99,7 +96,7 @@ local function action(app: any, parent: Instance, row: any, item: any, x: number
 			end
 			loading = true
 			task.spawn(function()
-				local label, sale = price(row.passId)
+				local label, sale = Prices.get(row.passId, Enum.InfoType.GamePass)
 				if caption.Parent then
 					caption.Text = label
 					active = sale
@@ -134,9 +131,9 @@ function Shop.mount(app: any): any
 		if wide then 310 else 520
 	)
 	local me = Players.LocalPlayer
-	local purse = UI.box(panel, w - 172, 10, 108, 38, UI.ink, 19)
-	UI.mark(UI.box(purse, 5, 5, 28, 28, UI.gold, 14), "star", 6, 6, 16)
-	UI.text(purse, tostring(app.profile.coins), 38, 0, 62, 38, 18, UI.white)
+	Coins.purse(app, panel, w, function()
+		app.open("coins")
+	end)
 
 	-- The stage sits on the left of a wide window and on top of a narrow one.
 	local stageW = if wide then math.floor(math.clamp(w * 0.32, 170, 345)) else w - 24
@@ -182,6 +179,7 @@ function Shop.mount(app: any): any
 		local item = Catalog.byId[row.id]
 		notice.Text = if row.passId and not row.own
 			then "최종 가격은 Roblox 결제 창에서 확인하세요."
+			elseif row.cost and not row.own then saving(row.cost - app.profile.coins)
 			elseif item.kind == "aura" then "오라는 의상, 날개와 함께 착용할 수 있어요."
 			elseif item.rank then "순위를 유지하는 동안 착용할 수 있어요."
 			elseif item.stat and not row.own then "다른 플레이어와 함께 그려서 획득하세요."

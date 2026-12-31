@@ -5,11 +5,28 @@ local Codec = if shared then require(shared.ArtworkCodec) else require("../share
 local Flags = if shared then require(shared.Flags) else require("../shared/Flags")
 local Rules = {}
 
+-- What these items asked for before they got a coin price. Whoever had earned one keeps it.
+local earlier: { [string]: { any } } = {
+	dragon = { "challenges", 3 },
+	rainCloud = { "challenges", 5 },
+	dragonWings = { "challenges", 8 },
+	brushTail = { "challenges", 16 },
+	octopus = { "squad", 5 },
+	brushArms = { "squad", 15 },
+	dessert = { "likes", 18 },
+	crystalWings = { "likes", 25 },
+	candyWings = { "likes", 40 },
+	duckParade = { "completed", 15 },
+	doodleAura = { "completed", 30 },
+}
+local receiptLimit = 100
+
 function Rules.make(): any
 	return {
 		version = 1,
 		revision = 0,
 		coins = 0,
+		priced = true,
 		unlockedCosmetics = {},
 		grants = {},
 		equipped = {},
@@ -31,6 +48,33 @@ function Rules.valid(p: any): boolean
 		end
 	end
 	return #p.works <= Config.MaxSaved and type(p.stats.completed) == "number" and type(p.stats.squad) == "number"
+end
+
+-- Runs once per profile, before anything else changes it: later records must not count towards the old goals.
+function Rules.upgrade(p: any)
+	if p.priced then
+		return
+	end
+	for id, goal in pairs(earlier) do
+		if (p.stats[goal[1]] or 0) >= goal[2] then
+			p.unlockedCosmetics[id] = true
+		end
+	end
+	p.priced = true
+end
+
+-- Coins bought with Robux. Roblox may deliver one receipt several times, also to two servers at once, so the
+-- receipt is stored in the same write as the coins. True when the coins are new.
+function Rules.credit(p: any, purchase: string, coins: number, robux: number?, now: number): boolean
+	p.receipts = p.receipts or {}
+	for _, receipt in ipairs(p.receipts) do
+		if receipt.id == purchase then
+			return false
+		end
+	end
+	Rules.record(p.receipts, { id = purchase, coins = coins, robux = robux, at = now }, receiptLimit)
+	p.coins += coins
+	return true
 end
 
 function Rules.record(list: { any }, event: any, limit: number)

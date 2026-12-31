@@ -7,9 +7,11 @@ export type Item = {
 	hint: string,
 	-- How a title or name plate is painted. See Plates on the client.
 	style: string?,
-	-- Exactly one way to get an item: coins, a pass, a personal record or a place on the board.
+	-- Exactly one way to get an item: coins, a pass, another item it comes with, a personal record or a place
+	-- on the board. When a record item gets a price, add it to `earlier` in ProfileRules so nobody loses it.
 	cost: number?,
 	pass: string?,
+	bundle: string?,
 	stat: string?,
 	goal: number?,
 	rank: string?,
@@ -84,9 +86,9 @@ local items: { Item } = {
 		label = "아티스트",
 		kind = "title",
 		tint = "FFD567",
-		hint = "아티스트 팩 전용",
+		hint = "따뜻한 불꽃색 칭호",
 		style = "ember",
-		pass = "artist",
+		cost = 300,
 	},
 	{
 		id = "comet",
@@ -95,7 +97,7 @@ local items: { Item } = {
 		tint = "D9C2FF",
 		hint = "별이 반짝이는 칭호",
 		style = "galaxy",
-		pass = "titleComet",
+		cost = 600,
 	},
 	{
 		id = "guest",
@@ -114,7 +116,7 @@ local items: { Item } = {
 		kind = "paper",
 		tint = "FEB09E",
 		hint = "그림판 표지",
-		pass = "paperPeach",
+		cost = 300,
 	},
 	{ id = "lilac", label = "라일락", kind = "plaza", tint = "C9B1FF", hint = "광장 이름표", cost = 40 },
 	{
@@ -123,10 +125,10 @@ local items: { Item } = {
 		kind = "plaza",
 		tint = "83DFE0",
 		hint = "광장 이름표",
-		pass = "nameLagoon",
+		cost = 400,
 	},
 	{ id = "orange", label = "오렌지 잉크", kind = "frame", tint = "FF9964", hint = "결과 액자", cost = 50 },
-	{ id = "star", label = "별사탕", kind = "frame", tint = "AAABFF", hint = "결과 액자", pass = "frameStar" },
+	{ id = "star", label = "별사탕", kind = "frame", tint = "AAABFF", hint = "결과 액자", cost = 300 },
 	-- Recommendations. Nobody can buy these.
 	{
 		id = "liked1",
@@ -214,7 +216,7 @@ local items: { Item } = {
 		style = "gold",
 		rank = "hall",
 	},
-	-- Titles for coins and passes.
+	-- Titles for coins, and two that come with a costume.
 	{
 		id = "doodle",
 		label = "낙서 요정",
@@ -240,7 +242,7 @@ local items: { Item } = {
 		tint = "FF9DB8",
 		hint = "색이 계속 흐르는 칭호",
 		style = "rainbow",
-		pass = "titleRainbow",
+		cost = 1000,
 	},
 	{
 		id = "catTitle",
@@ -249,7 +251,7 @@ local items: { Item } = {
 		tint = "FF9A52",
 		hint = "반반 고양이 의상 전용",
 		style = "split",
-		pass = "outfitHalfcat",
+		bundle = "halfcat",
 	},
 	{
 		id = "cubistTitle",
@@ -258,7 +260,7 @@ local items: { Item } = {
 		tint = "5AA9F7",
 		hint = "입체파 화가 의상 전용",
 		style = "facet",
-		pass = "outfitCubist",
+		bundle = "cubist",
 	},
 	-- Costumes, back gear and footprints seen by everyone in the plaza.
 	{
@@ -275,7 +277,7 @@ local items: { Item } = {
 		kind = "outfit",
 		tint = "FFC49A",
 		hint = "꼬리까지 달린 인형 옷",
-		pass = "outfitHalfcat",
+		cost = 1800,
 	},
 	{
 		id = "cubist",
@@ -283,7 +285,7 @@ local items: { Item } = {
 		kind = "outfit",
 		tint = "9CCBFF",
 		hint = "조각난 얼굴과 줄무늬 셔츠",
-		pass = "outfitCubist",
+		cost = 2500,
 	},
 	{
 		id = "master",
@@ -308,7 +310,7 @@ local items: { Item } = {
 		kind = "gear",
 		tint = "C9B1FF",
 		hint = "색연필 열네 자루",
-		pass = "gearWings",
+		cost = 2000,
 	},
 	{
 		id = "paintJet",
@@ -316,7 +318,7 @@ local items: { Item } = {
 		kind = "gear",
 		tint = "9CCBFF",
 		hint = "물감이 뿜어져 나와요",
-		pass = "gearJet",
+		cost = 1800,
 	},
 	{
 		id = "goldBrush",
@@ -348,7 +350,7 @@ local items: { Item } = {
 		kind = "trail",
 		tint = "D9B7FF",
 		hint = "지나간 길에 무지개",
-		pass = "trailRainbow",
+		cost = 1200,
 	},
 	{
 		id = "goldTrail",
@@ -379,7 +381,7 @@ local items: { Item } = {
 		stat = "challenges",
 		goal = 25,
 	},
-	-- Earned plaza collection. These have no price or store pass.
+	-- The plaza collection. Some pieces are earned, the others are the big things to save coins for.
 	{
 		id = "galaxy",
 		label = "은하수 탐험가",
@@ -394,9 +396,8 @@ local items: { Item } = {
 		label = "물감 드래곤",
 		kind = "outfit",
 		tint = "FF8B5A",
-		hint = "친구와 도전 3회 성공",
-		stat = "challenges",
-		goal = 3,
+		hint = "불을 품은 물감 드래곤",
+		cost = 2500,
 	},
 	{
 		id = "crystal",
@@ -421,18 +422,16 @@ local items: { Item } = {
 		label = "화염의 날개",
 		kind = "gear",
 		tint = "FF7F44",
-		hint = "친구와 도전 8회 성공",
-		stat = "challenges",
-		goal = 8,
+		hint = "활활 타오르는 날개",
+		cost = 3000,
 	},
 	{
 		id = "crystalWings",
 		label = "프리즘 날개",
 		kind = "gear",
 		tint = "6EE1FF",
-		hint = "추천 25개 받기",
-		stat = "likes",
-		goal = 25,
+		hint = "빛이 갈라지는 날개",
+		cost = 2500,
 	},
 	{
 		id = "pencilAura",
@@ -539,7 +538,7 @@ local items: { Item } = {
 		style = "crown",
 		rank = "champion",
 	},
-	-- The funny collection, earned in the same way.
+	-- The funny collection, mixed in the same way.
 	{
 		id = "duck",
 		label = "고무 오리 화가",
@@ -554,72 +553,64 @@ local items: { Item } = {
 		label = "문어 화백",
 		kind = "outfit",
 		tint = "FF8AC8",
-		hint = "4인 5회 완성",
-		stat = "squad",
-		goal = 5,
+		hint = "팔이 많아 바쁜 화가",
+		cost = 1500,
 	},
 	{
 		id = "dessert",
 		label = "떨어진 아이스크림",
 		kind = "outfit",
 		tint = "FFB3D1",
-		hint = "추천 18개 받기",
-		stat = "likes",
-		goal = 18,
+		hint = "거꾸로 떨어진 아이스크림",
+		cost = 1200,
 	},
 	{
 		id = "brushTail",
 		label = "붓 공작 꼬리",
 		kind = "gear",
 		tint = "5FE3C8",
-		hint = "친구와 도전 16회 성공",
-		stat = "challenges",
-		goal = 16,
+		hint = "붓을 활짝 편 꼬리",
+		cost = 2000,
 	},
 	{
 		id = "brushArms",
 		label = "바쁜 문어 다리",
 		kind = "gear",
 		tint = "D77BFF",
-		hint = "4인 15회 완성",
-		stat = "squad",
-		goal = 15,
+		hint = "등에서 꿈틀대는 다리",
+		cost = 2000,
 	},
 	{
 		id = "candyWings",
 		label = "막대사탕 날개",
 		kind = "gear",
 		tint = "FF9AB8",
-		hint = "추천 40개 받기",
-		stat = "likes",
-		goal = 40,
+		hint = "달콤하고 커다란 사탕",
+		cost = 1500,
 	},
 	{
 		id = "duckParade",
 		label = "아기 오리 행진",
 		kind = "aura",
 		tint = "FFE27A",
-		hint = "15회 완성",
-		stat = "completed",
-		goal = 15,
+		hint = "졸졸 따라오는 아기 오리",
+		cost = 1200,
 	},
 	{
 		id = "rainCloud",
 		label = "나만 따라오는 비구름",
 		kind = "aura",
 		tint = "9CC4FF",
-		hint = "친구와 도전 5회 성공",
-		stat = "challenges",
-		goal = 5,
+		hint = "머리 위에만 비가 와요",
+		cost = 800,
 	},
 	{
 		id = "doodleAura",
 		label = "살아난 낙서",
 		kind = "aura",
 		tint = "FFB08A",
-		hint = "30회 완성",
-		stat = "completed",
-		goal = 30,
+		hint = "낙서가 살아서 돌아다녀요",
+		cost = 1500,
 	},
 	{
 		id = "stickTitle",

@@ -15,6 +15,9 @@ function Economy.owns(p: any, item: any, passes: any): boolean
 	if p.unlockedCosmetics[item.id] or p.grants[item.id] then
 		return true
 	end
+	if item.bundle then
+		return p.unlockedCosmetics[item.bundle] == true or p.grants[item.bundle] == true
+	end
 	if item.stat then
 		return (p.stats[item.stat] or 0) >= item.goal
 	end

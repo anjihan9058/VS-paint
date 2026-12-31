@@ -18,6 +18,7 @@ local Session = require(script.Parent.DrawingSession)
 local Drawing = require(script.Parent.DrawingController)
 local Result = require(script.Parent.ResultController)
 local Shop = require(script.Parent.ShopController)
+local Coins = require(script.Parent.CoinController)
 local Collection = require(script.Parent.CollectionController)
 local Admin = require(script.Parent.AdminController)
 local Lock = require(script.Parent.InputLock)
@@ -191,6 +192,8 @@ function app.render()
 		view = Hall.mount(app)
 	elseif app.page == "shop" then
 		view = Shop.mount(app)
+	elseif app.page == "coins" then
+		Coins.mount(app)
 	elseif app.page == "peek" then
 		view = Peek.mount(app)
 	elseif app.page == "works" then
