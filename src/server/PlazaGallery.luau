@@ -103,7 +103,7 @@ local function stair(side: number)
 	local x = side * (inner + wall) / 2
 	local width = wall - inner
 	local rise, run = upper - ground, stairFoot - stairTop
-	local steps = 16
+	local steps = 12
 	local tall, deep = rise / steps, run / steps
 	local middle = C(x, ground + rise / 2, (stairFoot + stairTop) / 2) * CFrame.Angles(0, math.pi, 0)
 	-- Walkers use the smooth slope. The steps are only for the eye.
@@ -196,21 +196,23 @@ local function round()
 		part("RingBoardCap", V(wide - 0.4, 0.8, 1.1), spot * C(0, 14.4, -0.6), tints[tint])
 		frame("mine", i, spot * C(0, 7.6, 0.2), 8.9, 11, tints[tint])
 		Decor.awning(spot, wide, tints[tint])
-		-- The way round passes behind the boards too, so their backs are painted.
-		Build.pixels(
-			"RingMark",
-			spot * C(0, 5, -1) * CFrame.Angles(0, math.pi, 0),
-			({
-				{ ".##.##.", "#######", "#######", ".#####.", "..###..", "...#..." },
-				{ "...#...", "...#...", "#######", ".#####.", "..###..", ".##.##.", ".#...#." },
-				{ ".....##", "....###", "...###.", ".#.##..", "###....", "##....." },
-			})[place % 3 + 1],
-			0.8,
-			{ ["#"] = tints[tint] },
-			function()
-				return 0.16
-			end
-		)
+		-- The way round passes behind the boards too, so every other back is painted.
+		if i % 2 == 0 then
+			Build.pixels(
+				"RingMark",
+				spot * C(0, 5, -1) * CFrame.Angles(0, math.pi, 0),
+				({
+					{ ".##.##.", "#######", "#######", ".#####.", "..###..", "...#..." },
+					{ "...#...", "...#...", "#######", ".#####.", "..###..", ".##.##.", ".#...#." },
+					{ ".....##", "....###", "...###.", ".#.##..", "###....", "##....." },
+				})[place % 3 + 1],
+				0.8,
+				{ ["#"] = tints[tint] },
+				function()
+					return 0.16
+				end
+			)
+		end
 	end
 	for i = 0, r.panels do
 		local angle = rad(r.open + i * step)
