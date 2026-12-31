@@ -4,7 +4,7 @@
 
 ## 현재 상태
 
-2027-01-01 05:01:49 KST · `claude/project-thread-3e5h3w` · 기준 `0180677` · PR 준비 중
+2027-01-01 05:01:49 KST · `claude/project-thread-3e5h3w` · 기준 `0180677` · [#22](https://github.com/anjihan9058/VS-paint/pull/22)
 
 - 퀴즈 광장 봇의 모양은 `PlazaQuiz`의 `styles`와 `avatar`에 있다. Studio에서 머리와 머리카락이 겹쳐 보이지 않는지, 문제가 나오면 이름표가 이름과 %로 바뀌었다가 끝나면 돌아오는지 본다.
 
