@@ -323,9 +323,11 @@ local function shareButton(app: any, parent: Instance, art: any, x: number, y: n
 		function()
 			local message = if shared
 				then "동의를 취소하고 퀴즈에서 뺄까요?"
-				else "전원 동의 후 채택되면 익명으로 출제돼요. " .. (if paid
-					then "이미 지급된 작품이에요."
-					else "그린 사람마다 한 번씩 +" .. Config.Quiz.ArtistCoins .. "코인!") .. " 동의할까요?"
+				else "전원 동의 후 채택되면 익명으로 출제되고, 추천이 많으면 전당에 이름과 함께 걸려요. "
+					.. (if paid
+						then "이미 지급된 작품이에요."
+						else "그린 사람마다 한 번씩 +" .. Config.Quiz.ArtistCoins .. "코인!")
+					.. " 동의할까요?"
 			app.confirm(message, function()
 				app.send("Quiz", "share", art.id, not shared)
 			end)
@@ -479,9 +481,9 @@ function Result.mount(app: any): any
 					UI.gold,
 					function()
 						app.confirm(
-							"저장하고 퀴즈에 출품할까요? 전원 동의 후 채택되면 익명으로 공개되고 각자 "
+							"저장하고 출품할까요? 전원 동의 후 채택되면 퀴즈에 익명으로 나오고 각자 "
 								.. Config.Quiz.ArtistCoins
-								.. "코인을 받아요.",
+								.. "코인을 받아요. 추천이 많으면 전당에 이름과 함께 걸려요.",
 							function()
 								if app.state.state == "Reveal" and app.state.id == art.id then
 									app.send("SaveArtwork", art.id, true)

@@ -12,6 +12,7 @@ local Effects = require(script.Parent.Effects)
 local Sound = require(script.Parent.Sound)
 local Stage = require(script.Parent.Stage)
 local QuizBoard = require(script.Parent.QuizBoardController)
+local Exhibit = require(script.Parent.ExhibitController)
 local Lobby = {}
 
 local function play(app: any, event: string, mode: number)
@@ -129,9 +130,11 @@ local function lobbyHud(app: any): any
 		app.toast("매칭이 취소됐어요. 인원을 골라 다시 시작해요.")
 	end
 	local quiz = QuizBoard.strip(app, r, if trial and app.w < 570 then 64 else 0, menus)
+	local exhibit = Exhibit.strip(app, r.queue)
 	local function tick()
-		-- On the quiz floor its strip takes the place of the start buttons.
-		local busy = quiz()
+		-- On the quiz floor and in front of a picture a strip takes the place of the start buttons.
+		local playing, looking = quiz(), exhibit()
+		local busy = playing or looking
 		two(app.two, not busy)
 		four(app.four, not busy)
 		if trial then

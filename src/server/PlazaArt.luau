@@ -121,9 +121,9 @@ function Art.build()
 	eraser(at(77, 36, -58), 4.4)
 	-- Tall ones behind them, to steer by.
 	crayonGroup(-168, 17, { coral, gold, pink })
-	Props.bucket(at(104, 52, -50) * C(0, -0.6, 0), pink, 12)
-	Build.pencil(at(115, 44) * C(0, -0.6, 0) * CFrame.Angles(0, 0, rad(-7)), gold, 3.6, 19)
-	Build.pencil(at(110, 39) * C(0, -0.6, 0) * CFrame.Angles(0, 0, rad(5)), "4FCFAE", 3.6, 15)
+	Props.bucket(at(152, 14, -60) * C(0, -0.6, 0), pink, 12)
+	Build.pencil(at(149, 24) * C(0, -0.6, 0) * CFrame.Angles(0, 0, rad(-7)), gold, 3.6, 19)
+	Build.pencil(at(144, 20) * C(0, -0.6, 0) * CFrame.Angles(0, 0, rad(5)), "4FCFAE", 3.6, 15)
 	-- Beside and behind the arrival mat.
 	stroke(at(-40, 104, -32), "3D9BFF", "A9D4FF", 5.4, 6)
 	brush(at(-40, 104, -32) * C(0, 0, -2), "3D9BFF", coral, 5)
