@@ -93,9 +93,15 @@ end
 function app.toast(text: string)
 	noticeNumber += 1
 	local id = noticeNumber
-	local width = math.min(480, root.AbsoluteSize.X - 16)
+	-- Beside an open chat window when there is room for a line of text.
+	local full = root.AbsoluteSize.X
+	local from = math.max(0, Talk.edge() - root.AbsolutePosition.X)
+	if full - from < 260 then
+		from = 0
+	end
+	local width = math.min(480, full - from - 16)
 	local y = if app.state.state == "Drawing" then 2 else 55
-	UI.place(banner, (root.AbsoluteSize.X - width) / 2, y, width, 45)
+	UI.place(banner, from + (full - from - width) / 2, y, width, 45)
 	if not app.settings.reduce then
 		local home = banner.Position
 		banner.Position = home - UDim2.fromOffset(0, 18)

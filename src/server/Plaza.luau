@@ -35,6 +35,20 @@ local function floor()
 		local spot = base * C(math.sin(a) * far, 0, math.cos(a) * far)
 		disc("FloorDab", spot * C(0, -0.035 + i * 0.001, 0), 3.5 + (i * 5 % 4) * 1.7, 0.1, "B9E4FC")
 	end
+	-- The same around the arrival mat, where the camera looks down on the most floor.
+	for i, spot in ipairs({
+		{ -13, 80, 5 },
+		{ 12, 82, 7 },
+		{ -24, 70, 6 },
+		{ -4, 90, 8 },
+		{ 20, 95, 5 },
+		{ -20, 97, 7 },
+		{ 42, 74, 6 },
+		{ -44, 82, 5 },
+		{ 6, 104, 6 },
+	}) do
+		disc("FloorDab", C(spot[1], 0.01 + i * 0.001, spot[2]), spot[3], 0.1, "B9E4FC")
+	end
 	for i = 1, 16 do
 		local a = i * 2.4
 		local far = 10.5 * math.sqrt(i)
@@ -73,7 +87,8 @@ local function floor()
 		{ -12, 32, 40, 14, "3D9BFF" },
 		{ 17, 6, 200, 14, "FFBF1F" },
 		{ -15, -19, 110, 12, "A46BF5" },
-		{ 28, 84, 248, 10, "FF6FAE" },
+		{ 27, 80, 248, 10, "FF6FAE" },
+		{ -29, 82, 75, 9, "35CFA6" },
 	}) do
 		Props.blot(at(spot[1] :: number, spot[2] :: number, spot[3] :: number), spot[5] :: string, spot[4] :: number)
 	end

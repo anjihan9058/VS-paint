@@ -18,6 +18,11 @@ function Talk.show(on: boolean)
 			(config :: any).Enabled = on
 		end
 	end
+	-- Bubbles float above the name plate instead of on it.
+	local bubbles = TextChatService:FindFirstChildOfClass("BubbleChatConfiguration")
+	if bubbles then
+		bubbles.VerticalStudsOffset = 1.4
+	end
 	StarterGui:SetCoreGuiEnabled(Enum.CoreGuiType.Chat, on)
 	-- On a phone the window covers a third of the view, so it waits behind its button in the top bar.
 	if on and Input.TouchEnabled then
@@ -27,6 +32,21 @@ function Talk.show(on: boolean)
 			end)
 		end)
 	end
+end
+
+-- Right edge of the open chat window in screen pixels, or 0 while it is closed.
+function Talk.edge(): number
+	if not shown then
+		return 0
+	end
+	local ok, open = pcall(function()
+		return StarterGui:GetCore("ChatActive")
+	end)
+	local window = TextChatService:FindFirstChildOfClass("ChatWindowConfiguration")
+	if not ok or not open or not window then
+		return 0
+	end
+	return window.AbsolutePosition.X + window.AbsoluteSize.X
 end
 
 return Talk

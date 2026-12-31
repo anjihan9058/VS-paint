@@ -123,10 +123,10 @@ function Town.gate(mode: number, base: CFrame, look: Look, join: (Player, number
 	end
 	-- Two loaded brushes hold up the sign, which is one wide stroke of the same paint.
 	for _, side in ipairs({ -1, 1 }) do
-		Props.brush(base * C(side * 13.4, 0, 0), look.hex, 2.6, 23.6)
+		Props.brush(base * C(side * 13.4, 0, 0), look.hex, 2.6, 22)
 	end
-	-- High enough that the ring never hides the back of the sign from below.
-	local high = 25
+	-- Clear of the ring from behind, and low enough to stay under the menu on arrival.
+	local high = 23.6
 	part("SignFace", V(20, 5, 1.1), base * C(0, high, 0.75), look.dark, true)
 	for _, side in ipairs({ -1, 1 }) do
 		part("SignRail", V(3, 0.8, 0.8), base * C(side * 11.5, high, 0.7), "B9783F")
