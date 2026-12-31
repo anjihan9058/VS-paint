@@ -4,7 +4,7 @@
 
 ## 25초 주제 업데이트
 
-2027-01-01 05:09:03 KST · QUICK_LINK
+2027-01-01 05:09:03 KST · [#25](https://github.com/anjihan9058/VS-paint/pull/25) · 생성 2027-01-01 05:09:41 KST
 
 - 602~661번에 25초 주제 60개를 추가하고 78번 오이 싫어하는 고양이도 25초로 옮겼다. 총 661개 중 웃긴 25초 주제는 98개다. 봇은 원래 스케치 위에 소품을 그린다.
 - [QuickTopics](../src/shared/QuickTopics.luau) 끝에만 추가한다. 151~601번만 긴 상황극이다. 기존 ScenePairs 배열은 601번에서 끝나도록 유지하고 분류에는 TopicRules.isStory를 사용한다.
