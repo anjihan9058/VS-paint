@@ -37,6 +37,7 @@ function Accounts.refreshRights(player: Player): any
 	for flag in pairs(Honor.flags(player.UserId)) do
 		owned[flag] = true
 	end
+	owned.staff = Admin.allowed(player) or nil
 	if player.Parent == Players and version == generation[player] then
 		passes[player] = owned
 	end

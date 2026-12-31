@@ -76,9 +76,10 @@ return function()
 			+ (if item.pass then 1 else 0)
 			+ (if item.stat then 1 else 0)
 			+ (if item.rank then 1 else 0)
+			+ (if item.staff then 1 else 0)
 		assert(ways == 1 or (ways == 0 and item.hidden), item.id)
 		assert(Catalog.names[item.kind] and table.find(Catalog.kinds, item.kind), item.id)
-		if item.stat or item.rank then
+		if item.stat or item.rank or item.staff then
 			assert(Economy.buy(p, item, {}, open, 0) ~= "ok", item.id)
 		end
 	end

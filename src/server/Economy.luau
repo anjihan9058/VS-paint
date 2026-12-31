@@ -12,6 +12,10 @@ function Economy.owns(p: any, item: any, passes: any): boolean
 	if item.kind == "tools" then
 		return passes[item.pass] == true or (item.id ~= "artist" and passes.artist == true)
 	end
+	-- Before everything else: no purchase, grant or record can hand out the operators' own things.
+	if item.staff then
+		return passes.staff == true
+	end
 	if p.unlockedCosmetics[item.id] or p.grants[item.id] then
 		return true
 	end
@@ -26,7 +30,7 @@ function Economy.owns(p: any, item: any, passes: any): boolean
 end
 
 function Economy.listing(item: any, settings: any): (boolean, number?)
-	if item.kind == "tools" then
+	if item.kind == "tools" or item.staff then
 		return false, nil
 	end
 	local active = settings.listed[item.id]
@@ -67,6 +71,9 @@ end
 function Economy.grant(p: any, item: any, on: boolean): string
 	if item.kind == "tools" then
 		return "도구 패스는 운영자 지급 대상이 아니에요."
+	end
+	if item.staff then
+		return "운영자 전용 아이템은 지급할 수 없어요."
 	end
 	p.grants[item.id] = if on then true else nil
 	return "ok"

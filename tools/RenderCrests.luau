@@ -20,7 +20,10 @@ local function open(name: string, needs: any): any
 end
 
 local Stencil = open("Stencil", {})
-local Crests = open("Crests", { ["./Stencil"] = Stencil, ["./FunCrests"] = open("FunCrests", {}) })
+local Crests = open(
+	"Crests",
+	{ ["./Stencil"] = Stencil, ["./FunCrests"] = open("FunCrests", {}), ["./KidCrests"] = open("KidCrests", {}) }
+)
 local dir = "dist/crests/"
 if not fs.isDir(dir) then
 	fs.writeDir(dir)
