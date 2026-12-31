@@ -367,6 +367,16 @@ function Sculpt.mirror(clay: Clay): Clay
 	return copy
 end
 
+-- Adds a copy of `other` to `clay`.
+function Sculpt.join(clay: Clay, other: Clay)
+	local base = #clay.verts
+	table.move(other.verts, 1, #other.verts, base + 1, clay.verts)
+	table.move(other.tones, 1, #other.tones, base + 1, clay.tones)
+	for _, i in ipairs(other.tris) do
+		table.insert(clay.tris, i + base)
+	end
+end
+
 -- Moves the middle of the shape to the origin and says where it was and how big it is.
 function Sculpt.centre(clay: Clay): (Vector3, Vector3)
 	local low, high = clay.verts[1], clay.verts[1]

@@ -1,7 +1,8 @@
 --!strict
 -- The showiest costumes, wings and auras, sculpted as smooth meshes instead of stacked blocks.
 -- Front is -Z. Offsets are studs on a classic body, measured from the middle of the chest or head.
--- A piece hangs on the chest, the head or a limb. Pieces with a motion turn around their pivot.
+-- A piece hangs on the chest, the head or a limb. "floor" follows the chest, but its -3.14 is the ground.
+-- Pieces with a motion turn around their pivot.
 local Sculpt = require(if script then script.Parent.Sculpt else "./Sculpt")
 local Show = {}
 local V, C, V2 = Vector3.new, CFrame.new, Vector2.new
@@ -205,7 +206,11 @@ local function galaxyOutfit(): { Piece }
 		24,
 		function(t, a)
 			local front = math.max(0, cos(a * pi * 2)) ^ 6
-			return mix(night, 0.08 + t * 0.34):Lerp(Color3.fromHex("6B3BE8"), front * (1 - t) * 0.9)
+			-- A band of nebula runs from the left shoulder to the right hip.
+			local band = math.max(0, cos((a + t * 0.32 - 0.1) * pi * 4)) ^ 3
+			return mix(night, 0.08 + t * 0.3)
+				:Lerp(Color3.fromHex("5A35D8"), front * (1 - t) * 0.6)
+				:Lerp(Color3.fromHex("E458D6"), band * 0.55)
 		end
 	)
 	local function skirt(u: number, v: number): Vector3
@@ -253,6 +258,9 @@ local function galaxyOutfit(): { Piece }
 	ring(body.metal, C(0, -0.74, 0), 0.94, 0.11, { "FFC845", "FFE9A0", "FFC845" }, 0.72)
 	star(body.glow, C(0, -0.74, -0.76), 0.5)
 	star(body.glow, C(0, 0.26, -0.72), 0.78)
+	for i, spot in ipairs({ { -0.62, 0.52 }, { 0.6, 0.56 }, { -0.5, -0.12 }, { 0.52, -0.22 }, { -0.3, -0.42 } }) do
+		twinkle(body.glow, C(spot[1], spot[2], -0.66) * turn(0, -spot[1] * 34, i * 20), 0.3 - i % 2 * 0.1)
+	end
 	local chain = Sculpt.curve(
 		{ V(-0.82, 0.74, -0.52), V(-0.44, 0.34, -0.7), V(0, 0.2, -0.74), V(0.44, 0.34, -0.7), V(0.82, 0.74, -0.52) },
 		16
@@ -440,7 +448,7 @@ local function galaxyWings(): { Piece }
 				local long = row.long * (1 - down * 0.55) * (if i == 0 then 0.9 else 1)
 				local at = C(root.X, root.Y, row.z - i * 0.008) * turn(0, side * 10, side * -lean)
 				local bend = if side == 1 then 0.16 else -0.16
-				feather(if line == 4 then wing.glow else wing.matte, at, long, row.wide, row.stops, row.rim, bend)
+				feather(if line == 4 then wing.wet else wing.matte, at, long, row.wide, row.stops, row.rim, bend)
 				if line == 1 then
 					local tip = at * V(-bend * long * 0.35, long + 0.16, -bend * long * 0.5)
 					twinkle(
@@ -593,7 +601,7 @@ local function dragonOutfit(): { Piece }
 				return 0.21 * (1 - t) ^ 0.7 + 0.01
 			end,
 			7,
-			{ rainbow[i + 1], rainbow[i + 1], "FFFFFF" },
+			{ rainbow[i + 1], rainbow[i + 1], rainbow[(i + 1) % 7 + 1] },
 			1.5
 		)
 	end
@@ -638,7 +646,7 @@ local function dragonOutfit(): { Piece }
 				Sculpt.curve({ spot, spot + way.Unit * 0.45, spot + way.Unit * 0.8 + V(0, 0.08, 0.24) }, 6),
 				taper(0.17),
 				7,
-				{ rainbow[i + 2], rainbow[i + 2], "FFFFFF" }
+				{ rainbow[i + 2], rainbow[i + 2], rainbow[i + 3] }
 			)
 		end
 	end
@@ -681,7 +689,7 @@ local function dragonOutfit(): { Piece }
 			),
 			taper(0.16),
 			6,
-			{ tone, tone, "FFFFFF" }
+			{ tone, tone, "FFE27A" }
 		)
 	end
 	local tip = aim(path[27], path[27] - path[25])
@@ -698,7 +706,7 @@ local function dragonOutfit(): { Piece }
 		{ { 0.44, 0.27 }, { 0.75, 0.46 }, { 1.1, 0.5 }, { 1.45, 0.34 }, { 1.75, 0.14 }, { 1.98, 0.01 } },
 		14,
 		function(t, a)
-			return mix({ "FFD9A0", "FFD02E", "FF8A2B", "FF4D5E" }, t + sin(a * pi * 12) * 0.06)
+			return mix({ "FFC23A", "FF9A1F", "FF6A2B", "F0304A" }, t + sin(a * pi * 12) * 0.06)
 		end
 	)
 
@@ -708,6 +716,26 @@ local function dragonOutfit(): { Piece }
 	claws(hand.metal, C(0, -0.36, -0.2) * turn(180, 0, 0), 0.62, 0.3, 0.3)
 	limb(leg.matte, scales({ "EE2F45", "B3183F" }, 5), 0.07, 0.5)
 	Sculpt.ball(foot.matte, C(0, 0.06, -0.16), V(1.22, 1.35, 1.6), { "8F1238", "EE2F45" }, 12)
+	-- Overlapping plates and a golden cuff break up the bare red limbs.
+	for i = 0, 2 do
+		for side = -1, 1, 2 do
+			Sculpt.ball(
+				arm.matte,
+				C(side * 0.46, 0.3 - i * 0.27, 0) * turn(0, 0, side * 24),
+				V(0.24, 0.42, 0.78 - i * 0.08),
+				if i == 1 then { "D98A1F", "FFC845" } else { "8F1238", "FF5A44" },
+				9
+			)
+		end
+		Sculpt.ball(
+			leg.matte,
+			C(0, 0.3 - i * 0.29, -0.47) * turn(-18, 0, 0),
+			V(0.74 - i * 0.06, 0.4, 0.22),
+			{ "F29A3D", "FFF3C4" },
+			9
+		)
+	end
+	ring(arm.metal, C(0, -0.45, 0), 0.51, 0.08, { "D98A1F", "FFE9A0", "D98A1F" }, 1, 14)
 	claws(foot.metal, C(0, -0.22, -0.78) * turn(-82, 0, 0), 0.42, 0.34, 0.34)
 	return set.pieces
 end
@@ -863,7 +891,7 @@ local function crystalOutfit(): { Piece }
 		local big = i % 3 == 0
 		local at = C(0, 1.02, 0) * turn(0, i * 40, 0) * C(0, 0, -0.76) * turn(12, 0, 0)
 		Sculpt.gem(
-			crown.glow,
+			crown.gem,
 			at,
 			if big then 1.25 else 0.72,
 			if big then 0.36 else 0.26,
@@ -895,7 +923,7 @@ local function crystalOutfit(): { Piece }
 		end
 	)
 	ring(body.metal, C(0, -0.62, 0), 0.76, 0.075, { "FFD75E", "FFF0B8", "FFD75E" }, 0.74)
-	Sculpt.gem(body.glow, C(0, -0.24, -0.66), 1, 0.46, 0.3, 0.55, 6, "FF7FD6", "FFC2F0")
+	Sculpt.gem(body.gem, C(0, -0.24, -0.66), 1, 0.46, 0.3, 0.55, 6, "E0359F", "FF8FDA")
 	for side = -1, 1, 2 do
 		Sculpt.gem(
 			body.glow,
@@ -905,8 +933,8 @@ local function crystalOutfit(): { Piece }
 			0.2,
 			0.5,
 			6,
-			"5AB8FF",
-			"BDF3FF"
+			"2F7DE8",
+			"6FD8FF"
 		)
 	end
 	local function bell(u: number, v: number): Vector3
@@ -971,14 +999,21 @@ local function crystalOutfit(): { Piece }
 	Sculpt.sheet(veil.glass, 14, 8, 0.05, function(u, v)
 		local x = (u - 0.5) * 2
 		return V(x * (0.9 + v * 0.9), 0.7 - v * 3.3, 1 + v * 1.05 + cos(x * pi * 3) * 0.12 * v - x * x * 0.3)
-	end, { "FFFFFF", "BDF3FF", "D9B8FF", "FFB8EC" })
+	end, { "8FB8F5", "7FC8F5", "A98BF0", "F07FD0" })
 
 	local arm, hand, leg, foot = set.on("arm"), set.on("hand"), set.on("leg"), set.on("foot")
-	limb(arm.matte, { "C8D6FF", "9FB0F8", "7F7FF0" }, 0.03, 0.4)
+	limb(arm.matte, { "8F7BF5", "5F4BD6", "3F2FA8" }, 0.03, 0.4)
+	for i = 0, 3 do
+		-- Cut stones run around the sleeve.
+		local a = turn(0, i * 90 + 45, 0)
+		Sculpt.gem(arm.gem, a * C(0, -0.34, -0.47), 0.62, 0.26, 0.16, 0.5, 6, frost[i + 1], "D6FBFF")
+	end
 	ring(arm.metal, C(0, -0.4, 0), 0.47, 0.05, "FFD75E", 1, 16)
-	Sculpt.ball(hand.matte, C(), V(0.96, 1.15, 0.96), { "B9A6FF", "FFFFFF" }, 12)
-	limb(leg.matte, { "9A9BFF", "C8DBFF" })
-	Sculpt.ball(foot.gem, C(0, 0.04, -0.08), V(1.06, 1.25, 1.24), { "7C6BFF", "BDF3FF" }, 8)
+	Sculpt.ball(hand.matte, C(), V(0.96, 1.15, 0.96), { "FF9AE0", "FFE0F6" }, 12)
+	limb(leg.matte, { "3F2FA8", "5F4BD6", "9A7BF5" })
+	ring(leg.metal, C(0, -0.42, 0), 0.52, 0.05, "FFD75E", 1, 16)
+	Sculpt.gem(leg.gem, C(0, -0.3, -0.5), 0.7, 0.36, 0.2, 0.5, 6, "2FB4FF", "BDF3FF")
+	Sculpt.ball(foot.gem, C(0, 0.04, -0.08), V(1.06, 1.25, 1.24), { "4B3BD0", "6FD8FF" }, 8)
 	return set.pieces
 end
 
@@ -995,12 +1030,22 @@ local function crystalWings(): { Piece }
 			local at = C(side * (0.55 + out * 1.15), 0.3 + out * 1.2, 0.62 + i % 2 * 0.1)
 				* turn(0, side * 16, side * -(20 + i * 20))
 			Sculpt.gem(wing.gem, at, long, 0.92 - i * 0.05, 0.42, 0.6, 6, frost[i % 5 + 1], frost[(i + 1) % 5 + 1])
-			Sculpt.gem(wing.glow, at * C(0, long * 0.12, 0.17), long * 0.72, 0.22, 0.26, 0.6, 4, "BDF3FF", "FFFFFF")
+			Sculpt.gem(wing.glow, at * C(0, long * 0.12, 0.17), long * 0.72, 0.2, 0.26, 0.6, 4, "7FDCFF", "E8B0FF")
 			-- A second fan of small stones fills the gaps.
 			if i < 6 then
 				local small = C(side * (0.6 + out * 0.9), 0.35 + out * 0.95, 0.84)
 					* turn(0, side * 16, side * -(30 + i * 20))
-				Sculpt.gem(wing.glow, small, long * 0.42, 0.4, 0.24, 0.55, 6, frost[(i + 2) % 5 + 1], "FFFFFF")
+				Sculpt.gem(
+					wing.glow,
+					small,
+					long * 0.42,
+					0.4,
+					0.24,
+					0.55,
+					6,
+					frost[(i + 2) % 5 + 1],
+					frost[(i + 3) % 5 + 1]
+				)
 			end
 			Sculpt.gem(
 				shards.glow,
@@ -1071,7 +1116,7 @@ local function pencilAura(): { Piece }
 		)
 		star(guard.glow, at * C(0, 0.2, -0.29) * turn(0, 180, 0), 0.32)
 	end
-	local circle = set.on("torso", "orbit", V(0, 0, 0), -0.5)
+	local circle = set.on("floor", "orbit", V(0, 0, 0), -0.5)
 	local floor = C(0, -3.02, 0)
 	ring(circle.glow, floor, 3.3, 0.05, "8FE9FF", 1, 40)
 	ring(circle.glow, floor, 2.95, 0.03, "FFFFFF", 1, 36)
@@ -1092,7 +1137,7 @@ end
 -- A splash crown under the feet and three ribbons of paint around the body.
 local function swirlAura(): { Piece }
 	local set = studio()
-	local pool = set.on("torso", "orbit", V(0, 0, 0), 0.35)
+	local pool = set.on("floor", "orbit", V(0, 0, 0), 0.35)
 	local spikes = 14
 	Sculpt.sheet(pool.wet, 84, 7, 0.1, function(u, v)
 		local a = u * pi * 2
@@ -1182,13 +1227,13 @@ local function haloAura(): { Piece }
 	local rays = set.on("torso", "roll", centre.Position, 1)
 	centre = centre * C(0, 0, 0.35)
 	local disc = centre * turn(90, 0, 0)
-	ring(rays.metal, disc, 1.42, 0.09, { "FFC845", "FFF0B8", "FFC845" }, 1, 32)
-	ring(rays.metal, disc, 1.2, 0.045, "FFE9A0", 1, 28)
+	ring(rays.wet, disc, 1.42, 0.09, { "FFC845", "FFF0B8", "FFC845" }, 1, 32)
+	ring(rays.wet, disc, 1.2, 0.045, "FFE9A0", 1, 28)
 	for i = 0, 15 do
 		local at = centre * turn(0, 0, i * 22.5)
 		local big = i % 2 == 0
 		Sculpt.gem(
-			rays.metal,
+			rays.wet,
 			at * C(0, 1.46, 0),
 			if big then 2.35 else 1.9,
 			if big then 0.5 else 0.32,
@@ -1354,7 +1399,7 @@ Show.sparks = {
 	},
 	pencilAura = {
 		{
-			host = "torso",
+			host = "floor",
 			at = V(0, -2.9, 0),
 			box = V(6.2, 0.1, 6.2),
 			look = "glint",
@@ -1368,7 +1413,7 @@ Show.sparks = {
 	},
 	swirlAura = {
 		{
-			host = "torso",
+			host = "floor",
 			at = V(0, -2.6, 0),
 			box = V(4.6, 0.3, 4.6),
 			look = "drop",
@@ -1380,7 +1425,7 @@ Show.sparks = {
 			rise = -9,
 		},
 		{
-			host = "torso",
+			host = "floor",
 			at = V(0, -2.6, 0),
 			box = V(4.6, 0.3, 4.6),
 			look = "drop",

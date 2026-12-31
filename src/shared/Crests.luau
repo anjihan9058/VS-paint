@@ -156,8 +156,9 @@ all.eraserThief = {
 
 -- A torn page somebody walked over with paint on their feet.
 all.footArt = {
-	text = { "FF5A5F", "FF8A2B", "E8405A" },
-	line = "FFFFFF",
+	-- The engine tints the outline with the letters' colours, so outlines have to stay dark.
+	text = { "FFE27A", "FF9A3D", "FF6A7F" },
+	line = "3A1D4A",
 	size = 25,
 	turn = 1.5,
 	room = 176,

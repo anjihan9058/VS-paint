@@ -51,7 +51,8 @@ local function cast(piece: any): Cast
 	})
 	mesh:Destroy()
 	part.Name = "Piece"
-	part.Color = Color3.new(1, 1, 1)
+	-- Full white neon would bloom until its colours are gone.
+	part.Color = if piece.material == "glow" then Color3.new(0.7, 0.7, 0.7) else Color3.new(1, 1, 1)
 	part.Material = materials[piece.material]
 	part.Transparency = if piece.material == "glass" then 0.45 elseif piece.material == "gem" then 0.12 else 0
 	part.Reflectance = if piece.material == "wet" then 0.08 else 0
@@ -64,6 +65,27 @@ local function cast(piece: any): Cast
 	-- The clay is no longer needed.
 	piece.clay = nil
 	return { part = part, piece = piece, middle = middle, size = size }
+end
+
+-- From a distance only glow stands out, so the other materials share one mesh. That halves the parts.
+local function simpler(pieces: { any }): { any }
+	local list, found = {}, {}
+	for _, piece in ipairs(pieces) do
+		if piece.material == "glass" then
+			continue
+		end
+		local solid = if piece.material == "glow" then "glow" else "matte"
+		local key = `{piece.host} {piece.motion} {piece.side} {piece.pivot} {solid}`
+		local other = found[key]
+		if other then
+			Sculpt.join(other.clay, piece.clay)
+		else
+			piece.material = solid
+			found[key] = piece
+			table.insert(list, piece)
+		end
+	end
+	return list
 end
 
 function Meshes.knows(id: string?): boolean
@@ -94,6 +116,9 @@ function Meshes.prepare(id: string, far: boolean?)
 		Sculpt.setDetail(if far then 0.5 else 1)
 		local pieces = Show.build[id]()
 		Sculpt.setDetail(1)
+		if far then
+			pieces = simpler(pieces)
+		end
 		local list = {}
 		for _, piece in ipairs(pieces) do
 			table.insert(list, cast(piece))
@@ -120,6 +145,14 @@ end
 local function hang(id: string, rig: Wardrobe.Rig, holder: Instance, far: boolean?)
 	local headScale, bodyScale, chest = Wardrobe.frames(rig)
 	local deep = rig.torso.size.Z / 2
+	-- Bodies differ in height, so things on the ground are measured from the feet.
+	local sole = 0
+	for _, limb in ipairs(rig.limbs) do
+		if limb.kind == "foot" or limb.kind == "leg" then
+			sole = math.min(sole, chest:PointToObjectSpace(limb.cf * Vector3.new(0, -limb.size.Y / 2, 0)).Y)
+		end
+	end
+	local floor = chest * CFrame.new(0, sole + 3.14 * bodyScale, 0)
 	local moving: { [string]: { part: BasePart, middle: Vector3 } } = {}
 	local function place(part: BasePart, limb: Wardrobe.Limb, frame: CFrame)
 		if limb.part then
@@ -137,23 +170,32 @@ local function hang(id: string, rig: Wardrobe.Rig, holder: Instance, far: boolea
 		elseif where == "back" then
 			return rig.torso, chest * CFrame.new(0, 0, deep), bodyScale
 		end
+		if where == "floor" then
+			return rig.torso, floor, bodyScale
+		end
 		return rig.torso, chest, bodyScale
 	end
 	for _, item in ipairs(casts[name(id, far)]) do
 		local piece = item.piece
-		if piece.host == "head" or piece.host == "torso" or piece.host == "back" then
+		if piece.host == "head" or piece.host == "torso" or piece.host == "back" or piece.host == "floor" then
 			local limb, frame, s = hostOf(piece.host)
 			local part = item.part:Clone()
 			part.Size = item.size * s
 			place(part, limb, frame * CFrame.new(item.middle * s))
-			local weld = part:FindFirstChildOfClass("Weld")
 			if piece.motion then
 				local pivot = piece.pivot * s
+				local weld = part:FindFirstChildOfClass("Weld")
 				if weld and limb.part then
+					-- A motor turns without rebuilding the body, unlike a weld that is moved every frame.
+					weld:Destroy()
+					local hinge = Instance.new("Motor6D")
+					hinge.Name = "Hinge"
+					hinge.Part0, hinge.Part1 = limb.part, part
+					hinge.C0 = limb.part.CFrame:ToObjectSpace(frame * CFrame.new(pivot))
+					hinge.C1 = CFrame.new(pivot - item.middle * s)
+					hinge.Parent = part
 					part:SetAttribute("Motion", piece.motion)
 					part:SetAttribute("Side", piece.side or 1)
-					part:SetAttribute("Home", limb.part.CFrame:ToObjectSpace(frame * CFrame.new(pivot)))
-					part:SetAttribute("Rest", CFrame.new(item.middle * s - pivot))
 				end
 				moving[piece.motion .. (piece.side or 1)] = { part = part, middle = item.middle }
 			end

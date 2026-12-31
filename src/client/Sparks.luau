@@ -5,6 +5,8 @@ local Shared = game:GetService("ReplicatedStorage"):WaitForChild("HalfDraw")
 local Stencil = require(Shared.Stencil)
 local Sparks = {}
 local V2 = Vector2.new
+-- Phones and tablets get fewer particles.
+local small = game:GetService("UserInputService").TouchEnabled
 
 -- Runs a drawing in small slices, so frames keep coming while it paints.
 function Sparks.pacer(): () -> ()
@@ -95,7 +97,7 @@ function Sparks.emit(host: BasePart, spark: any, scale: number)
 		e.Texture = "rbxasset://textures/particles/sparkles_main.dds"
 	end
 	e.Color = ColorSequence.new(Color3.fromHex(spark.tones[1]), Color3.fromHex(spark.tones[2]))
-	e.Rate = spark.rate
+	e.Rate = if small then spark.rate * 0.6 else spark.rate
 	e.Lifetime = NumberRange.new(spark.life * 0.6, spark.life * 1.2)
 	e.Speed = NumberRange.new(spark.speed * 0.6, spark.speed)
 	e.Acceleration = Vector3.new(0, spark.rise or 0, 0)

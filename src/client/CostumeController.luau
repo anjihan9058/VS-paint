@@ -10,7 +10,7 @@ local Dress = require(script.Parent.Dress)
 local Meshes = require(script.Parent.Meshes)
 local Costume = {}
 
-type Hinge = { weld: Weld, home: CFrame, rest: CFrame, motion: string, side: number }
+type Hinge = { weld: any, home: CFrame, motion: string, side: number }
 type Look = { undo: () -> (), character: Model, hinges: { Hinge }, far: boolean, showy: boolean }
 
 local looks: { [Player]: Look } = {}
@@ -70,13 +70,12 @@ end
 local function hingesOf(folder: Instance?): { Hinge }
 	local hinges = {}
 	for _, pin in ipairs(if folder then folder:GetChildren() else {}) do
-		local weld = pin:FindFirstChildOfClass("Weld")
+		local weld = pin:FindFirstChildOfClass("Motor6D") or pin:FindFirstChildOfClass("Weld")
 		local motion = pin:GetAttribute("Motion")
 		if weld and motion then
 			table.insert(hinges, {
 				weld = weld,
-				home = (pin:GetAttribute("Home") :: CFrame?) or weld.C0,
-				rest = (pin:GetAttribute("Rest") :: CFrame?) or CFrame.identity,
+				home = weld.C0,
 				motion = tostring(motion),
 				side = tonumber(pin:GetAttribute("Side")) or 1,
 			})
@@ -94,7 +93,8 @@ local function take(player: Player)
 end
 
 -- Full detail for the few people nearby, lighter meshes for everybody else.
-local closeBy, crowd = 60, 6
+local small = game:GetService("UserInputService").TouchEnabled
+local closeBy, crowd = if small then 40 else 60, if small then 3 else 6
 local distant: { [Player]: boolean } = {}
 local waitingFor: { [Player]: boolean } = {}
 
@@ -250,7 +250,12 @@ function Costume.start(app: any)
 			for _, hinge in ipairs(hinges) do
 				local move = motions[hinge.motion]
 				if move then
-					hinge.weld.C0 = hinge.home * move(clock, hinge.side) * hinge.rest
+					local now = move(clock, hinge.side)
+					if hinge.weld:IsA("Motor6D") then
+						hinge.weld.Transform = now
+					else
+						hinge.weld.C0 = hinge.home * now
+					end
 				end
 			end
 		end
