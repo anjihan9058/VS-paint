@@ -5,6 +5,7 @@
 local Shared = game:GetService("ReplicatedStorage"):WaitForChild("HalfDraw")
 local Layout = require(Shared.ExhibitLayout)
 local Build = require(script.Parent.Build)
+local Decor = require(script.Parent.GalleryDecor)
 local Gallery = {}
 local V = Vector3.new
 local C = CFrame.new
@@ -29,6 +30,9 @@ local function frame(set: string, index: number, cf: CFrame, w: number, h: numbe
 	click.MaxActivationDistance = 46
 	click.Parent = sheet
 	Build.tag(sheet, "HalfDrawExhibit")
+	if set ~= "mine" then
+		Decor.frame(cf, w, h)
+	end
 end
 
 local function lamp(cf: CFrame, range: number, brightness: number)
@@ -133,6 +137,7 @@ local function hall()
 	upstairs()
 	stair(-1)
 	stair(1)
+	Decor.hall(inner, stairFoot, stairTop)
 	-- Four pictures of the week, on both sides of the golden brush.
 	for i, x in ipairs({ -13, 13, -23.2, 23.2 }) do
 		frame("week", i, C(x, 12.9, back + 0.45), 8.4, 8, ({ coral, gold, mint, sky })[i])
@@ -190,6 +195,7 @@ local function round()
 		part("RingBoardFoot", V(wide - 0.4, 1.2, 1.1), spot * C(0, 0.6, -0.6), tints[tint], true)
 		part("RingBoardCap", V(wide - 0.4, 0.8, 1.1), spot * C(0, 14.4, -0.6), tints[tint])
 		frame("mine", i, spot * C(0, 7.6, 0.2), 8.9, 11, tints[tint])
+		Decor.awning(spot, wide, tints[tint])
 		-- The way round passes behind the boards too, so their backs are painted.
 		Build.pixels(
 			"RingMark",
@@ -215,10 +221,16 @@ local function round()
 	local reach = math.sin(rad(r.open)) * (r.wall + 0.7)
 	local sign = base * C(0, 16.4, math.cos(rad(r.open)) * (r.wall + 0.7))
 	part("RingBeam", V(reach * 2, 0.9, 0.9), sign, "B9783F", true, Material.Wood)
-	part("RingSignEdge", V(17.4, 4.6, 1.2), sign, ink)
+	part("RingSignEdge", V(17.8, 5, 1.2), sign, gold, false, Material.Metal)
 	for _, face in ipairs({ 1, -1 }) do
-		local plaque = part("RingSign", V(16.6, 3.8, 0.1), sign * C(0, 0, face * 0.64), lilac)
-		Build.label(plaque, if face > 0 then Build.back else Enum.NormalId.Front, "내 작품 전시장", ink, 0.06)
+		local plaque = part("RingSign", V(16.6, 3.8, 0.1), sign * C(0, 0, face * 0.64), "7B4FD6")
+		Build.label(
+			plaque,
+			if face > 0 then Build.back else Enum.NormalId.Front,
+			"내 작품 전시장",
+			"FFFFFF",
+			0.06
+		)
 	end
 	-- A round seat in the middle, like the lid of a paint tin.
 	disc("RingSeat", base * C(0, 0.75, 0), 6.4, 1.5, "E9EDF5", true, Material.Metal)
@@ -228,11 +240,7 @@ local function round()
 		local spot = base * CFrame.Angles(0, i * math.pi * 0.4, 0) * C(0, 1.7, 1.5)
 		Build.blob("RingSeatDab", spot, V(1.6, 0.34, 1.4), hex)
 	end
-	for i, look in ipairs({ { 14, 60, sky }, { 13, 188, gold }, { 15, 300, pink } }) do
-		local spot = base * CFrame.Angles(0, rad(look[2] :: number), 0) * C(0, 0, look[1] :: number)
-		disc("FloorDab", spot * C(0, 0.01 + i * 0.001, 0), 5.5 - i, 0.1, "FFF0D3")
-		ball("RingDrop", spot * C(1.8, 0.1, 0.6), 0.7, look[3] :: string)
-	end
+	Decor.round(base, step)
 	local anchor = Build.hidden("RingStart", V(1, 1, 1), sign * C(0, 5, 0))
 	anchor:SetAttribute("Sign", "내 작품 보기")
 	Build.tag(anchor, "HalfDrawStart")
