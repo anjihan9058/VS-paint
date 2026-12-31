@@ -15,7 +15,8 @@ local gold, coral, mint, sky, lilac, pink = "FFC845", "FF7A59", "4FCFAE", "5AA9F
 local velvet, crimson, cream = "B8324E", "D23F5B", "FFF8E8"
 local rainbow = { coral, gold, mint, sky, lilac }
 local ground, upper = Layout.ground, Layout.upper
-local back = -105.3
+local room = Layout.hall
+local back = room.back
 
 -- Decoration never throws a shadow. On phones the shadow pass costs more than the parts.
 local function light(p: BasePart): BasePart
@@ -56,39 +57,123 @@ end
 -- Hall ------------------------------------------------------------------------------------------------
 
 local function wallpaper()
-	-- Broad stripes, a shade lighter than the wall, with small stars between them.
+	local long = room.front - back - 2
+	local middle = back + long / 2
+	-- Broad stripes, a shade lighter than the wall.
 	for i = -4, 4 do
-		if i ~= 0 then
-			light(part("WallStripe", V(4, 28.8, 0.1), C(i * 8.2, 22.6, back + 0.06), "3B3769"))
+		light(part("WallStripe", V(4.8, 28.8, 0.1), C(i * 9.6, 22.6, back + 0.06), "413C75"))
+	end
+	for _, side in ipairs({ -1, 1 }) do
+		local x = side * (room.wall - 0.04)
+		light(part("SideWallPaint", V(0.1, 29, long), C(x, 22.5, middle), "332F5C"))
+		for i = 0, 4 do
+			light(part("WallStripe", V(0.14, 29, 4.8), C(x, 22.5, back + 5 + i * 9.6), "413C75"))
+		end
+		for _, floor in ipairs({ ground, upper }) do
+			local start = if floor == upper then room.head else room.front - 2
+			local reach = start - back
+			light(part("WallFoot", V(0.3, 1.3, reach), C(x, floor + 0.65, back + reach / 2), "8E5B3C"))
+			light(part("WallFootLine", V(0.4, 0.2, reach), C(x, floor + 1.4, back + reach / 2), gold))
 		end
 	end
-	for _, side in ipairs({ -1, 1 }) do
-		light(part("SideWallPaint", V(0.1, 15.6, 27.6), C(side * 36.66, upper + 7.8, -92), "3B3769"))
-		light(part("SideWallRail", V(0.3, 0.5, 27.6), C(side * 36.6, upper + 1.6, -92), gold, false, Material.Metal))
-		light(part("SideWallFoot", V(0.2, 1.6, 27.6), C(side * 36.62, upper + 0.8, -92), cream))
-		light(part("WallFoot", V(22, 0.5, 0.3), C(side * 18, ground + 0.25, back + 0.15), gold, false, Material.Metal))
-	end
-end
-
-local function tiles()
-	for _, side in ipairs({ -1, 1 }) do
-		for row = 0, 4 do
-			for col = 0, 3 do
-				if (row + col) % 2 == 0 then
-					local spot = C(side * (9.8 + col * 5.2), ground + 0.03, -78.6 - row * 5.2)
-					light(part("FloorTile", V(5.2, 0.08, 5.2), spot, "FFD9A8"))
-				end
-				if col < 3 and (row + col) % 2 == 1 then
-					local spot = C(side * (13 + col * 5.2), upper + 0.01, -80.4 - row * 5.2)
-					light(part("FloorTile", V(5.2, 0.06, 5.2), spot, "FFD9A8"))
-				end
+	light(part("WallFoot", V(room.wall * 2, 0.8, 0.3), C(0, ground + 0.4, back + 0.15), "8E5B3C"))
+	light(part("WallFoot", V(room.wall * 2, 1.3, 0.3), C(0, upper + 0.65, back + 0.15), "8E5B3C"))
+	light(
+		part(
+			"WallCrown",
+			V(room.wall * 2, 0.7, 0.7),
+			C(0, room.ceiling - 0.35, back + 0.35),
+			gold,
+			false,
+			Material.Metal
+		)
+	)
+	for i, rows in ipairs({
+		{ ".##.##.", "#######", "#######", ".#####.", "..###..", "...#..." },
+		{ "...#...", "...#...", "#######", ".#####.", "..###..", ".##.##.", ".#...#." },
+		{ "#..#..#", "##.#.##", "#######", "#######", "#######" },
+	}) do
+		for _, side in ipairs({ -1, 1 }) do
+			local spot = C(side * (2.2 + i * 11.4), 18.15, back + 0.3)
+			for _, p in
+				ipairs(Build.pixels("Emblem", spot, rows, 0.24, { ["#"] = ({ coral, gold, lilac })[i] }, function()
+					return 0.3
+				end))
+			do
+				light(p)
 			end
 		end
 	end
 end
 
+-- A warm wooden floor. White tiles washed out to nothing in the game's light, and the pictures with them.
+local function floors()
+	local depth = room.front + 6.4 - back
+	light(part("HallFloor", V(room.wall * 2, 0.06, depth), C(0, ground + 0.02, back + depth / 2), "C08A57"))
+	for row = 0, 6 do
+		for col = -4, 4 do
+			if (row + col) % 2 == 0 then
+				local spot = C(col * 9.6, ground + 0.05, back + 4.2 + row * 8.4)
+				light(part("FloorTile", V(9.6, 0.06, 8.4), spot, "A97345"))
+			end
+		end
+	end
+	for _, side in ipairs({ -1, 1 }) do
+		for row = 0, 5 do
+			local spot = C(side * 27.15, upper + 0.005, back + 4.4 + row * 8.8)
+			if row % 2 == 0 then
+				light(part("FloorTile", V(16.3, 0.05, 4.4), spot, "B07C4C"))
+			end
+		end
+	end
+end
+
+-- A round stage: two steps, a compass of paint and a red rope with a gap in front. One is under the winners in the
+-- lobby and one under the golden brush in the hall.
+function Decor.stage(s: { y: number, z: number, radius: number })
+	local base = C(0, 0, s.z)
+	disc("StageStep", base * C(0, s.y - 0.75, 0), s.radius * 2, 0.5, "332F5C", true)
+	light(disc("StageLine", base * C(0, s.y - 0.48, 0), s.radius * 2 - 0.8, 0.1, gold, false, Material.Metal))
+	disc("StageStep", base * C(0, s.y - 0.25, 0), s.radius * 2 - 2.4, 0.5, "4A4585", true)
+	light(disc("StageRing", base * C(0, s.y + 0.01, 0), s.radius * 2 - 4.4, 0.04, gold))
+	light(disc("StageRing", base * C(0, s.y + 0.03, 0), s.radius * 2 - 5.2, 0.04, "5C56A0"))
+	local colors = { coral, gold, mint, sky, lilac, pink }
+	for i = 0, 11 do
+		local spot = base * CFrame.Angles(0, i * math.pi / 6, 0) * C(0, s.y + 0.06, s.radius - 4.4)
+		light(part("StageGem", V(1.5, 0.06, 1.5), spot * CFrame.Angles(0, math.pi / 4, 0), colors[i % 6 + 1]))
+	end
+	-- Rope posts stand on the outer step.
+	local last: Vector3? = nil
+	for i = 0, 10 do
+		local angle = rad(40 + i * 28)
+		local post = base * CFrame.Angles(0, angle, 0) * C(0, s.y - 0.5, s.radius - 0.7)
+		light(disc("RopeFoot", post * C(0, 0.12, 0), 1.2, 0.24, gold, false, Material.Metal))
+		light(disc("RopePost", post * C(0, 1.6, 0), 0.32, 3, gold, false, Material.Metal))
+		light(ball("RopeKnob", post * C(0, 3.2, 0), 0.62, gold, Material.Metal))
+		local tip = (post * C(0, 2.8, 0)).Position
+		if last then
+			local low = (last + tip) / 2 - V(0, 0.8, 0)
+			light(Build.bar("Rope", last, low, 0.26, 0.26, crimson))
+			light(Build.bar("Rope", low, tip, 0.26, 0.26, crimson))
+		end
+		last = tip
+	end
+end
+
+-- A window to the sky over the golden brush.
+local function skylight()
+	local w, d = 30, 28
+	local spot = C(0, room.ceiling - 0.1, room.stage.z)
+	light(part("SkyGlass", V(w, 0.1, d), spot, "7CC4F8", false, Material.Neon))
+	for i = -2, 2 do
+		light(part("SkyBar", V(0.5, 0.5, d), spot * C(i * w / 4, -0.2, 0), gold, false, Material.Metal))
+		light(part("SkyBar", V(w + 0.5, 0.5, 0.5), spot * C(0, -0.2, i * d / 4), gold, false, Material.Metal))
+	end
+end
+
 -- Stripes of paint run down the side of each stair.
-local function slopes(edge: number, foot: number, head: number)
+local function slopes()
+	local edge, foot, head = room.stairs, room.foot, room.head
 	local rise = upper - ground
 	for _, side in ipairs({ -1, 1 }) do
 		for i, hex in ipairs(rainbow) do
@@ -114,22 +199,27 @@ local function curtains()
 	end
 	for i = 0, 6 do
 		local hex = if i % 2 == 0 then crimson else velvet
-		local spot = C((i - 3) * 3.5, 36.2, back + 1.05)
+		local spot = C((i - 3) * 3.5, 36.7, back + 1.05)
 		light(disc("Pelmet", spot * CFrame.Angles(rad(90), 0, 0), 3.7, 0.5, hex, false, Material.Fabric))
 	end
-	light(part("PelmetRod", V(25.6, 0.5, 0.9), C(0, 36.8, back + 1.2), gold, false, Material.Metal))
+	light(part("PelmetRod", V(25.6, 0.5, 0.9), C(0, 36.7, back + 1.6), gold, false, Material.Metal))
 end
 
-function Decor.hall(edge: number, foot: number, head: number)
+function Decor.hall()
 	wallpaper()
-	tiles()
-	slopes(edge, foot, head)
+	floors()
+	Decor.stage(room.stage)
+	skylight()
+	slopes()
 	curtains()
 	for _, side in ipairs({ -1, 1 }) do
-		chandelier(C(side * 19.2, 37, -91))
-		plant(C(side * 6.9, ground, back + 2), if side < 0 then mint else pink, 1.7)
-		plant(C(side * 34.6, upper, back + 2.2), if side < 0 then coral else sky, 2)
-		plant(C(side * 25.6, upper, -78.4), if side < 0 then gold else lilac, 1.7)
+		chandelier(C(side * 27, room.ceiling, -92))
+		chandelier(C(side * 27, room.ceiling, -114))
+		plant(C(side * 20.6, ground, -118), if side < 0 then mint else pink, 1.8)
+		plant(C(side * 41.6, upper, back + 2.2), if side < 0 then coral else sky, 2)
+		plant(C(side * 32.6, upper, room.front - 2.6), if side < 0 then gold else lilac, 1.7)
+		-- Beside the way in.
+		plant(C(side * 12, 6, -62), if side < 0 then coral else sky, 3)
 	end
 end
 

@@ -1,9 +1,12 @@
 --!strict
 -- Sketchbook island. The paving is y = 0 and players arrive at the south edge looking north (-Z).
+local Shared = game:GetService("ReplicatedStorage"):WaitForChild("HalfDraw")
+local Layout = require(Shared.ExhibitLayout)
 local Build = require(script.Parent.Build)
 local Island = require(script.Parent.Island)
 local Props = require(script.Parent.PlazaProps)
 local Hall = require(script.Parent.PlazaHall)
+local Decor = require(script.Parent.GalleryDecor)
 local Town = require(script.Parent.PlazaTown)
 local Art = require(script.Parent.PlazaArt)
 local Coast = require(script.Parent.PlazaCoast)
@@ -113,8 +116,8 @@ local function floor()
 	-- Few and large. They stay off the paw prints, so the way to the portals is plain.
 	for _, spot in ipairs({
 		{ -12, 32, 40, 14, "3D9BFF" },
-		{ 17, 6, 200, 14, "FFBF1F" },
-		{ -15, -19, 110, 12, "A46BF5" },
+		{ 23, 12, 200, 14, "FFBF1F" },
+		{ -25, -22, 110, 12, "A46BF5" },
 		{ 27, 80, 248, 10, "FF6FAE" },
 		{ -29, 82, 75, 9, "35CFA6" },
 	}) do
@@ -258,6 +261,8 @@ function Plaza.build(join: (Player, number) -> (), menu: (Player, string, string
 	trails()
 	Hall.build()
 	Gallery.build()
+	-- The winners of the week are the first thing seen on arrival.
+	Decor.stage(Layout.podium)
 	Town.portal(2, at(-64, -4, 34), { hex = coral, dark = "E8503A", light = "FFD0A0" }, join)
 	Town.portal(4, at(64, -4, -34), { hex = mint, dark = "169B72", light = "B4FAE0" }, join)
 	Town.house(

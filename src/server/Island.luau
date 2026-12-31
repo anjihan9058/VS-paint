@@ -95,7 +95,7 @@ end
 -- True under a floor, with an optional margin.
 function Island.paved(x: number, z: number, margin: number?): boolean
 	local extra = margin or 0
-	if math.abs(x) < 53 + extra and z > -108 - extra and z < -38 + extra then
+	if math.abs(x) < 53 + extra and z > -133 - extra and z < -38 + extra then
 		return true
 	end
 	for _, pad in ipairs(pads) do
@@ -109,7 +109,7 @@ end
 -- True on ground that a building or the paving covers, with an optional margin.
 function Island.built(x: number, z: number, margin: number?): boolean
 	local extra = margin or 0
-	return math.abs(x) < 54 + extra and z > -110 - extra and z < -40 or Island.paved(x, z, extra)
+	return math.abs(x) < 54 + extra and z > -135 - extra and z < -40 or Island.paved(x, z, extra)
 end
 
 -- True on or near anything players walk on or up to. Planting keeps off it.
@@ -144,7 +144,7 @@ function Island.height(x: number, z: number): (number, number)
 	h += (rise * 0.45 + math.max(0, cliff) * 0.55) * land
 	-- Keep the ground level around the plaza, the terrace, the quiz, the gallery and the footpaths.
 	local plaza = smooth(138, 164, math.sqrt(x * x + z * z))
-	local terrace = math.max(smooth(72, 100, math.abs(x)), smooth(112, 138, -z), smooth(-50, -30, z))
+	local terrace = math.max(smooth(72, 100, math.abs(x)), smooth(137, 160, -z), smooth(-50, -30, z))
 	local quiz = smooth(Quiz.radius + 5, Quiz.radius + 27, Quiz.distance(x, z))
 	local ring = smooth(Ring.radius + 5, Ring.radius + 27, math.sqrt((x - Ring.x) ^ 2 + (z - Ring.z) ^ 2))
 	local free = math.min(plaza, terrace, quiz, ring)
