@@ -19,6 +19,13 @@
 - StyLua, Selene, Lune 전체 테스트, Rojo 빌드, 릴·기존 상황극 렌더, 아이콘 7개 생성, 칭호 18개 검사와 git diff --check 통과. 공백 제외 601개 제목 고유, 기존 번호별 시간·인원 동일.
 - Studio 2인·4인에서 새 주제의 화면 줄바꿈과 봇 공개를 확인하고 광장 퀴즈에서 사람 작품 우선 출제와 힌트를 확인한다. 실기기·실서버 미검증, Roblox 미게시.
 
+## 관리자 입어보기
+
+2027-01-01 05:12:01 KST · `claude/project-thread-txerxs` · PRLINK
+
+- 설정 → 관리자 모드에서 꾸미기를 누르면 바로 입는다. 저장하지 않는 착용은 `LookService.borrow`, 화면은 `AdminController`의 `closet`에 있다.
+- Studio에서 아직 실행하지 않았다. 세 종류를 겹쳐 입고 광장 띠로 벗은 뒤, 다시 접속해 사라지는지 본다. 자세한 순서는 [QA](QA.md)에 있다.
+
 ## 이전 인수인계
 
 2027-01-01 03:08:42 KST · `claude/project-thread-dabbds` · 기준 `ee86acb`

@@ -78,7 +78,9 @@ local app: any = {
 	four = 0,
 	settings = { reduce = GuiService.ReducedMotionEnabled, fallback = false, sound = true, music = true },
 	category = "outfit",
-	adminTab = 1,
+	adminTab = 4,
+	adminKind = "outfit",
+	borrowed = {}, -- what an admin is trying on, by kind
 	hidden = {},
 	saved = {},
 	played = {},
@@ -145,7 +147,7 @@ function app.confirm(title: string, action: () -> ())
 end
 
 function app.tint(kind: string, fallback: Color3): Color3
-	local id = app.profile and app.profile.shop.equipped[kind]
+	local id = app.borrowed[kind] or (app.profile and app.profile.shop.equipped[kind])
 	local item = id and Catalog.byId[id]
 	return if item then Color3.fromHex(item.tint) else fallback
 end
@@ -198,7 +200,7 @@ function app.render()
 	elseif app.page == "flags" then
 		Collection.flags(app)
 	elseif app.page == "admin" then
-		Admin.mount(app)
+		view = Admin.mount(app)
 	else
 		view = Lobby.mount(app)
 	end
@@ -426,6 +428,17 @@ event("AdminState").OnClientEvent:Connect(function(kind, value, ids)
 		app.passIds = ids
 	elseif kind == "inbox" then
 		app.inbox = value
+	elseif kind == "wear" then
+		app.borrowed = value
+		if app.trial and app.trial.ends == 0 then
+			app.trial = nil
+		end
+		if app.page == "admin" and view and view.worn then
+			view.worn()
+		elseif app.state.state == "Lobby" and (app.page == "admin" or app.page == "lobby") then
+			app.render()
+		end
+		return
 	end
 	if app.page == "admin" then
 		app.render()

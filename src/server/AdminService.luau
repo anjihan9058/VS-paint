@@ -1,4 +1,5 @@
 --!strict
+local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local Shared = game:GetService("ReplicatedStorage"):WaitForChild("HalfDraw")
 local Catalog = require(Shared.Catalog)
@@ -87,6 +88,26 @@ function Admin.configure(player: Player, action: string, id: string, value: any,
 		settings = result
 	end
 	return true, "상점 설정을 저장했어요."
+end
+
+-- Turns a username into an account number, so nobody has to look the number up.
+function Admin.find(text: string): (number?, string)
+	local name = string.match(text, "^@?([%w_]+)$")
+	if not name or #name < 3 or #name > 20 then
+		return nil, "Roblox 이름은 영문, 숫자, 밑줄로 3~20자예요."
+	end
+	for _, player in ipairs(Players:GetPlayers()) do
+		if string.lower(player.Name) == string.lower(name) then
+			return player.UserId, ""
+		end
+	end
+	local ok, id = pcall(function()
+		return Players:GetUserIdFromNameAsync(name)
+	end)
+	if not ok or type(id) ~= "number" then
+		return nil, "@" .. name .. " 사용자를 찾지 못했어요."
+	end
+	return id, ""
 end
 
 function Admin.grant(player: Player, target: number, id: string, on: boolean): (boolean, string)

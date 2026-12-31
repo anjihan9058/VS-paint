@@ -294,7 +294,16 @@ local function admin(player: Player, action: any, key: any, value: any, revision
 	if type(key) ~= "string" or #key > 36 then
 		return
 	end
-	if action == "evidence" and keyOK(key) then
+	if action == "wear" then
+		local item = Catalog.byId[key]
+		if type(value) ~= "boolean" or not Profile.get(player.UserId) then
+			return
+		elseif key == "" and not value then
+			Look.borrow(player, nil, false)
+		elseif item and item.kind ~= "tools" then
+			Look.borrow(player, item, value)
+		end
+	elseif action == "evidence" and keyOK(key) then
 		local art = Moderation.evidence(player, key)
 		if art then
 			picture(player, art, true)
@@ -309,6 +318,14 @@ local function admin(player: Player, action: any, key: any, value: any, revision
 			if ok then "reviewed" else nil
 		)
 	elseif action == "grant" or action == "revoke" then
+		if type(value) == "string" then
+			local id, problem = Admin.find(value)
+			if not id then
+				Net.notice(player, problem)
+				return
+			end
+			value = id
+		end
 		local ok, reason = Admin.grant(player, value, key, action == "grant")
 		if ok then
 			local target = Players:GetPlayerByUserId(value)
