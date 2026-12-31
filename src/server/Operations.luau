@@ -130,6 +130,22 @@ local function library()
 		end
 		Net.notice(player, msg, if ok then "reported" else "reportFailed")
 	end)
+	Net.listen("Flag", function(player, code)
+		local p = Profile.get(player.UserId)
+		if not p or type(code) ~= "string" or #code > 2 or (p.flag or "") == code then
+			return
+		end
+		local ok, msg = Profile.update(player.UserId, function(current)
+			return Rules.flag(current, code)
+		end)
+		if ok then
+			Accounts.send(player)
+		end
+		Net.notice(
+			player,
+			if not ok then msg elseif code == "" then "국기를 뗐어요." else "이름 옆에 국기를 달았어요."
+		)
+	end)
 	Net.listen("Block", function(player, key, target, enabled)
 		local p = Profile.get(player.UserId)
 		if

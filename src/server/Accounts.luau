@@ -3,6 +3,7 @@ local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local Shared = game:GetService("ReplicatedStorage"):WaitForChild("HalfDraw")
 local Catalog = require(Shared.Catalog)
+local Flags = require(Shared.Flags)
 local Store = require(script.Parent.Storage)
 local Server = require(script.Parent.ServerConfig)
 local Rules = require(script.Parent.ProfileRules)
@@ -48,6 +49,8 @@ function Accounts.send(player: Player)
 	local ids = if Admin.ready() then Commerce.ids else {}
 	local shop = Economy.snapshot(profile, Catalog, Admin.settings(), Accounts.live(player), ids)
 	Look.wear(player, shop.equipped, Accounts.live(player))
+	local flag = if Flags.name(profile.flag) then profile.flag else nil
+	player:SetAttribute("Flag", flag)
 	Net.send(player, "Profile", {
 		playOpen = playOpen,
 		admin = Admin.allowed(player),
@@ -59,6 +62,7 @@ function Accounts.send(player: Player)
 		weekId = HonorRules.week(os.time()),
 		works = Rules.catalog(profile),
 		blocked = profile.blocked,
+		flag = flag,
 		shop = shop,
 	})
 end

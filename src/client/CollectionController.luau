@@ -1,6 +1,8 @@
 --!strict
 local UI = require(script.Parent.UI)
-local Topics = require(game:GetService("ReplicatedStorage"):WaitForChild("HalfDraw").Topics)
+local Shared = game:GetService("ReplicatedStorage"):WaitForChild("HalfDraw")
+local Topics = require(Shared.Topics)
+local Flags = require(Shared.Flags)
 local Collection = {}
 local pieces = { UI.coral, UI.gold, UI.mint, UI.lilac }
 
@@ -56,7 +58,7 @@ function Collection.settings(app: any)
 	end
 	table.sort(blocked)
 	local admin = app.profile.admin
-	local base = if admin then 331 else 275
+	local base = if admin then 386 else 330
 	local s = UI.scroll(panel, 8, 66, w - 16, h - 75, base + math.max(1, #blocked) * 52)
 	local function toggle(y: number, text: string, key: string)
 		local on = app.settings[key]
@@ -81,8 +83,18 @@ function Collection.settings(app: any)
 	toggle(61, "효과음", "sound")
 	toggle(116, "애니메이션 줄이기", "reduce")
 	toggle(171, "대체 표시 모드", "fallback")
+	local flag = Flags.emoji(app.profile.flag)
+	local row = UI.box(s, 6, 224, w - 35, 50, UI.white, 14)
+	UI.outline(row, 1.5, UI.faint)
+	UI.text(row, "이름 옆 국기", 14, 0, w - 185, 50, 18, nil, true)
+	if flag then
+		UI.text(row, flag, w - 169, 3, 38, 44, 26)
+	end
+	UI.button(row, if flag then "바꾸기" else "고르기", w - 125, 3, 86, 44, UI.gold, function()
+		app.open("flags")
+	end)
 	if admin then
-		UI.button(s, "관리자 모드", 6, 226, w - 35, 46, UI.gold, function()
+		UI.button(s, "관리자 모드", 6, 281, w - 35, 46, UI.gold, function()
 			app.open("admin")
 		end, "settings")
 	end
@@ -96,6 +108,50 @@ function Collection.settings(app: any)
 		UI.button(s, "해제", w - 115, y, 86, 44, UI.white, function()
 			app.send("Block", "", tonumber(id), false)
 		end)
+	end
+end
+
+-- Every flag is the player's own pick. Nothing is preselected from where they connect.
+function Collection.flags(app: any)
+	local function back()
+		app.open("settings")
+	end
+	local panel, w, h = UI.modal(app, "이름 옆 국기", 620, 620, back)
+	local note = "고른 국기는 모두에게 보여요. 안 달아도 괜찮아요."
+	UI.text(panel, note, 14, 64, w - 28, 24, 14, UI.muted)
+	local columns = math.max(2, math.floor((w - 24) / 145))
+	local cell = math.floor((w - 28) / columns)
+	local rows = math.ceil((#Flags.countries + 1) / columns)
+	local s = UI.scroll(panel, 9, 92, w - 18, h - 102, rows * 54 + 6)
+	local current = app.profile.flag or ""
+	local function add(index: number, code: string, label: string)
+		local column, line = (index - 1) % columns, math.floor((index - 1) / columns)
+		-- Plain cells keep a list of about 240 light on phones.
+		local button = Instance.new("TextButton")
+		button.Name = if code == "" then "None" else code
+		button.Text = ""
+		button.BorderSizePixel = 0
+		button.BackgroundColor3 = if code == current then UI.gold else UI.white
+		UI.place(button, column * cell + 3, line * 54 + 3, cell - 6, 48)
+		UI.corner(button, 12)
+		UI.outline(button, if code == current then 2.5 else 1.5, if code == current then UI.ink else UI.faint)
+		local flag = Flags.emoji(code)
+		if flag then
+			UI.text(button, flag, 4, 0, 36, 48, 25)
+		end
+		local left = if flag then 42 else 6
+		UI.text(button, label, left, 0, cell - 12 - left, 48, 14, nil, flag ~= nil)
+		button.Parent = s
+		button.Activated:Connect(function()
+			if code ~= current then
+				app.send("Flag", code)
+			end
+			back()
+		end)
+	end
+	add(1, "", "안 달기")
+	for i, country in ipairs(Flags.countries) do
+		add(i + 1, country.code, country.name)
 	end
 end
 

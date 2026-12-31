@@ -13,7 +13,7 @@ local Peek = {}
 local reach = 11
 
 local function outfitOf(player: Player): (any, { any })
-	local worn: any = { Rank = player:GetAttribute("Rank") }
+	local worn: any = { Rank = player:GetAttribute("Rank"), Flag = player:GetAttribute("Flag") }
 	local list = {}
 	for _, kind in ipairs(Catalog.kinds) do
 		local attribute = (Catalog.worn :: any)[kind]

@@ -11,6 +11,13 @@
 - **Studio** 첫 메시 버전(a43a7e4)은 스크립트 오류 없이 보였다. 12명이 모두 입으면 평균 21.0ms에서 38.7ms로 느려졌다. 그 뒤 가볍게 고치고 모양과 글자색을 다듬은 것은 Studio와 휴대폰에서 확인하지 않았다.
 - **남음** 상점과 획득 조건 연결, 여러 명이 입은 상태의 속도와 휴대폰 확인. Roblox에 게시하지 않았다.
 
+## 2026-12-31 09:09:00 KST · 이름 옆에 직접 고른 국기 달기
+
+- **PR** [#10](https://github.com/anjihan9058/VS-paint/pull/10)
+- **변경** 설정의 "이름 옆 국기"에서 국기를 고르면 머리 위 명찰, 구경하기 카드, 결과 화면의 이름 옆에 보인다. 고르지 않으면 지금과 똑같다. 접속 위치 조회는 쓰지 않는다. [제작자 약관 5.4](https://en.help.roblox.com/hc/en-us/articles/115004647846-Roblox-Terms-of-Use)의 개인정보 공개 제한에 걸릴 수 있어서다. 고른 값은 프로필의 flag에 저장하고 작품에는 남기지 않는다. 주요 파일은 Flags, CollectionController, PlateController, ResultController, Operations이다.
+- **검증** StyLua, Lune 25개 묶음(국기 코드, 잘못된 값 거절, 떼기 포함), Rojo 빌드, 아이콘 생성 통과. Selene은 roblox 정의를 받을 수 없어 임시 설정으로만 확인했다.
+- **남음** SeoJin 님 요청으로 게임 화면 확인 전에 합친다. Studio와 휴대폰에서 아직 보지 않았다. 국기 이모지가 Windows와 휴대폰에서 그림으로 나오는지, 긴 이름과 좁은 결과 칸에서 겹치지 않는지, 고르는 화면이 매끄럽게 밀리는지 확인한다. Roblox에 게시하지 않았다.
+
 ## 2026-12-31 08:58:00 KST · 로비를 넓고 선명하게, 큰 미술 도구로 꾸미기
 
 - **PR** [#9](https://github.com/anjihan9058/VS-paint/pull/9)
