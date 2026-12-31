@@ -8,9 +8,26 @@ local Stories = require("../src/shared/StorySketches")
 local Rules = require("../src/shared/TopicRules")
 local Validate = require("../src/shared/StrokeValidation")
 
+local Quick = require("../src/shared/QuickTopics")
 return function()
-	assert(#Sketches + 1 == Stories.first and Rules.firstStory == Stories.first and Stories.last == #Topics)
-	for topic = Stories.first, Stories.last do
+	for i, item in ipairs(Quick.items) do
+		local id = Quick.first + i - 1
+		assert(Sketches[item.base] and Topics[id] == item.title and Rules.seconds(id) == 25)
+		assert(Rules.fits(id, 2) and Rules.fits(id, 4))
+	end
+	assert(
+		#Sketches + 1 == Stories.first
+			and Rules.firstStory == Stories.first
+			and Stories.last + #require("../src/shared/ScenePairs") == Quick.first - 1
+	)
+	local seen = {}
+	for _, pair in ipairs(require("../src/shared/ScenePairs")) do
+		assert(Sketches[pair.left] and Sketches[pair.right] and pair.left ~= pair.right)
+		local key = math.min(pair.left, pair.right) * 1000 + math.max(pair.left, pair.right)
+		assert(not seen[key], pair.title)
+		seen[key] = true
+	end
+	for topic = Stories.first, #Topics do
 		for slot = 1, 2 do
 			local picture = Artist.quizTile(topic, slot, function()
 				return 0.5

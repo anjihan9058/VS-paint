@@ -6,7 +6,7 @@
 
 [상세 페이지용 40초 가로 영상](docs/discovery/half-draw-global-40s.mp4) · [‘숟가락과 포크의 춤’ 16초 영상](docs/discovery/half-draw-dance-ko.mp4) · [소개 이미지와 한영 문구](docs/discovery/README.md) · [신규 꾸미기 17종의 획득 조건](docs/SHOWPIECES.md)
 
-주제는 190개입니다. 25초에는 ‘졸린 별’처럼 금방 그릴 수 있는 소재가 나옵니다. 60초에는 ‘새벽에 카페인 중독에 걸린 해골이 노래방에서 노래를 부른다’ 같은 장면을 만납니다. [새 상황극 40개와 봇 그림](docs/images/story-sketches.png)은 모두 60초 판에 배정됩니다. 같은 서버에서 새 상황극이 두 판 연속 빠지면 다음 판에 반드시 등장합니다.
+주제는 총 661개로 기본 53개와 웃긴 주제 608개입니다. [25초 추가 주제 60개](src/shared/QuickTopics.luau)에는 ‘쪽쪽이 문 상어’와 ‘오이의 오이 팩’이 있습니다. 25초에는 ‘졸린 별’ 같은 짧은 주제가 나옵니다. 60초 상황극 451개에는 [기존 40개](docs/images/story-sketches.png)와 [새 장면 411개](src/shared/ScenePairs.luau)가 있습니다. 같은 서버에서 상황극이 두 판 연속 빠지면 다음 판에 반드시 등장합니다.
 
 ![섬 위에서 본 광장](docs/images/island.jpg)
 

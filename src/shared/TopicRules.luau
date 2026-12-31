@@ -1,4 +1,5 @@
 --!strict
+local Quick = if script then require(script.Parent.QuickTopics) else require("./QuickTopics")
 -- Difficulty and party size of every theme. The theme decides how long a round lasts.
 local Config = if script then require(script.Parent.Config) else require("./Config")
 local Topics = if script then require(script.Parent.Topics) else require("./Topics")
@@ -32,11 +33,10 @@ local hard: { [string]: boolean } = {
 	["닌자"] = true,
 	["인어"] = true,
 	["광대"] = true,
-	["오이 싫어하는 고양이"] = true,
 	["베이컨 머리 캐릭터"] = true,
 	["용암 점프맵 뉴비"] = true,
 	["로켓 탄 달팽이"] = true,
-	["피자 먹는 티라노"] = true,
+	["피자 먹는 공룡"] = true,
 	["서핑하는 핫도그"] = true,
 	["보드 타는 할머니"] = true,
 	["치과 간 상어"] = true,
@@ -54,24 +54,24 @@ local hard: { [string]: boolean } = {
 	["동물 네 마리 탑"] = true,
 	["근육맨 병아리"] = true,
 	["냉장고 속 펭귄"] = true,
-	["하이힐 신은 타조"] = true,
+	["높은 구두 신은 타조"] = true,
 	["L 춤추는 치킨"] = true,
 	["키보드 위 달리기"] = true,
 	["알 훔쳐 튀는 도둑"] = true,
-	["샤와르마 파는 유령"] = true,
+	["고기 파는 유령"] = true,
 	["숲속 99일째 캠핑"] = true,
 	["꿀 먹다 걸린 곰"] = true,
 	["계단 구르는 뉴비"] = true,
-	["쓰나미 피하는 오리"] = true,
+	["큰 파도에 놀란 오리"] = true,
 	["럭키블록 차는 토끼"] = true,
 	["변기 낚은 낚시꾼"] = true,
 	["손전등에 놀란 사슴"] = true,
 	["패션쇼 나간 냉장고"] = true,
 	["무지개 탑 오르기"] = true,
 	["숟가락과 포크의 춤"] = true,
-	["라면 한 가닥 결투"] = true,
-	["고양이와 쥐의 탱고"] = true,
-	["마늘과 흡혈귀 소개팅"] = true,
+	["라면 한 가닥 싸움"] = true,
+	["고양이와 쥐의 춤"] = true,
+	["마늘과 뱀파이어 커플"] = true,
 	["자석의 밀당"] = true,
 	["달과 해의 하이파이브"] = true,
 	["우유에 빠진 쿠키"] = true,
@@ -106,14 +106,14 @@ local pairOnly: { [string]: boolean } = {
 	["풍선 안은 선인장"] = true,
 	["박치기하는 염소"] = true,
 	["춤추는 6과 7"] = true,
-	["쓰나미 피하는 오리"] = true,
+	["큰 파도에 놀란 오리"] = true,
 	["럭키블록 차는 토끼"] = true,
 	["변기 낚은 낚시꾼"] = true,
 	["손전등에 놀란 사슴"] = true,
 	["숟가락과 포크의 춤"] = true,
-	["라면 한 가닥 결투"] = true,
-	["고양이와 쥐의 탱고"] = true,
-	["마늘과 흡혈귀 소개팅"] = true,
+	["라면 한 가닥 싸움"] = true,
+	["고양이와 쥐의 춤"] = true,
+	["마늘과 뱀파이어 커플"] = true,
 	["자석의 밀당"] = true,
 	["달과 해의 하이파이브"] = true,
 	["우유에 빠진 쿠키"] = true,
@@ -132,7 +132,7 @@ local squadOnly: { [string]: boolean } = {
 	["동물 네 마리 탑"] = true,
 	["근육맨 병아리"] = true,
 	["냉장고 속 펭귄"] = true,
-	["하이힐 신은 타조"] = true,
+	["높은 구두 신은 타조"] = true,
 	["알에서 나온 용"] = true,
 	["땅속 거대 당근"] = true,
 	["패션쇼 나간 냉장고"] = true,
@@ -143,8 +143,12 @@ local squadOnly: { [string]: boolean } = {
 	["식빵 네 장의 아파트"] = true,
 }
 
+function Rules.isStory(topic: number): boolean
+	return topic >= Rules.firstStory and topic < Quick.first
+end
+
 function Rules.level(topic: number): Level
-	return if topic >= Rules.firstStory or hard[Topics[topic]] then "hard" else "easy"
+	return if Rules.isStory(topic) or hard[Topics[topic]] then "hard" else "easy"
 end
 
 function Rules.seconds(topic: number): number
@@ -160,7 +164,7 @@ end
 function Rules.storyDue(ids: { number }, recent: { [number]: { number } }): boolean
 	for _, id in ipairs(ids) do
 		local seen = recent[id]
-		if seen and #seen >= 2 and seen[#seen] < Rules.firstStory and seen[#seen - 1] < Rules.firstStory then
+		if seen and #seen >= 2 and not Rules.isStory(seen[#seen]) and not Rules.isStory(seen[#seen - 1]) then
 			return true
 		end
 	end
@@ -177,7 +181,7 @@ function Rules.pool(mode: number, random: (number) -> number, due: boolean?): { 
 		if
 			Rules.level(topic) == level
 			and (topic >= Rules.firstFunny) == funny
-			and (topic >= Rules.firstStory) == story
+			and (Rules.isStory(topic)) == story
 			and Rules.fits(topic, mode)
 		then
 			table.insert(pool, topic)
