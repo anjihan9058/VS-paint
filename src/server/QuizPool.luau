@@ -10,6 +10,7 @@ local Profile = require(script.Parent.ProfileService)
 local Rules = require(script.Parent.ProfileRules)
 local Review = require(script.Parent.ModerationService)
 local Catalog = require(script.Parent.QuizCatalog)
+local Honor = require(script.Parent.HonorRules)
 local Curation = require(script.Parent.QuizCuration)
 local Pool = {}
 local index = "quiz/references-v1"
@@ -114,8 +115,10 @@ function Pool.share(player: Player, id: string, enable: boolean): (string, any?)
 		end
 		if enable then
 			item.quizConsent = item.quizConsent or version
+			item.quizCredit = true
 		else
 			item.quizConsent = nil
+			item.quizCredit = nil
 		end
 		return "ok"
 	end)
@@ -158,7 +161,7 @@ function Pool.candidates(player: Player, roll: (number) -> number, recent: { num
 	return Catalog.list(rows, player.UserId, p, os.time(), roll, recent)
 end
 
-local function load(row: any, viewers: { [number]: any }): any
+local function load(row: any, viewers: { [number]: any }, kept: boolean?): any
 	if not Topics[row.topic] then
 		return nil
 	end
@@ -166,7 +169,7 @@ local function load(row: any, viewers: { [number]: any }): any
 	if not profiles then
 		return nil
 	end
-	local art = Catalog.reveal(row, viewers, profiles, os.time())
+	local art = Catalog.reveal(row, viewers, profiles, os.time(), kept)
 	if not art or not Review.allowed(row.id) then
 		return nil
 	end
@@ -179,6 +182,7 @@ local function load(row: any, viewers: { [number]: any }): any
 	end
 	return {
 		pixels = pixels,
+		encoded = art.pixels,
 		mode = art.mode,
 		topic = row.topic,
 		source = if row.full then "people" else "mixed",
@@ -189,10 +193,11 @@ end
 
 local function inspect(row: any, player: Player): any
 	local p = Profile.get(player.UserId)
-	if not p or not Catalog.available(row, player.UserId, p, os.time()) then
+	local kept = row.status == "flagged"
+	if not p or not Catalog.available(row, player.UserId, p, os.time(), kept) then
 		return nil
 	end
-	return load(row, { [player.UserId] = p })
+	return load(row, { [player.UserId] = p }, kept)
 end
 
 -- A drawing for when there is no entry to show: two halves that do not quite meet, like a real round.
@@ -222,17 +227,41 @@ function Pool.shared(viewers: { [number]: any }, roll: (number) -> number, recen
 	return nil
 end
 
--- Counts plaza recommendations on the entry, so well-liked drawings can be picked out later.
-function Pool.like(row: any, count: number): boolean
+-- Counts recommendations from the plaza and the hall on the entries. The hall hangs the most recommended ones.
+function Pool.cheer(votes: { { row: any, count: number } }): boolean
+	local week = Honor.week(os.time())
 	local ok = edit(function(rows)
-		local entry = Catalog.find(rows, row.id)
-		if not entry or entry.ticket ~= row.ticket then
-			return false
+		local found = false
+		for _, vote in ipairs(votes) do
+			local entry = Catalog.find(rows, vote.row.id)
+			if entry and entry.ticket == vote.row.ticket then
+				Catalog.cheer(entry, vote.count, week)
+				found = true
+			end
 		end
-		entry.likes = (entry.likes or 0) + count
-		return true
+		return found
 	end)
 	return ok
+end
+
+function Pool.like(row: any, count: number): boolean
+	return Pool.cheer({ { row = row, count = count } })
+end
+
+-- Entries for the hall, best first: of all time and of this week. Nil when the list cannot be read.
+function Pool.ranked(): ({ any }?, { any })
+	local ok, rows = Store.read(index)
+	if not ok then
+		return nil, {}
+	end
+	local list = rows or {}
+	return Catalog.ranked(list), Catalog.ranked(list, Honor.week(os.time()))
+end
+
+-- One drawing for the hall wall. Consent, blocks and reports are checked again. Blocks between a visitor and
+-- the artists are up to the caller, because one wall serves everybody.
+function Pool.exhibit(row: any): any
+	return load(row, { [0] = { blocked = {} } }, true)
 end
 
 function Pool.next(player: Player, round: any): any
@@ -316,6 +345,7 @@ function Pool.flag(row: any): boolean
 			return false
 		end
 		entry.status = "flagged"
+		entry.flaggedAt = os.time()
 		entry.ticket = fresh
 		entry.automatic = nil
 		return true

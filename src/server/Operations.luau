@@ -86,13 +86,16 @@ local function library()
 			Quiz.afterSave(player, key)
 		end
 	end)
-	Net.listen("OpenArtwork", function(player, key)
+	-- The round gallery opens every work by itself, so it asks without a message for each refusal.
+	Net.listen("OpenArtwork", function(player, key, quiet)
 		local art, m = resultFor(player, key)
 		if not art or m then
 			return
 		end
 		if not Moderation.allowed(key) then
-			Net.notice(player, "검토 중이거나 현재 열 수 없는 작품이에요.")
+			if quiet ~= true then
+				Net.notice(player, "검토 중이거나 현재 열 수 없는 작품이에요.")
+			end
 			return
 		end
 		local current = resultFor(player, key)

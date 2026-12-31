@@ -1,9 +1,9 @@
 --!strict
 -- Only references enter the quiz catalogue. Artwork stays in the participants' private profiles.
 local ProfileRules = if script then require(script.Parent.ProfileRules) else require("./ProfileRules")
-local Topics = if script
-	then require(game:GetService("ReplicatedStorage"):WaitForChild("HalfDraw").TopicRules)
-	else require("../shared/TopicRules")
+local shared = if script then game:GetService("ReplicatedStorage"):WaitForChild("HalfDraw") else nil
+local Config = if shared then require(shared.Config) else require("../shared/Config")
+local Topics = if shared then require(shared.TopicRules) else require("../shared/TopicRules")
 local Pool = {}
 local lifespan = 30 * 86400
 local capacity = 256
@@ -13,7 +13,7 @@ function Pool.entry(art: any, profiles: any, ticket: string, now: number): any
 	if (art.mode ~= 2 and art.mode ~= 4) or #art.participants ~= art.mode then
 		return nil
 	end
-	local owners, grants = {}, {}
+	local owners, grants, named = {}, {}, {}
 	for _, id in ipairs(art.participants) do
 		if id == 0 then
 			continue
@@ -35,6 +35,10 @@ function Pool.entry(art: any, profiles: any, ticket: string, now: number): any
 		end
 		table.insert(owners, id)
 		table.insert(grants, saved.quizConsent)
+		-- Only a consent given after the Hall of Fame was mentioned lets a name appear there.
+		if saved.quizCredit == true then
+			table.insert(named, id)
+		end
 	end
 	if #owners == 0 then
 		return nil
@@ -44,6 +48,7 @@ function Pool.entry(art: any, profiles: any, ticket: string, now: number): any
 		topic = art.topicId,
 		owners = owners,
 		grants = grants,
+		named = named,
 		ticket = ticket,
 		at = now,
 		status = "pending",
@@ -51,8 +56,9 @@ function Pool.entry(art: any, profiles: any, ticket: string, now: number): any
 	}
 end
 
-function Pool.available(row: any, viewer: number, profile: any, now: number): boolean
-	if row.at + lifespan <= now or table.find(row.owners, viewer) then
+-- `kept` is for drawings that hang in the Hall of Fame or wait for a second review. They outlive the quiz.
+function Pool.available(row: any, viewer: number, profile: any, now: number, kept: boolean?): boolean
+	if (not kept and row.at + lifespan <= now) or table.find(row.owners, viewer) then
 		return false
 	end
 	for _, id in ipairs(row.owners) do
@@ -64,8 +70,8 @@ function Pool.available(row: any, viewer: number, profile: any, now: number): bo
 end
 
 -- Require all authors' current consent, both directions of blocking, and the original saved work.
-function Pool.resolve(row: any, viewer: number, profile: any, profiles: any, now: number): any
-	if not Pool.available(row, viewer, profile, now) then
+function Pool.resolve(row: any, viewer: number, profile: any, profiles: any, now: number, kept: boolean?): any
+	if not Pool.available(row, viewer, profile, now, kept) then
 		return nil
 	end
 	local picture
@@ -147,11 +153,11 @@ function Pool.crowd(
 end
 
 -- The original, checked against every guest in the crowd.
-function Pool.reveal(row: any, viewers: { [number]: any }, profiles: any, now: number): any
+function Pool.reveal(row: any, viewers: { [number]: any }, profiles: any, now: number, kept: boolean?): any
 	local art = nil
 	for id, profile in pairs(viewers) do
 		if not table.find(row.owners, id) then
-			art = Pool.resolve(row, id, profile, profiles, now)
+			art = Pool.resolve(row, id, profile, profiles, now, kept)
 			if not art then
 				return nil
 			end
@@ -160,9 +166,55 @@ function Pool.reveal(row: any, viewers: { [number]: any }, profiles: any, now: n
 	return art
 end
 
+-- Recommended drawings, most first. With a week number, only what that week added counts.
+function Pool.ranked(rows: any, week: number?): { any }
+	local list = {}
+	local function score(row: any): number
+		if week then
+			return if row.week == week then row.weekLikes or 0 else 0
+		end
+		return row.likes or 0
+	end
+	for _, row in ipairs(rows) do
+		if row.status == "approved" and score(row) > 0 then
+			table.insert(list, row)
+		end
+	end
+	table.sort(list, function(a, b)
+		local left, right = score(a), score(b)
+		if left ~= right then
+			return left > right
+		end
+		-- On a tie whoever got there first keeps the place.
+		return if a.at ~= b.at then a.at < b.at else a.id < b.id
+	end)
+	return list
+end
+
+function Pool.cheer(row: any, count: number, week: number)
+	row.likes = (row.likes or 0) + count
+	row.weekLikes = (if row.week == week then row.weekLikes or 0 else 0) + count
+	row.week = week
+end
+
+-- The most recommended drawings stay on the list for the Hall of Fame.
+local function treasured(rows: any): { [string]: boolean }
+	local keep: { [string]: boolean } = {}
+	for i, row in ipairs(Pool.ranked(rows)) do
+		if i <= Config.Exhibit.Keep then
+			keep[row.id] = true
+		end
+	end
+	return keep
+end
+
 function Pool.compact(rows: any, now: number)
+	local keep = treasured(rows)
 	for i = #rows, 1, -1 do
-		if rows[i].at + lifespan <= now then
+		local row = rows[i]
+		-- One report must not take a hall drawing away for good, so it waits for its review as well.
+		local waiting = row.status == "flagged" and (row.likes or 0) > 0 and (row.flaggedAt or row.at) + lifespan > now
+		if row.at + lifespan <= now and not keep[row.id] and not waiting then
 			table.remove(rows, i)
 		end
 	end
@@ -198,6 +250,7 @@ function Pool.queue(rows: any, entry: any): boolean
 			return false
 		end
 		if existing.grants and table.concat(existing.grants, "/") == table.concat(entry.grants, "/") then
+			existing.named = entry.named
 			return true
 		end
 		if existing.status == "hold" or existing.status == "flagged" then
@@ -208,11 +261,13 @@ function Pool.queue(rows: any, entry: any): boolean
 		table.remove(rows, index)
 	end
 	if #rows >= capacity then
-		-- Rotate the oldest approved sample, never an unresolved report.
+		-- Rotate the oldest approved sample, never an unresolved report or a drawing the hall may be showing.
 		local oldest = nil
+		local keep = treasured(rows)
 		for i, item in ipairs(rows) do
 			if
 				item.status == "approved"
+				and not keep[item.id]
 				and item.at + 86400 <= entry.at
 				and (not oldest or item.at < rows[oldest].at)
 			then
