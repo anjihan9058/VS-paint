@@ -7,15 +7,16 @@ function Layout.compute(w: number, h: number, free: { left: number, right: numbe
 	local size = if small then 44 else 50
 	local gap = if small then 6 else 9
 	local pad = if small then 8 else 14
-	local quiz = if small then math.min(90, w - pad * 2 - (size + gap) * 4) else 116
-	local menu = size * 4 + gap * 4 + quiz
+	-- Three equal buttons. The rest opens from them, in a drawer right below.
+	local space = 10
+	local menu = size * 3 + space * 2
 	local wallet = if small then 126 else 166
 	local raised = free and free.height >= size + 6 and math.min(w, free.right) - free.left >= menu + pad * 2
 	local right = math.floor(if raised and free then math.min(w, free.right) else w) - pad
 	local top = if raised and free then -math.floor((free.height + size) / 2) else pad
-	local stack = right - menu - gap - wallet < (if raised and free then free.left else 0) + pad
+	local stack = right - menu - space - wallet < (if raised and free then free.left else 0) + pad
 	local y = math.max(pad, top + size + gap + 3)
-	local moneyX = if stack then right - wallet else right - menu - gap - wallet
+	local moneyX = if stack then right - wallet else right - menu - space - wallet
 	local moneyY = if stack then y else top + math.floor((size - 36) / 2)
 	if stack then
 		y += 43
@@ -46,20 +47,24 @@ function Layout.compute(w: number, h: number, free: { left: number, right: numbe
 	local peek = if tall
 		then { x = 8, y = y, w = w - 16, h = math.min(w - 16, room) }
 		else { x = 14, y = y, w = math.min(360, room * 2, math.floor(w * 0.48)), h = math.min(180, room) }
+	local function drawer(count: number, want: number): { x: number, y: number, w: number, h: number, tile: number }
+		local tile = math.min(want, math.floor((w - 16 - 14 - (count - 1) * space) / count))
+		local width = tile * count + (count - 1) * space + 14
+		return { x = right - width, y = top + size + 9, w = width, h = size + 18, tile = tile }
+	end
 	return {
 		-- How far up a page may reach: beside the Roblox buttons, when there is room.
 		rise = if free then free.height else 0,
 		tall = tall,
 		head = head,
-		together = { x = right - 148, y = y, w = 148, h = 44 },
+		quizzes = drawer(2, 146),
+		more = drawer(3, 72),
 		peek = peek,
 		answer = answer,
-		quizX = right - menu,
-		quizW = quiz,
-		menuX = right - menu + quiz + gap,
+		menuX = right - menu,
 		menuY = top,
 		size = size,
-		gap = gap,
+		gap = space,
 		moneyX = moneyX,
 		moneyY = moneyY,
 		wallet = wallet,

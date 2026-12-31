@@ -12,6 +12,12 @@
 
 ## 현재 상태
 
+2027-01-01 05:10:20 KST · `claude/project-thread-qqroli` · 기준 `0180677` · [#26](https://github.com/anjihan9058/VS-paint/pull/26)
+
+- 로비 위쪽 버튼은 `LobbyController`의 `topMenu`에 있다. 펼친 칸의 이름은 `app.drawer`에 남고, 다른 화면을 열거나 대기를 시작하면 비운다. Studio에서 퀴즈와 메뉴를 열고 광장을 눌러 닫히는지, 책상에 앉으면 사라지는지 본다.
+
+## 이전 점검
+
 2027-01-01 05:01:49 KST · `claude/project-thread-3e5h3w` · 기준 `0180677` · [#22](https://github.com/anjihan9058/VS-paint/pull/22)
 
 - 아이폰은 자판이 뜰 때 화면 전체를 밀어 올린다. 밀린 양은 `QuizBoardController`의 `pushed`가 계산하고 `LobbyLayout.typing`이 보이는 부분에 배치한다. 다음은 아이폰 가로·세로와 안드로이드에서 답 칸을 눌러 보는 것이다. 메뉴의 **그림 퀴즈** 답 칸은 고치지 않았으니 같은 문제가 있는지 함께 본다.

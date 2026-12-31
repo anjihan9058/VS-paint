@@ -239,6 +239,7 @@ function app.open(page: string, about: any)
 		app.workId = nil
 	end
 	app.page = page
+	app.drawer = nil
 	app.report = nil
 	app.render()
 end
