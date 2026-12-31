@@ -4,7 +4,7 @@
 
 같은 주제를 서로 보지 않고 나눠 그린 다음 한 장으로 공개하는 Roblox 협동 그림 게임입니다. 쉬운 주제는 25초, 어려운 주제는 60초이고 그리기 전에 화면에 알려 줍니다. 모든 참가자는 128×128 정사각형을 한 장씩 받습니다. 완성하면 2인은 256×128, 4인은 256×256으로 이어집니다. 1픽셀 펜부터 레이어까지 모든 그리기 도구가 무료입니다. 상점의 장식은 원본 픽셀을 바꾸지 않습니다.
 
-[‘숟가락과 포크의 춤’ 16초 영상](docs/discovery/half-draw-dance-ko.mp4) · [소개 이미지와 한영 문구](docs/discovery/README.md) · [신규 꾸미기 17종의 획득 조건](docs/SHOWPIECES.md)
+[상세 페이지용 40초 가로 영상](docs/discovery/half-draw-global-40s.mp4) · [‘숟가락과 포크의 춤’ 16초 영상](docs/discovery/half-draw-dance-ko.mp4) · [소개 이미지와 한영 문구](docs/discovery/README.md) · [신규 꾸미기 17종의 획득 조건](docs/SHOWPIECES.md)
 
 주제 150개 중 25초 판은 ‘졸린 별’처럼 짧게 그릴 수 있는 소재를, 60초 판은 ‘라면 한 가닥 결투’나 ‘식빵 네 장의 아파트’처럼 합치면 웃긴 장면을 주로 고릅니다. 60초 판에서는 웃긴 주제를 95% 확률로 뽑습니다.
 
@@ -76,9 +76,10 @@ Roblox에서 함께 그리려면 아래 개발 절차로 장소 파일을 빌드
 
 ~~~sh
 rokit install
-stylua --check --verify src tests tools/PromoDance.luau tools/RenderCrests.luau
-selene src tests tools/PromoDance.luau tools/RenderCrests.luau
+stylua --check --verify src tests tools/PromoDance.luau tools/RenderCrests.luau tools/ReelBoards.luau tools/RenderReel.luau
+selene src tests tools/PromoDance.luau tools/RenderCrests.luau tools/ReelBoards.luau tools/RenderReel.luau
 lune run tests/run.luau
+lune run tools/RenderReel.luau
 node tools/PassIcons.mjs
 node tools/BakeCrests.mjs --check
 rojo build default.project.json -o dist/HalfDraw.rbxlx
@@ -94,6 +95,7 @@ rojo serve default.project.json
 | src/client | StarterPlayer/StarterPlayerScripts/HalfDraw |
 | tests | Lune 전용 테스트. 플레이어에게 복제하지 않음 |
 | tools/RenderCrests.luau, tools/BakeCrests.mjs | [칭호 그림 생성 및 검증](docs/SHOWPIECES.md) |
+| tools/RenderReel.luau, tools/ReelBoards.luau | 상세 페이지용 그림 재생과 합성 검증. [사용법](docs/discovery/README.md#재촬영과-원본-확인) |
 | tools/PromoDance.luau | [Studio 광고 촬영용](docs/discovery/README.md). 장소 파일에 포함하지 않음 |
 | tools/PassIcons.mjs | 도구·그림판 상품 아이콘 7개. node tools/PassIcons.mjs로 PNG 재생성 |
 
