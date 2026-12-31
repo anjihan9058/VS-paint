@@ -159,7 +159,7 @@ local function draw(app: any)
 		UI.mark(sheet, "quiz", w / 2 - 95, h * 0.13, 190, UI.lilac)
 		UI.text(
 			sheet,
-			if pulled then T("다음 그림을 준비하고 있어요") else T("이 그림의 제목은 뭘까요?"),
+			if pulled then T("다음 그림 가져오는 중") else T("이 그림 뭘까?"),
 			20,
 			h * 0.52,
 			w - 40,
@@ -170,7 +170,7 @@ local function draw(app: any)
 			sheet,
 			if pulled
 				then T("신고된 그림은 가리고 다시 확인해요.")
-				else T("의자에 앉으면 시작해요. 제목을 가장 먼저 맞히면 1등!"),
+				else T("앉으면 바로 시작! 먼저 맞히면 1등"),
 			20,
 			h * 0.68,
 			w - 40,
@@ -179,7 +179,7 @@ local function draw(app: any)
 			UI.muted
 		)
 		if not pulled then
-			UI.text(sheet, T("빈자리는 게임 친구(봇)가 채워요"), 20, h * 0.8, w - 40, 40, 26, UI.muted)
+			UI.text(sheet, T("빈자리엔 봇이 앉아요"), 20, h * 0.8, w - 40, 40, 26, UI.muted)
 		end
 		return
 	end
@@ -239,7 +239,7 @@ local function draw(app: any)
 		UI.text(slot, score, side - 116, 0, 108, tall, 36, tone)
 	end
 	if #q.scores == 0 then
-		UI.text(sheet, T("아무도 답하지 않았어요"), x, top + 20, side, row, 32, UI.muted)
+		UI.text(sheet, T("아무도 안 썼어요"), x, top + 20, side, row, 32, UI.muted)
 	end
 end
 
@@ -352,8 +352,8 @@ local function field(app: any, card: Frame, w: number, q: any, typing: (boolean)
 	box.TextSize = 19
 	box.TextXAlignment = Enum.TextXAlignment.Left
 	box.PlaceholderText = if q.today >= Q.Daily
-		then T("제목을 써 보세요")
-		else T("제목 쓰기 · 1등 ") .. Config.QuizPlaza.First .. T("코인")
+		then T("뭘까?")
+		else T("뭘까? 1등은 ") .. Config.QuizPlaza.First .. T("코인")
 	box.PlaceholderColor3 = UI.muted
 	box.BackgroundTransparency = 1
 	box.ClipsDescendants = true
@@ -440,9 +440,7 @@ local function field(app: any, card: Frame, w: number, q: any, typing: (boolean)
 			pill.Visible = false
 			UI.place(slot, 4, 4, w - 8, 44)
 			slot.BackgroundColor3 = medals[q.place] or UI.mint
-			local cheer = if q.place == 1
-				then T("정답! 내가 1등이에요")
-				else T("정답! ") .. q.place .. T("등이에요")
+			local cheer = if q.place == 1 then T("정답! 내가 1등!") else T("정답! ") .. q.place .. T("등!")
 			UI.text(slot, cheer, 8, 0, w - 24, 44, 22)
 			if not app.settings.reduce then
 				Effects.confetti(card, w / 2, 0, 190)
@@ -543,7 +541,7 @@ function Board.strip(app: any, layout: any, down: number, menus: { GuiObject }):
 		end
 	)
 	join.Visible = false
-	local note = UI.text(join, T("빈자리는 게임 친구(봇)가 채워요"), -20, 50, 230, 18, 13, UI.white)
+	local note = UI.text(join, T("빈자리엔 봇이 앉아요"), -20, 50, 230, 18, 13, UI.white)
 	UI.sticker(note, 2)
 	-- Typing on the glass covers the lower half. If the keyboard never says where it starts, take a little over half.
 	local function edge(): number
@@ -833,8 +831,8 @@ function Board.strip(app: any, layout: any, down: number, menus: { GuiObject }):
 		end
 		if not q or q.phase == "idle" or q.phase == "pulled" then
 			mark.Text, badge.BackgroundColor3 = "?", UI.lilac
-			say(T("그림을 고르고 있어요"))
-			tip.Text = T("곧 큰 종이에 그림이 나와요.")
+			say(T("그림 고르는 중"))
+			tip.Text = T("잠깐만!")
 			return true
 		end
 		local exact = math.max(0, q.deadline - workspace:GetServerTimeNow())
@@ -859,11 +857,11 @@ function Board.strip(app: any, layout: any, down: number, menus: { GuiObject }):
 				ranks(6, 4, if filming and not writing then math.min(margin - 14, 170) else 0)
 			end
 			if q.mine then
-				say(T("내가 그린 그림이에요!"))
-				tip.Text = T("누가 맞힐지 지켜봐요.")
+				say(T("내 그림이다!"))
+				tip.Text = T("누가 맞힐까?")
 			elseif q.hidden then
-				say(T("이 그림은 볼 수 없어요"))
-				tip.Text = left .. T("초 뒤 다음으로 넘어가요.")
+				say(T("볼 수 없는 그림"))
+				tip.Text = left .. T("초 뒤 다음 그림")
 			elseif left ~= lastCount and left <= 3 and left > 0 and not q.place then
 				Sound.play("count")
 			end
@@ -872,20 +870,18 @@ function Board.strip(app: any, layout: any, down: number, menus: { GuiObject }):
 			badge.BackgroundColor3 = if q.place then medals[q.place] or UI.mint else UI.faint
 			local first = q.scores[1]
 			local own = if q.mine
-				then T("내가 그린 그림이에요!")
+				then T("내 그림이다!")
 				elseif q.place == 1 then (if (app.quizStreak or 0) > 1
 					then app.quizStreak .. T("연속 1등!")
 					else T("1등!")) .. (if q.paid > 0 then "  +" .. q.paid .. T("코인") else "")
 				elseif q.place then q.place .. T("등!")
-				elseif q.near then (if q.near >= 75 then T("아까워요! ") else T("가장 비슷한 답 "))
-					.. q.near
-					.. "%"
-				else T("다음 문제에 도전해 보세요")
+				elseif q.near then (if q.near >= 75 then T("아깝다! ") else T("최고 ")) .. q.near .. "%"
+				else T("다음 판엔 꼭!")
 			local other = if q.place ~= 1 and first and first.place then T("1등은 ") .. Show.name(first) else ""
 			-- From a desk the answer is in big letters on the board already.
 			say(if filming then own else T("정답은 ") .. Topics[q.answer])
 			tip.Text = if filming
-				then (if other == "" then T("곧 다음 그림이 나와요") else other)
+				then (if other == "" then T("다음 그림 가자!") else other)
 				elseif other == "" then own
 				else own .. "  ·  " .. other
 		end

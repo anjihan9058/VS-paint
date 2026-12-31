@@ -179,12 +179,16 @@ end
 -- The guesses a bot makes while the clock runs. They get warmer, and stop short of the answer.
 function Quiz.warm(duration: number, roll: (number) -> number): { { at: number, near: number } }
 	local steps = {}
-	local near = 22 + roll(26)
-	local at = duration * (0.12 + roll(12) / 100)
-	for _ = 1, 1 + roll(2) do
+	-- Some write at once and some look for a long time. The next try can follow right away or much later.
+	local near = 8 + roll(48)
+	local at = duration * (0.09 + roll(30) / 100)
+	for i = 1, 1 + roll(3) do
+		if i > 2 and at > duration * 0.95 then
+			break
+		end
 		table.insert(steps, { at = at, near = near })
-		near = math.min(95, near + 8 + roll(22))
-		at += duration * (0.12 + roll(16) / 100)
+		near = math.min(94 + i, near + 2 + roll(34))
+		at += duration * (0.05 + roll(30) / 100)
 	end
 	return steps
 end

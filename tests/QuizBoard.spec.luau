@@ -87,6 +87,7 @@ local function setup(row: any): any
 		TopicRules = Theme,
 		QuizAnswer = Answer,
 		PlazaQuiz = {
+			names = { "가", "나", "다" },
 			arrange = function(places)
 				world.places = places
 			end,

@@ -17,10 +17,24 @@ Place.desks = table.freeze({
 	{ x = -22.9, z = 20 },
 	{ x = 22.9, z = 20 },
 })
--- Made-up names for whoever fills an empty desk. Nobody's real name.
-Place.friends = table.freeze({ "말랑콩떡", "졸린감자", "구름빵이" })
--- What people can react with. The number travels, never any text.
-Place.faces = table.freeze({ "😆", "😭", "🤔" })
+-- Nicknames for the three who fill empty desks. Each server picks its own. Roblox usernames have no Korean letters
+-- and no spaces, so none of these can be anybody's, in either language.
+Place.friends = table.freeze({
+	"배고픈사람",
+	"감튀도둑",
+	"민초단장",
+	"잠와죽겠음",
+	"초코우유",
+	"그림못그림",
+	"한입만",
+	"공부하기싫다",
+	"떡볶이2인분",
+	"엄마몰래겜중",
+	"발로그림",
+	"라면물올림",
+})
+-- What people can react with: laughing, crying, wondering. The number travels, never any text.
+Place.faces = 3
 -- Somebody this close to a stool has that desk.
 Place.reach = 5
 Place.colors = table.freeze({ "FFC845", "5AA9F7", "B48CF2", "4FCFAE", "FF7A59", "FF8FB8", "4FCFAE", "FFC845" })

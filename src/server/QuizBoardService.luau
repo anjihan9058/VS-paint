@@ -189,9 +189,9 @@ local function fill(show: any)
 			people += 1
 		end
 	end
-	local want = math.clamp(P.Fill - people, 0, #Place.friends)
+	local want = math.clamp(P.Fill - people, 0, #Plaza.names)
 	local places = {}
-	for i = 1, #Place.friends do
+	for i = 1, #Plaza.names do
 		places[i] = 0
 	end
 	local function free(desk: number): boolean
@@ -210,8 +210,9 @@ local function fill(show: any)
 			end
 		end
 		if places[i] > 0 then
-			show.entries[-i] = { name = Place.friends[i] }
-			show.bots[i] = Rules.warm(show.duration, roll)
+			show.entries[-i] = { name = Plaza.names[i] }
+			-- Now and then somebody has no idea and writes nothing.
+			show.bots[i] = if roll(9) == 9 then {} else Rules.warm(show.duration, roll)
 		end
 	end
 	posts = places
@@ -495,7 +496,14 @@ end
 -- One of three faces for everybody nearby to see. Only its number travels.
 local function react(p: Player, face: any)
 	local entry = current and current.entries[p.UserId]
-	if type(face) ~= "number" or not Place.faces[face] or not entry or not crowd(Place.radius)[p] then
+	if
+		type(face) ~= "number"
+		or face % 1 ~= 0
+		or face < 1
+		or face > Place.faces
+		or not entry
+		or not crowd(Place.radius)[p]
+	then
 		return
 	end
 	if felt[p] and clock() - felt[p] < P.React then

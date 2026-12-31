@@ -6,6 +6,14 @@ local Place = require(Shared.QuizPlaza)
 local Build = require(script.Parent.Build)
 local Props = require(script.Parent.PlazaProps)
 local Quiz = {}
+-- Who fills the empty desks on this server.
+Quiz.names = {} :: { string }
+do
+	local pool, rng = table.clone(Place.friends), Random.new()
+	for i = 1, 3 do
+		Quiz.names[i] = table.remove(pool, rng:NextInteger(1, #pool)) :: string
+	end
+end
 local seats: { Seat } = {}
 local bots: { Model } = {}
 local V = Vector3.new
@@ -248,7 +256,7 @@ local styles: { any } = {
 -- They have a name over the head like everybody else. The resting board tells how empty desks get filled.
 local function avatar(i: number)
 	local model = Instance.new("Model")
-	model.Name = Place.friends[i]
+	model.Name = Quiz.names[i]
 	local at, look = C(0, 0, 0), styles[i]
 	local plaza = Build.root
 	Build.root = model
@@ -404,7 +412,7 @@ function Quiz.build()
 	for i in ipairs(Place.desks) do
 		desk(base, i)
 	end
-	for i in ipairs(Place.friends) do
+	for i in ipairs(Quiz.names) do
 		avatar(i)
 	end
 	Quiz.arrange({ 1, 2, 5 })

@@ -20,14 +20,18 @@ type Friend = {
 	head: BasePart,
 	torso: BasePart?,
 	parts: { { part: BasePart, at: CFrame, limb: string } },
-	mood: number,
-	bubble: number,
+	-- Where the head turns to and where it is now: up, sideways, tilt. `pen` is how much they are writing.
+	aim: Vector3,
+	pose: Vector3,
+	pen: number,
+	writes: boolean,
+	next: number,
 }
 type Sign = { model: Model, at: CFrame, parts: { { part: BasePart, at: CFrame } }, x: number, z: number, delay: number }
 
 local friends: { [number]: Friend } = {}
 local signs: { Sign } = {}
-local cast: { { model: Model, at: CFrame, friend: boolean, delay: number } } = {}
+local cast: { { model: Model, at: CFrame, friend: boolean, delay: number, pace: number } } = {}
 local set: Model? = nil
 local token = ""
 local staged = false
@@ -46,7 +50,7 @@ function Show.friend(index: number, head: BasePart)
 	if label then
 		label.Text = T(label.Text)
 	end
-	friends[index] = { head = head, torso = nil, parts = {}, mood = rng:NextNumber(0, 9), bubble = 0 }
+	friends[index] = { head = head, torso = nil, parts = {}, aim = V(), pose = V(), pen = 0, writes = false, next = 0 }
 end
 
 -- Those who fill a seat have a name in both languages. Everybody else's name stays as it is.
@@ -135,7 +139,7 @@ local function sign(parent: Model, q: any, line: any, desk: number, delay: numbe
 		UI.text(gui, if line.place then T("정답!") else (line.near or 0) .. "%", 10, h - 36, w - 20, 32, 25, tone)
 	elseif line.near then
 		UI.text(gui, line.near .. "%", 10, 4, w - 20, h - 38, 54)
-		local note = if line.near >= P.CloseNear then T("아까워요!") else T("땡!")
+		local note = if line.near >= P.CloseNear then T("아깝다!") else T("땡!")
 		UI.text(gui, note, 10, h - 37, w - 20, 32, 25, UI.ink2)
 	else
 		UI.text(gui, "...", 10, 10, w - 20, h - 34, 60, UI.muted)
@@ -287,7 +291,10 @@ local function theatre(q: any)
 			local top = floor * C(0, step.Size.X + tall, 0) * CFrame.Angles(0, math.pi, 0)
 			model:PivotTo(top)
 			model.Parent = holder
-			table.insert(cast, { model = model, at = top, friend = line.id < 0, delay = i * 0.13 })
+			table.insert(
+				cast,
+				{ model = model, at = top, friend = line.id < 0, delay = i * 1.3, pace = rng:NextNumber(4, 6.4) }
+			)
 		end
 		local tag = Instance.new("BillboardGui")
 		tag.Name = "QuizWinnerName"
@@ -346,31 +353,46 @@ end
 
 local neck, shoulder = C(0, 1.1, 0), { Left = C(-1.4, 0.7, 0), Right = C(1.4, 0.7, 0) }
 
--- People at a desk look up at the drawing, down at their paper, and write. Nobody sits perfectly still.
-local function fidget(q: any, now: number, parts: { BasePart }, frames: { CFrame })
+-- People at a desk glance at the drawing, at each other and at their paper, for as long as they feel like,
+-- and write in short bursts. Everybody does it at their own moments.
+local function fidget(q: any, now: number, step: number, parts: { BasePart }, frames: { CFrame })
 	local thinking = q ~= nil and q.phase == "question"
 	for _, friend in pairs(friends) do
 		if friend.head.Position.Y < -20 or not pieces(friend) then
 			continue
 		end
+		if now > friend.next then
+			local dice = rng:NextNumber()
+			friend.writes = thinking and not friend.writes and dice < 0.45
+			if friend.writes then
+				friend.aim = V(-0.34, rng:NextNumber(-0.12, 0.12), rng:NextNumber(-0.05, 0.05))
+				friend.next = now + rng:NextNumber(0.7, 2.6)
+			elseif dice > 0.82 then
+				-- A look at whoever sits beside them.
+				friend.aim =
+					V(rng:NextNumber(-0.05, 0.05), (if dice > 0.91 then 1 else -1) * rng:NextNumber(0.5, 0.95), 0)
+				friend.next = now + rng:NextNumber(0.5, 1.4)
+			else
+				friend.aim = V(rng:NextNumber(0.02, 0.2), rng:NextNumber(-0.16, 0.16), rng:NextNumber(-0.09, 0.09))
+				friend.next = now + rng:NextNumber(1, 5)
+			end
+		end
+		friend.pose = friend.pose:Lerp(friend.aim, 1 - math.exp(-9 * step))
+		friend.pen += ((if friend.writes then 1 else 0) - friend.pen) * (1 - math.exp(-10 * step))
 		local torso = (friend.torso :: BasePart).CFrame
-		local t = now + friend.mood * 7
-		local writing = thinking and math.sin(t * 0.43) + math.sin(t * 0.29) > 0.35
-		-- Eases between the two instead of snapping.
-		friend.bubble += ((if writing then 1 else 0) - friend.bubble) * 0.12
-		local down = friend.bubble
-		local nod = (1 - down) * (0.1 + math.sin(t * 0.9) * 0.05) - down * 0.3
-		local look = (1 - down) * math.sin(t * 0.37) * 0.32
-		local top = torso * neck * CFrame.Angles(nod, look, math.sin(t * 0.5) * 0.04) * neck:Inverse()
-		local stroke = down * math.sin(t * 9)
+		local top = torso * neck * CFrame.Angles(friend.pose.X, friend.pose.Y, friend.pose.Z) * neck:Inverse()
+		-- Two uneven strokes on top of each other, as a hand makes them.
+		local stroke = friend.pen * (math.sin(now * 13) * 0.6 + math.sin(now * 7.3) * 0.4)
 		for _, item in ipairs(friend.parts) do
 			local at = top
 			if item.limb == "Right" then
 				local joint = shoulder.Right
-				at = torso * joint * CFrame.Angles(down * -0.08 + stroke * 0.035, stroke * 0.06, 0) * joint:Inverse()
+				at = torso
+					* joint
+					* CFrame.Angles(friend.pen * -0.08 + stroke * 0.03, stroke * 0.06, 0)
+					* joint:Inverse()
 			elseif item.limb == "Left" then
-				local joint = shoulder.Left
-				at = torso * joint * CFrame.Angles(math.sin(t * 0.8) * 0.025, 0, 0) * joint:Inverse()
+				at = torso
 			end
 			table.insert(parts, item.part)
 			table.insert(frames, at * item.at)
@@ -421,10 +443,11 @@ function Show.step(app: any, near: boolean)
 	end
 	-- Thirty times a second is plenty for this.
 	if now - last > 1 / 30 and not app.settings.reduce then
+		local step = math.min(now - last, 0.2)
 		last = now
-		fidget(q, now, parts, frames)
+		fidget(q, now, step, parts, frames)
 		for _, star in ipairs(cast) do
-			local hop = math.abs(math.sin((now + star.delay) * 5.2)) * (if star.friend then 0.75 else 0.3)
+			local hop = math.abs(math.sin(now * star.pace + star.delay)) * (if star.friend then 0.75 else 0.3)
 			star.model:PivotTo(star.at * C(0, hop, 0))
 		end
 	end
@@ -513,9 +536,44 @@ function Show.turnedIn(parent: Instance, x: number, y: number, w: number): (scor
 	end
 end
 
+-- A face in the style of the game, drawn from plain shapes: laughing, crying or wondering.
+function Show.mood(parent: Instance, index: number, x: number, y: number, size: number)
+	local face = UI.box(parent, x, y, size, size, UI.gold, size / 2)
+	UI.outline(face, math.max(2, size * 0.07))
+	local function dash(cx: number, cy: number, w: number, h: number, turn: number, color: Color3?)
+		local bar =
+			UI.box(face, size * (cx - w / 2), size * (cy - h / 2), size * w, size * h, color or UI.ink, size * h / 2)
+		bar.Rotation = turn
+	end
+	if index == 1 then
+		-- Eyes squeezed shut and a wide open mouth.
+		UI.box(face, size * 0.25, size * 0.4, size * 0.5, size * 0.42, UI.ink, size * 0.21)
+		UI.box(face, size * 0.35, size * 0.69, size * 0.3, size * 0.1, UI.coral, size * 0.05)
+		UI.box(face, size * 0.2, size * 0.38, size * 0.6, size * 0.17, UI.gold)
+		for _, side in ipairs({ -1, 1 }) do
+			dash(0.5 + side * 0.23, 0.32, 0.22, 0.08, side * -26)
+			dash(0.5 + side * 0.23, 0.42, 0.22, 0.08, side * 26)
+		end
+	elseif index == 2 then
+		-- Streams of tears.
+		for _, side in ipairs({ -1, 1 }) do
+			UI.box(face, size * (0.5 + side * 0.23 - 0.07), size * 0.43, size * 0.14, size * 0.44, UI.sky, size * 0.05)
+			dash(0.5 + side * 0.23, 0.42, 0.24, 0.075, side * 12)
+		end
+		UI.box(face, size * 0.4, size * 0.6, size * 0.2, size * 0.2, UI.ink, size * 0.1)
+	else
+		-- One eyebrow up, mouth to the side.
+		dash(0.3, 0.45, 0.11, 0.15, 0)
+		dash(0.68, 0.45, 0.11, 0.15, 0)
+		dash(0.28, 0.3, 0.22, 0.07, 6)
+		dash(0.7, 0.23, 0.22, 0.07, -16)
+		dash(0.56, 0.7, 0.26, 0.075, -12)
+	end
+end
+
 -- The three faces to react with. Pressing one shows it to everybody around.
 function Show.reactions(app: any, parent: Instance, x: number, y: number, across: boolean)
-	for i, face in ipairs(Place.faces) do
+	for i = 1, Place.faces do
 		local dx, dy = if across then (i - 1) * 48 else 0, if across then 0 else (i - 1) * 48
 		local button = UI.button(parent, "", x + dx, y + dy, 44, 44, UI.white, function()
 			app.send("QuizPlaza", "react", i)
@@ -525,15 +583,14 @@ function Show.reactions(app: any, parent: Instance, x: number, y: number, across
 		if round then
 			round.CornerRadius = UDim.new(0, 22)
 		end
-		UI.text(button, face, 0, 0, 44, 42, 25)
+		Show.mood(button, i, 7, 6, 30)
 	end
 end
 
 -- Somebody's face over their head, and for people whose head is out of view a line at the side.
 function Show.react(app: any, parent: Instance?, id: number, name: string, index: number)
-	local face = Place.faces[index]
 	local head = Show.head(id)
-	if not face or app.state.state ~= "Lobby" then
+	if app.state.state ~= "Lobby" then
 		return
 	end
 	if head and parent then
@@ -547,7 +604,7 @@ function Show.react(app: any, parent: Instance?, id: number, name: string, index
 		gui.ResetOnSpawn = false
 		local bubble = UI.box(gui, 5, 5, 46, 46, UI.white, 23)
 		UI.outline(bubble, 2.5)
-		UI.text(bubble, face, 0, 0, 46, 46, 28)
+		Show.mood(bubble, index, 6, 6, 34)
 		gui.Parent = parent
 		if not app.settings.reduce then
 			Effects.pop(bubble, 0.4)
@@ -564,7 +621,7 @@ function Show.react(app: any, parent: Instance?, id: number, name: string, index
 		local pill = UI.box(tray, tray.Size.X.Offset - w, 0, w, 32, UI.white, 16)
 		UI.outline(pill, 2.5)
 		UI.text(pill, who, 12, 0, w - 50, 32, 16)
-		UI.text(pill, face, w - 38, 0, 32, 32, 21)
+		Show.mood(pill, index, w - 34, 4, 24)
 		if not app.settings.reduce then
 			Effects.pop(pill, 0.7)
 		end
@@ -581,9 +638,9 @@ function Show.chatter(app: any, parent: Instance?)
 		return
 	end
 	for _, line in ipairs(q.scores) do
-		if line.id < 0 and rng:NextInteger(1, 100) <= 38 then
+		if line.id < 0 and rng:NextInteger(1, 100) <= 28 then
 			local index = if line.place then 1 elseif (line.near or 0) >= P.CloseNear then 2 else rng:NextInteger(1, 3)
-			task.delay(rng:NextNumber(0.8, 3), function()
+			task.delay(rng:NextNumber(0.6, 6), function()
 				if app.quizBoard == q then
 					Show.react(app, parent, line.id, line.name, index)
 				end
@@ -655,7 +712,7 @@ local function ranking(app: any, q: any, layer: Frame, foot: number, rise: numbe
 		UI.text(card, T("내 순위"), w / 2 - 92, 24, 88, 32, 20)
 		UI.text(card, T("%d위"):format(after[me]), w / 2 + 2, 22, 80, 36, 31, Color3.fromHex("E4572E"), true)
 	else
-		UI.text(card, T("이번 순위"), 10, 24, w - 20, 32, 21)
+		UI.text(card, T("지금 순위"), 10, 24, w - 20, 32, 21)
 	end
 	local gainX, totalX = w - 150, w - 76
 	for _, cell in ipairs({
@@ -742,7 +799,7 @@ function Show.hud(app: any, q: any, parent: Instance, foot: number, rise: number
 		local top = if tall then 26 else 6 - math.min(rise, 24)
 		local size = if tall then 38 else 36
 		if part == "reveal" then
-			local text = if won then T("정답자가 나왔어요!") else T("아쉽지만 정답자가 없어요")
+			local text = if won then T("정답자 등장!") else T("헉, 다 틀렸다!")
 			local label = banner(layer, text, 8, top, app.w - 16, size, if won then UI.gold else UI.white)
 			if not app.settings.reduce then
 				Effects.pop(label, 0.6)
@@ -783,9 +840,7 @@ function Show.hud(app: any, q: any, parent: Instance, foot: number, rise: number
 				16
 			)
 			local score = T("+%d점"):format(line.gain)
-			local who = if own
-				then T("%d등으로 맞혔어요!"):format(line.place)
-				else T("1등  ") .. Show.name(line)
+			local who = if own then T("%d등!"):format(line.place) else T("1등  ") .. Show.name(line)
 			UI.text(card, score, 8, 4, w - 16, 44, 36, Color3.fromHex("E4572E"))
 			UI.text(card, who, 8, 49, w - 16, 26, 18)
 			if own and q.paid > 0 then
