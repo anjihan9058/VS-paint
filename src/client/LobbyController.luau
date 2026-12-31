@@ -218,12 +218,16 @@ local function lobbyHud(app: any): any
 		purse.Name = "Wallet"
 		table.insert(menus, purse)
 		UI.outline(purse, 1.5, UI.white)
-		local half = r.wallet / 2
-		for i, value in ipairs({ app.profile.coins, app.profile.stats.likes or 0 }) do
-			local x = (i - 1) * half + 5
+		-- The longer number gets more of the pill, and both get smaller before one is cut off.
+		local values = { tostring(app.profile.coins), tostring(app.profile.stats.likes or 0) }
+		local room, digits = r.wallet - 66, math.max(2, #values[1] + #values[2])
+		local x = 5
+		for i, value in ipairs(values) do
 			local badge = UI.box(purse, x, 6, 24, 24, if i == 1 then UI.gold else UI.coral, 12)
 			UI.mark(badge, if i == 1 then "star" else "thumb", 5, 5, 14)
-			UI.text(purse, tostring(value), x + 25, 0, half - 34, 36, 16, UI.white)
+			local span = math.floor(room * #value / digits)
+			UI.text(purse, value, x + 26, 0, span, 36, math.clamp(math.floor(room / digits / 0.66), 9, 16), UI.white)
+			x += span + 31
 		end
 	end
 	local trial = trialBanner(app) or borrowBanner(app)

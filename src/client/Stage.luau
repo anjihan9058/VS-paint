@@ -127,7 +127,9 @@ function Stage.figure(
 			for i = 1, 3 do
 				local id = ids[i]
 				if id and not Meshes.ready(id) and view.Parent then
-					Meshes.prepare(id)
+					Meshes.prepare(id, false, function()
+						return view.Parent ~= nil
+					end)
 					changed = true
 				end
 			end

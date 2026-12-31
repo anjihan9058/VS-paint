@@ -137,7 +137,17 @@ local function put(player: Player)
 		showy = showy or Meshes.sculpted(worn[i], far)
 	end
 	local hinges = hingesOf(character:FindFirstChild("HalfDrawCostume"))
-	looks[player] = { undo = undo, character = character, hinges = hinges, far = far, showy = showy }
+	local look = { undo = undo, character = character, hinges = hinges, far = far, showy = showy }
+	looks[player] = look
+	-- Something had to stay plain for want of memory.
+	local again = Meshes.again(worn, far)
+	if again then
+		task.delay(again + 0.5, function()
+			if looks[player] == look and player.Parent == Players then
+				put(player)
+			end
+		end)
+	end
 end
 
 -- Sorts wearers by distance and swaps the ones that crossed the line.

@@ -120,8 +120,8 @@ local function sign(parent: Model, q: any, line: any, desk: number, delay: numbe
 	local at = base * C(spot.x, 0, spot.z) * CFrame.Angles(0, -rad(Place.turn(desk)), 0)
 	-- On the front edge of the desk, leaning back a little, with the face of its owner above it.
 	at *= C(0, 4.72, -4.7) * CFrame.Angles(rad(9), 0, 0)
-	local back = block(model, "QuizSignFrame", V(4.7, 2, 0.16), UI.ink)
-	local sheet = block(model, "QuizSignSheet", V(4.4, 1.7, 0.2), color)
+	local back = block(model, "QuizSignFrame", V(5.9, 2, 0.16), UI.ink)
+	local sheet = block(model, "QuizSignSheet", V(5.6, 1.7, 0.2), color)
 	local gui = Instance.new("SurfaceGui")
 	gui.Name = "QuizSignText"
 	gui.Face = Enum.NormalId.Front
@@ -129,12 +129,12 @@ local function sign(parent: Model, q: any, line: any, desk: number, delay: numbe
 	gui.PixelsPerStud = 60
 	gui.LightInfluence = 0
 	gui.Parent = sheet
-	local w, h = 264, 102
+	local w, h = 336, 102
 	local words = if line.place then Topics[q.answer] elseif mine and q.sent then q.sent else nil
 	if words then
 		local text = UI.text(gui, words, 8, 5, w - 16, h - 38, 44)
 		text.AutoLocalize = false
-		UI.wrap(text, if (utf8.len(words) or 0) > 9 then 22 else 44)
+		UI.wrap(text, if (utf8.len(words) or 0) > 9 then 27 else 44)
 		local tone = if line.place then UI.ink else UI.ink2
 		UI.text(gui, if line.place then T("정답!") else (line.near or 0) .. "%", 10, h - 36, w - 20, 32, 25, tone)
 	elseif line.near then
@@ -196,7 +196,7 @@ local function double(id: number): (Model?, number)
 					p.CFrame = middle
 						* C(side * 1.62, 1.1, 0)
 						* CFrame.Angles(rad(90), 0, 0)
-						* CFrame.Angles(0, rad(side * 10), 0)
+						* CFrame.Angles(0, rad(side * -10), 0)
 				elseif p.Name == "Hand" then
 					p.CFrame = middle * C(side * 1.82, 2.25, 0) * CFrame.Angles(rad(90), 0, 0)
 				else
@@ -279,7 +279,8 @@ local function theatre(q: any)
 		local x = math.floor(i / 2) * 5 * (if i % 2 == 0 then -1 else 1) + (if #list % 2 == 0 then 2.5 else 0)
 		local floor = base * C(x + spotlight, 1.7, Place.board.z + 2.4)
 		local color = Show.medals[line.place] or UI.mint
-		local light = block(holder, "QuizSpot", V(17, 4.6, 4.6), color, 0.78)
+		-- Pale and a little narrower than the step: clothes keep their colors, and the two sides do not flicker.
+		local light = block(holder, "QuizSpot", V(17, 4.2, 4.2), color:Lerp(UI.white, 0.5), 0.9)
 		light.Shape = Enum.PartType.Cylinder
 		light.Material = Enum.Material.Neon
 		light.CFrame = floor * C(0, 8.5, 0) * CFrame.Angles(0, 0, rad(90))
@@ -460,7 +461,7 @@ local function world(x: number, y: number, z: number): Vector3
 	return (base * C(x, y, z)).Position
 end
 
--- The camera of the show: along the desks and close to whoever was first, then the winners on the stage.
+-- The camera of the show, high enough to see faces over the boards: along the desks and close to whoever was first, then the winners on the stage.
 -- Nothing for the ranking, which comes over the usual view. For a field of view of 70 degrees.
 function Show.camera(q: any, aspect: number): (string, Vector3?, Vector3?)
 	local part, t = Show.part(q)
@@ -483,9 +484,9 @@ function Show.camera(q: any, aspect: number): (string, Vector3?, Vector3?)
 		glide = glide * glide * (3 - 2 * glide)
 		local x = middle + room * way * (glide * 2 - 1)
 		if best and t > 2.1 then
-			return part, world(best.x * 0.92, 8.6, best.z - 14.5), world(best.x, 5, best.z - 2)
+			return part, world(best.x * 0.92, 11.4, best.z - 14), world(best.x, 5, best.z - 2)
 		end
-		return part, world(x * 0.85, 9.5, -17), world(x, 3.6, 13)
+		return part, world(x * 0.85, 13.5, -17), world(x, 3.6, 13)
 	end
 	return "rank", nil, nil
 end
@@ -698,9 +699,12 @@ local function ranking(app: any, q: any, layer: Frame, foot: number, rise: numbe
 	local w = math.min(app.w - 20, if tall then 370 else 440)
 	local top = if tall then 40 else 24 - math.min(rise, 30)
 	local space = foot - top - 10
-	local row = math.clamp(math.floor((space - 86) / math.max(4, #list)), 26, 44)
-	local fits = math.max(1, math.min(#list, math.floor((space - 86) / row)))
-	local h = 86 + fits * row
+	-- Without winners there was no stage to show the answer on, and this card covers the board. So it says it itself.
+	local missed = not (q.scores[1] and q.scores[1].place)
+	local head = if missed then 114 else 80
+	local row = math.clamp(math.floor((space - head - 6) / math.max(4, #list)), 26, 44)
+	local fits = math.max(1, math.min(#list, math.floor((space - head - 6) / row)))
+	local h = head + 6 + fits * row
 	if tall then
 		top = math.max(top, math.floor((foot - h) * 0.42))
 	end
@@ -708,11 +712,17 @@ local function ranking(app: any, q: any, layer: Frame, foot: number, rise: numbe
 	local title = UI.box(card, w / 2 - 96, -18, 192, 38, UI.coral, 14)
 	UI.outline(title, 3)
 	UI.text(title, T("%d라운드 결과"):format(q.round), 6, 0, 180, 38, 23, UI.white)
+	if missed then
+		local pill = UI.box(card, 12, 24, w - 24, 32, UI.ink, 12)
+		local answer = UI.text(pill, T("정답은 ") .. Topics[q.answer], 8, 0, w - 40, 32, 20, UI.gold)
+		answer.AutoLocalize = false
+	end
+	local line1 = head - 56
 	if after[me] then
-		UI.text(card, T("내 순위"), w / 2 - 92, 24, 88, 32, 20)
-		UI.text(card, T("%d위"):format(after[me]), w / 2 + 2, 22, 80, 36, 31, Color3.fromHex("E4572E"), true)
+		UI.text(card, T("내 순위"), w / 2 - 92, line1, 88, 32, 20)
+		UI.text(card, T("%d위"):format(after[me]), w / 2 + 2, line1 - 2, 80, 36, 31, Color3.fromHex("E4572E"), true)
 	else
-		UI.text(card, T("지금 순위"), 10, 24, w - 20, 32, 21)
+		UI.text(card, T("지금 순위"), 10, line1, w - 20, 32, 21)
 	end
 	local gainX, totalX = w - 150, w - 76
 	for _, cell in ipairs({
@@ -721,7 +731,7 @@ local function ranking(app: any, q: any, layer: Frame, foot: number, rise: numbe
 		{ T("획득"), gainX, 66 },
 		{ T("누적"), totalX, 66 },
 	}) do
-		UI.text(card, cell[1] :: string, cell[2] :: number, 58, cell[3] :: number, 20, 14, UI.muted)
+		UI.text(card, cell[1] :: string, cell[2] :: number, head - 22, cell[3] :: number, 20, 14, UI.muted)
 	end
 	-- The last line is yours when you are further down.
 	local seen = {}
@@ -738,7 +748,7 @@ local function ranking(app: any, q: any, layer: Frame, foot: number, rise: numbe
 		local mine = line.id == me
 		local rank = after[line.id]
 		local start = math.min(from[line.id], fits)
-		local box = UI.box(card, 6, 80 + (i - 1) * row, w - 12, row - 3, if mine then UI.mint else UI.white, 10)
+		local box = UI.box(card, 6, head + (i - 1) * row, w - 12, row - 3, if mine then UI.mint else UI.white, 10)
 		local badge = UI.box(box, 5, 2, 30, row - 7, UI.faint, 10)
 		local number = UI.text(badge, "", 0, 0, 30, row - 7, 19)
 		Show.face(box, line.id, 43, 3, row - 9)
@@ -765,7 +775,7 @@ local function ranking(app: any, q: any, layer: Frame, foot: number, rise: numbe
 		local glide = if app.settings.reduce then 1 else math.clamp((t - 0.5) / 0.9, 0, 1)
 		glide = glide * glide * (3 - 2 * glide)
 		for _, item in ipairs(rows) do
-			local y = 80 + (item.from + (item.to - item.from) * glide - 1) * row
+			local y = head + (item.from + (item.to - item.from) * glide - 1) * row
 			local rank = if glide < 0.5 then before[item.line.id] else after[item.line.id]
 			item.number.Text = tostring(rank)
 			item.badge.BackgroundColor3 = Show.medals[rank] or UI.faint
@@ -828,17 +838,9 @@ function Show.hud(app: any, q: any, parent: Instance, foot: number, rise: number
 				end
 			end
 			local line = own or first
-			-- Sideways it stands left of the bottom row, clear of the winners.
-			local w, h = if tall then math.min(app.w - 24, 270) else 176, 84
-			local card = UI.card(
-				layer,
-				if tall then (app.w - w) / 2 else 8,
-				if tall then foot - h - 10 else app.h - h - 10,
-				w,
-				h,
-				UI.paper,
-				16
-			)
+			-- Clear of the winners: sideways left of the bottom row, upright beside the faces to react with.
+			local w, h = if tall then math.min(app.w - 164, 270) else 176, 84
+			local card = UI.card(layer, 8, if tall then foot else app.h - h - 10, w, h, UI.paper, 16)
 			local score = T("+%d점"):format(line.gain)
 			local who = if own then T("%d등!"):format(line.place) else T("1등  ") .. Show.name(line)
 			UI.text(card, score, 8, 4, w - 16, 44, 36, Color3.fromHex("E4572E"))

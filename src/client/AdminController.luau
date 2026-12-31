@@ -51,22 +51,12 @@ end
 
 -- Every item in the game, one tap to put on and one to take off. Nothing is bought, earned or saved.
 local function closet(app: any, panel: Frame, w: number, h: number): any
+	-- On a phone held sideways the kinds scroll along, or less than one row of cards would fit.
+	local low = h < 400
 	local perRow = if w >= 480 then #Catalog.kinds else 4
-	local pitch = (w - 22) / perRow
-	for i, kind in ipairs(Catalog.kinds) do
-		local x, y = 13 + (i - 1) % perRow * pitch, 120 + math.floor((i - 1) / perRow) * 47
-		local on = app.adminKind == kind
-		local color = if on then UI.mint else UI.white
-		UI.selected(
-			UI.button(panel, (Catalog.names :: any)[kind], x, y, pitch - 5, 42, color, function()
-				app.adminKind = kind
-				app.adminScroll = 0
-				app.render()
-			end),
-			on
-		)
-	end
-	local top = 120 + math.ceil(#Catalog.kinds / perRow) * 47
+	local tabs = math.ceil(#Catalog.kinds / perRow) * 47
+	local top = if low then 116 else 120 + tabs
+	local head = if low then tabs else 0
 	local rows: { any } = {}
 	for _, item in ipairs(Catalog.items) do
 		if item.kind == app.adminKind then
@@ -75,16 +65,31 @@ local function closet(app: any, panel: Frame, w: number, h: number): any
 	end
 	local columns = math.max(2, math.floor((w - 24) / 128))
 	local cardW, cardH = (w - 26) / columns, 136
-	local canvas = 54 + math.ceil(#rows / columns) * (cardH + 6) + 6
+	local canvas = head + 54 + math.ceil(#rows / columns) * (cardH + 6) + 6
 	local s = UI.scroll(panel, 9, top, w - 18, h - top - 10, canvas)
-	local note = UI.text(s, "", 6, 2, w - 160, 44, 14, UI.muted, true)
-	UI.button(s, T("모두 벗기"), w - 146, 3, 118, 42, UI.white, function()
+	local kindY, edge = if low then 2 else 120, if low then 3 else 13
+	local pitch = (w - (if low then 30 else 22)) / perRow
+	for i, kind in ipairs(Catalog.kinds) do
+		local x, y = edge + (i - 1) % perRow * pitch, kindY + math.floor((i - 1) / perRow) * 47
+		local on = app.adminKind == kind
+		local color = if on then UI.mint else UI.white
+		UI.selected(
+			UI.button(if low then s else panel, (Catalog.names :: any)[kind], x, y, pitch - 5, 42, color, function()
+				app.adminKind = kind
+				app.adminScroll = 0
+				app.render()
+			end),
+			on
+		)
+	end
+	local note = UI.text(s, "", 6, head + 2, w - 160, 44, 14, UI.muted, true)
+	UI.button(s, T("모두 벗기"), w - 146, head + 3, 118, 42, UI.white, function()
 		app.send("Admin", "wear", "", false)
 	end)
 	local marks: { [string]: any } = {}
 	for i, item in ipairs(rows) do
 		local x = 3 + (i - 1) % columns * cardW
-		local y = 54 + math.floor((i - 1) / columns) * (cardH + 6)
+		local y = head + 54 + math.floor((i - 1) / columns) * (cardH + 6)
 		local card = UI.button(s, "", x, y, cardW - 7, cardH, UI.white, function()
 			wear(app, item, app.borrowed[item.kind] ~= item.id)
 		end)

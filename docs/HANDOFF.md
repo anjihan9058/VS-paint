@@ -2,6 +2,14 @@
 
 [작업 지침](../AGENTS.md) · [변경 기록](../CHANGELOG.md) · [검증 명령](../README.md#개발) · [열린 PR](https://github.com/anjihan9058/VS-paint/pulls)
 
+## 두 번째 Studio 점검
+
+2027-01-01 07:08:10 KST · `claude/project-thread-dabbds` · [#PRNUM](https://github.com/anjihan9058/VS-paint/pull/PRNUM)
+
+- Studio에서 다시 볼 것: 답 공개 카메라에서 얼굴이 보이는지, 시상대의 옷 색과 봇의 손, 아무도 못 맞힌 판의 순위표, 상점 의상 탭을 연 뒤에도 새 의상이 제 모양인지(콘솔에 `uses plain costumes`가 없어야 한다).
+- 아직 안 본 것: 번개 드래곤, 용왕, 상어, 상자 로봇, 크레용 로켓, 날개와 수호 용, 새 오라, 코인으로 사기, 전당과 동상, 메뉴, 속도.
+- 메시는 `Meshes.prepare`가 한 벌씩 만든다. 자리가 없으면 30초 뒤부터 간격을 늘려 다시 만들고, 한 번도 만들지 못한 서버에서는 세 번 뒤에 그만둔다.
+
 ## 9개 언어 플레이
 
 2027-01-01 06:41:08 KST · 기준 d07b5d6 · [#33](https://github.com/anjihan9058/VS-paint/pull/33) · 생성 2027-01-01 06:41:53 KST

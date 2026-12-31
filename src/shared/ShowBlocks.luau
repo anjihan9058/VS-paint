@@ -700,10 +700,11 @@ local function operatorOutfit(head: any, torso: any)
 	for i = 0, 9 do
 		local a = rad(i * 36)
 		local hex = if i % 2 == 0 then "FFC83D" else "F0A020"
+		local tall = if i % 2 == 0 then 0.8 else 0.4
 		head.block(
 			"Crown",
-			V(0.5, if i % 2 == 0 then 1 else 0.5, 0.16),
-			C(math.sin(a) * 0.86, 1.8, -math.cos(a) * 0.86) * angles(0, -i * 36, 0),
+			V(0.5, tall, 0.16),
+			C(math.sin(a) * 0.86, 0.8 + tall / 2, -math.cos(a) * 0.86) * angles(0, -i * 36, 0),
 			hex,
 			Material.Metal
 		)

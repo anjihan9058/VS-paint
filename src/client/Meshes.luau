@@ -11,9 +11,14 @@ local Meshes = {}
 
 type Cast = { part: MeshPart, piece: any, middle: Vector3, size: Vector3 }
 local casts: { [string]: { Cast } } = {}
-local busy: { [string]: boolean } = {}
--- Experiences without the mesh setting fall back to plain parts.
-local broken = false
+-- One design at a time. Each one takes a share of a small memory budget while it is being made, and a shop page
+-- asks for many at once.
+local working = false
+-- A design that found no room stays plain until this moment, and then gets another try.
+local resting: { [string]: number } = {}
+local misses: { [string]: number } = {}
+-- Experiences without the mesh setting fall back to plain parts for good: nothing was ever made there.
+local broken, made, failures = false, false, 0
 
 local materials: { [string]: Enum.Material } = {
 	matte = Enum.Material.SmoothPlastic,
@@ -28,10 +33,7 @@ local function name(id: string, far: boolean?): string
 	return if far then id .. "/far" else id
 end
 
-local function cast(piece: any): Cast
-	local clay = piece.clay
-	local middle, size = Sculpt.centre(clay)
-	local mesh = assert(AssetService:CreateEditableMesh(), "No room for another mesh") :: any
+local function bake(clay: any, mesh: any): MeshPart
 	local solid = table.create(#clay.tones, 1)
 	local spots = mesh:BatchAdd(Enum.MeshAttribute.Vertex, clay.verts)
 	local tones = mesh:BatchAdd(Enum.MeshAttribute.Color, clay.tones, solid)
@@ -49,7 +51,16 @@ local function cast(piece: any): Cast
 		CollisionFidelity = Enum.CollisionFidelity.Box,
 		RenderFidelity = Enum.RenderFidelity.Performance,
 	})
+	return part
+end
+
+local function cast(piece: any): Cast
+	local middle, size = Sculpt.centre(piece.clay)
+	local mesh = assert(AssetService:CreateEditableMesh(), "No room for another mesh") :: any
+	local ok, part = pcall(bake, piece.clay, mesh)
+	-- Also after a failure, or its memory stays taken.
 	mesh:Destroy()
+	assert(ok, part)
 	part.Name = "Piece"
 	-- Full white neon would bloom until its colours are gone.
 	part.Color = if piece.material == "glow" then Color3.new(0.7, 0.7, 0.7) else Color3.new(1, 1, 1)
@@ -93,7 +104,24 @@ function Meshes.knows(id: string?): boolean
 end
 
 function Meshes.ready(id: string?, far: boolean?): boolean
-	return id == nil or broken or Show.build[id] == nil or casts[name(id, far)] ~= nil
+	if id == nil or broken or Show.build[id] == nil then
+		return true
+	end
+	local key = name(id, far)
+	return casts[key] ~= nil or (resting[key] or 0) > os.clock()
+end
+
+-- Seconds until a design that had to stay plain gets another try. Nothing when none of these is waiting for one.
+function Meshes.again(ids: { string? }, far: boolean?): number?
+	local soon: number? = nil
+	for i = 1, 3 do
+		local id = ids[i]
+		local at = id and not broken and resting[name(id, far)]
+		if at then
+			soon = math.min(soon or math.huge, math.max(0, at - os.clock()))
+		end
+	end
+	return soon
 end
 
 -- True when this design is worn as a mesh. False means the plain version has to do.
@@ -101,37 +129,55 @@ function Meshes.sculpted(id: string?, far: boolean?): boolean
 	return id ~= nil and casts[name(id, far)] ~= nil
 end
 
--- Builds a design. Yields until it is there or known to be impossible.
-function Meshes.prepare(id: string, far: boolean?)
-	local key = name(id, far)
-	while busy[key] do
+local function build(id: string, far: boolean?): { Cast }
+	Sculpt.setDetail(if far then 0.5 else 1)
+	local pieces = Show.build[id]()
+	Sculpt.setDetail(1)
+	if far then
+		pieces = simpler(pieces)
+	end
+	local list = {}
+	for _, piece in ipairs(pieces) do
+		table.insert(list, cast(piece))
 		task.wait()
 	end
-	if Meshes.ready(id, far) then
+	return list
+end
+
+-- Builds a design. Yields until it is there or known to be impossible for now. Whoever has to wait for their turn
+-- can say in `wanted` whether they still need it.
+function Meshes.prepare(id: string, far: boolean?, wanted: (() -> boolean)?)
+	local key = name(id, far)
+	while working do
+		task.wait()
+	end
+	if Meshes.ready(id, far) or (wanted and not wanted()) then
 		return
 	end
-	busy[key] = true
+	working = true
 	Sparks.prepare()
-	local ok, reason = pcall(function()
-		Sculpt.setDetail(if far then 0.5 else 1)
-		local pieces = Show.build[id]()
+	local ok, result = false, nil :: any
+	for try = 0, 2 do
+		-- Other pictures and meshes give their memory back within moments.
+		task.wait(try * 0.6)
+		ok, result = pcall(build, id, far)
 		Sculpt.setDetail(1)
-		if far then
-			pieces = simpler(pieces)
+		if ok then
+			break
 		end
-		local list = {}
-		for _, piece in ipairs(pieces) do
-			table.insert(list, cast(piece))
-			task.wait()
-		end
-		casts[key] = list
-	end)
-	Sculpt.setDetail(1)
-	if not ok then
-		broken = true
-		warn("HALF DRAW uses plain costumes: " .. tostring(reason))
 	end
-	busy[key] = nil
+	if ok then
+		casts[key] = result
+		resting[key], misses[key] = nil, nil
+		made = true
+	else
+		failures += 1
+		broken = not made and failures >= 3
+		misses[key] = (misses[key] or 0) + 1
+		resting[key] = os.clock() + math.min(240, 15 * 2 ^ misses[key])
+		warn("HALF DRAW uses plain costumes: " .. tostring(result))
+	end
+	working = false
 end
 
 local function join(host: BasePart, part: BasePart, at: CFrame)

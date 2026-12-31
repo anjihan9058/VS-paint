@@ -541,7 +541,7 @@ function Board.strip(app: any, layout: any, down: number, menus: { GuiObject }):
 		end
 	)
 	join.Visible = false
-	local note = UI.text(join, T("빈자리엔 봇이 앉아요"), -20, 50, 230, 18, 13, UI.white)
+	local note = UI.text(join, T("빈자리엔 봇이 앉아요"), -20, -22, 230, 18, 13, UI.white)
 	UI.sticker(note, 2)
 	-- Typing on the glass covers the lower half. If the keyboard never says where it starts, take a little over half.
 	local function edge(): number
@@ -665,14 +665,14 @@ function Board.strip(app: any, layout: any, down: number, menus: { GuiObject }):
 		end
 		local side: Frame? = nil
 		if q ~= nil and (asking or q.phase == "result") then
-			-- Three faces to react with. Upright they share a row with the people who have answered.
+			-- Three faces to react with, above the jump button. Upright they share a row with the people who have answered.
 			side = UI.box(holder, 0, 0, app.w, app.h, nil)
-			local tray = UI.box(side, app.w - 218, if layout.tall then a.y - 92 else a.y - 190, 210, 34, nil)
+			local tray = UI.box(side, app.w - 218, if layout.tall then a.y - 92 else a.y - 214, 210, 34, nil)
 			app.quizTray = tray
 			if layout.tall then
 				Show.reactions(app, side, app.w - 148, a.y - 54, true)
 			else
-				Show.reactions(app, side, app.w - 52, a.y - 150, false)
+				Show.reactions(app, side, app.w - 52, a.y - 174, false)
 			end
 		end
 		if asking then
@@ -762,6 +762,10 @@ function Board.strip(app: any, layout: any, down: number, menus: { GuiObject }):
 						{ x = fit.art.x + 5, y = fit.art.y + 5, w = fit.art.w - 10, h = fit.art.h - 10 },
 						fit.head
 					)
+					-- The big board behind it has the same picture and clue. Dark, it does not read twice.
+					local shade = UI.box(small, -200, -200, app.w + 400, app.h + 400, UI.ink)
+					shade.BackgroundTransparency = 0.35
+					shade.ZIndex = -1
 				end
 			end
 			if small then
