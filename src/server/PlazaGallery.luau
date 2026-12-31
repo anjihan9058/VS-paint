@@ -6,6 +6,7 @@ local Shared = game:GetService("ReplicatedStorage"):WaitForChild("HalfDraw")
 local Layout = require(Shared.ExhibitLayout)
 local Build = require(script.Parent.Build)
 local Decor = require(script.Parent.GalleryDecor)
+local Props = require(script.Parent.PlazaProps)
 local Gallery = {}
 local V = Vector3.new
 local C = CFrame.new
@@ -14,7 +15,7 @@ local Material = Enum.Material
 local part, disc = Build.part, Build.disc
 local ink, paper, gold, coral, mint = "34304F", "FFF4DA", "FFC845", "FF7A59", "4FCFAE"
 local sky, lilac, pink = "5AA9F7", "B48CF2", "FF8FB8"
-local stone, trim, navy = "EFE3CB", "FFF8E8", "2E2B52"
+local stone, trim, navy = "DCCBAA", "FFF8E8", "2E2B52"
 local carpet, velvet = "D23F5B", "A92F49"
 local ground, upper = Layout.ground, Layout.upper
 
@@ -61,50 +62,69 @@ end
 
 -- Second floor ---------------------------------------------------------------------------------------
 
--- Edges of the floor plates, in studs from the middle of the hall.
-local well, inner, wall = 10, 28.4, 36.7
-local front, back, rim = -76.2, -105.3, -86.6
+local room = Layout.hall
+local well, inner, wall = room.well, room.stairs, room.wall
+local front, back, rim = room.front, room.back, room.rim
 -- The corner columns stand on wide feet in front of the stairs, so the stairs start well behind those.
-local stairTop, stairFoot = -99.4, -82
+local stairTop, stairFoot = room.head, room.foot
+local wood = "C9955F"
 
 local function plate(x0: number, x1: number, z0: number, z1: number)
 	local spot = C((x0 + x1) / 2, 0, (z0 + z1) / 2)
 	local w, d = math.abs(x1 - x0), math.abs(z1 - z0)
-	part("UpperFloor", V(w, 0.2, d), spot * C(0, upper - 0.1, 0), "F6EDD9", true, Material.CeramicTiles)
-	part("UpperBeam", V(w, 0.9, d), spot * C(0, upper - 0.65, 0), trim, true)
+	part("UpperFloor", V(w, 0.2, d), spot * C(0, upper - 0.1, 0), wood, true)
+	part("UpperBeam", V(w, 0.9, d), spot * C(0, upper - 0.65, 0), stone, true)
+end
+
+-- The painted edge of the floor, with gold lines. `cf` is on the edge at floor height and faces out with +Z.
+local function edging(cf: CFrame, width: number, text: string?)
+	part("UpperFace", V(width, 2, 0.5), cf * C(0, -0.9, 0), navy, true)
+	for _, y in ipairs({ -1.95, 0.12 }) do
+		part("UpperLine", V(width, 0.3, 0.7), cf * C(0, y, 0), gold, false, Material.Metal)
+	end
+	if text then
+		local sign = part("UpperSign", V(math.min(width - 1, 17), 1.6, 0.1), cf * C(0, -0.9, 0.3), navy)
+		Build.label(sign, Build.back, text, "FFD75E", 0.02)
+	end
 end
 
 local function upstairs()
-	plate(-inner, inner, front, rim)
+	plate(-well, well, rim, back)
 	for _, side in ipairs({ -1, 1 }) do
-		plate(side * well, side * inner, rim, back)
+		local turn = CFrame.Angles(0, -side * math.pi / 2, 0)
+		plate(side * well, side * inner, front, back)
 		plate(side * inner, side * wall, stairTop, back)
-		-- A runner leads from each stair to the front, where the whole wall can be seen.
-		part("UpperRunner", V(5, 0.06, 23), C(side * 19.2, upper + 0.03, -90.6), carpet, false, Material.Fabric)
+		-- A runner leads from the front to the back wall.
+		local long = front - rim + 4
+		part("UpperRunner", V(5, 0.06, long), C(side * 27, upper + 0.03, front - long / 2), carpet)
 		for _, edge in ipairs({ -1, 1 }) do
-			part("UpperRunnerEdge", V(0.35, 0.08, 23), C(side * 19.2 + edge * 2.35, upper + 0.04, -90.6), gold)
+			local spot = C(side * 27 + edge * 2.35, upper + 0.04, front - long / 2)
+			part("UpperRunnerEdge", V(0.35, 0.08, long), spot, gold)
 		end
 		railing(V(side * inner, upper, front - 0.4), V(side * inner, upper, stairTop))
-		railing(V(side * well, upper, rim), V(side * well, upper, back))
+		railing(V(side * well, upper, front - 0.4), V(side * well, upper, rim))
+		railing(V(side * well, upper, front - 0.4), V(side * inner, upper, front - 0.4))
+		edging(C(side * (well + inner) / 2, upper, front + 0.1), inner - well + 0.4, "2층 인기 그림")
+		edging(C(side * (well - 0.1), upper, (front + rim) / 2) * turn, front - rim)
+		-- Crayons hold up the floor around the open middle.
+		for i, z in ipairs({ front - 3, rim }) do
+			local hex = ({ coral, mint, sky, lilac })[if side < 0 then i else i + 2]
+			local foot = C(side * (well + 0.9), ground, z)
+			disc("CrayonFoot", foot * C(0, 0.35, 0), 3.2, 0.7, gold, true, Material.Metal)
+			disc("CrayonPost", foot * C(0, 6, 0), 2.1, 12, hex, true)
+			disc("CrayonBand", foot * C(0, 2.6, 0), 2.2, 0.8, ink)
+			disc("CrayonBand", foot * C(0, 10.4, 0), 2.2, 0.8, ink)
+		end
 	end
-	railing(V(-inner, upper, front - 0.4), V(inner, upper, front - 0.4))
 	railing(V(-well, upper, rim), V(well, upper, rim))
-	-- The edge of the floor, seen between the pencil columns.
-	part("UpperFace", V(inner * 2 + 0.4, 2, 0.5), C(0, upper - 0.9, front + 0.1), navy, true)
-	for _, y in ipairs({ -1.95, 0.12 }) do
-		part("UpperLine", V(inner * 2 + 0.6, 0.3, 0.7), C(0, upper + y, front + 0.12), gold, false, Material.Metal)
-	end
-	for i, text in ipairs({ "2층 인기 그림", "추천 많은 그림", "2층 인기 그림" }) do
-		local sign = part("UpperSign", V(8, 1.6, 0.1), C((i - 2) * 13.2, upper - 0.9, front + 0.4), navy)
-		Build.label(sign, Build.back, text, "FFD75E", 0.02)
-	end
+	edging(C(0, upper, rim + 0.1), well * 2, "역대 인기 그림")
 end
 
 local function stair(side: number)
 	local x = side * (inner + wall) / 2
 	local width = wall - inner
 	local rise, run = upper - ground, stairFoot - stairTop
-	local steps = 12
+	local steps = 14
 	local tall, deep = rise / steps, run / steps
 	local middle = C(x, ground + rise / 2, (stairFoot + stairTop) / 2) * CFrame.Angles(0, math.pi, 0)
 	-- Walkers use the smooth slope. The steps are only for the eye.
@@ -138,33 +158,37 @@ local function hall()
 	upstairs()
 	stair(-1)
 	stair(1)
-	Decor.hall(inner, stairFoot, stairTop)
-	-- Four pictures of the week, on both sides of the golden brush.
-	for i, x in ipairs({ -13, 13, -23.2, 23.2 }) do
-		frame("week", i, C(x, 12.9, back + 0.45), 8.4, 8, ({ coral, gold, mint, sky })[i])
+	Decor.hall()
+	-- Six pictures of the week, on both sides of their sign.
+	local tints = { coral, gold, mint, sky, lilac, pink }
+	for i, x in ipairs({ -13.6, 13.6, -25, 25, -36.4, 36.4 }) do
+		frame("week", i, C(x, 13.3, back + 0.45), 9.2, 8.6, tints[i])
 	end
-	for _, sign in ipairs({ { 16.6, "이번 주 인기 그림", coral }, { 21.5, "역대 인기 그림", gold } }) do
-		local spot = C(0, sign[1] :: number, back + 0.2)
-		part("WallSignEdge", V(13.4, 2.8, 0.3), spot, sign[3] :: string, false, Material.Metal)
-		local face = part("WallSign", V(12.8, 2.3, 0.1), spot * C(0, 0, 0.2), navy)
-		Build.label(face, Build.back, sign[2] :: string, "FFFFFF", 0.04)
+	local spot = C(0, 14.6, back + 0.2)
+	part("WallSignEdge", V(14.6, 5, 0.3), spot, coral, false, Material.Metal)
+	for i, text in ipairs({ "이번 주", "인기 그림" }) do
+		local face = part("WallSign", V(14, 2.3, 0.1), spot * C(0, 3.4 - i * 2.25, 0.2), navy)
+		Build.label(face, Build.back, text, "FFFFFF", 0.04)
 	end
-	-- Seven of all time upstairs. The first hangs over the golden brush and shows from the plaza.
+	-- Nine of all time upstairs. The first hangs in the middle of the back wall and shows from the way in.
 	frame("best", 1, C(0, 29.8, back + 0.5), 17, 11.4, "FFC83D")
-	frame("best", 2, C(-20.6, 29.2, back + 0.5), 14, 10.4, "D5DCEA")
-	frame("best", 3, C(20.6, 29.2, back + 0.5), 14, 10.4, "E3A06B")
-	for i, z in ipairs({ -96.4, -83.8 }) do
+	frame("best", 2, C(-22.4, 29.2, back + 0.5), 14, 10.4, "D5DCEA")
+	frame("best", 3, C(22.4, 29.2, back + 0.5), 14, 10.4, "E3A06B")
+	for i, z in ipairs({ -118.4, -103.6, -88.8 }) do
 		for k, side in ipairs({ -1, 1 }) do
-			local spot = C(side * (wall - 0.45), 29.2, z) * CFrame.Angles(0, -side * math.pi / 2, 0)
-			frame("best", 1 + i * 2 + k, spot, 10.8, 9.4, ({ mint, lilac, coral, sky })[i * 2 - 2 + k])
+			local place = C(side * (wall - 0.45), 29.2, z) * CFrame.Angles(0, -side * math.pi / 2, 0)
+			frame("best", 1 + i * 2 + k, place, 12.4, 10.2, tints[(i * 2 + k) % 6 + 1])
 		end
 	end
 	for _, side in ipairs({ -1, 1 }) do
-		lamp(C(side * 18, 17.6, -92), 26, 0.9)
-		lamp(C(side * 20, 34.6, -92), 30, 1)
-		-- Somewhere to sit and look.
-		local seat = C(side * 24.6, upper, -90) * CFrame.Angles(0, side * math.pi / 2, 0)
-		require(script.Parent.PlazaProps).bench(seat, if side < 0 then coral else sky)
+		lamp(C(side * 27, 17.4, -100), 30, 0.45)
+		lamp(C(side * 27, 33, -104), 36, 0.5)
+		-- Somewhere to sit and look: upstairs at the side walls, downstairs at the winners.
+		Props.bench(C(side * 32, upper, -96) * CFrame.Angles(0, side * math.pi / 2, 0), if side < 0 then coral else sky)
+		Props.bench(
+			C(side * 27, ground, -97) * CFrame.Angles(0, -side * math.pi / 2, 0),
+			if side < 0 then gold else mint
+		)
 	end
 end
 

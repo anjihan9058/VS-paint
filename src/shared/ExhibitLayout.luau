@@ -6,6 +6,24 @@ local Layout = {}
 -- Floor heights inside the hall. The upper one is reached by a stair along either side wall.
 Layout.ground, Layout.upper = 8, 21.4
 
+-- The winners of the week stand in the middle of the lobby floor, on a round stage of this height.
+Layout.podium = table.freeze({ y = 1, z = -12, radius = 15 })
+
+-- The room between the walls. The second floor runs along both sides and the back of an open middle. `well` is half
+-- the width of that opening and `rim` its back edge. `stage` is under the golden brush in the middle.
+Layout.hall = table.freeze({
+	wall = 43.7,
+	front = -76.2,
+	back = -128.8,
+	well = 19,
+	rim = -113,
+	stairs = 35.3,
+	foot = -84,
+	head = -108,
+	ceiling = 37,
+	stage = table.freeze({ y = 9, z = -96, radius = 10 }),
+})
+
 -- The round gallery mirrors the quiz plaza on the other side of the lobby floor.
 Layout.ring = table.freeze({ x = 126, z = 54, radius = 28, yaw = -101.8, wall = 24.4, open = 38, panels = 11 })
 
@@ -28,7 +46,8 @@ function Layout.fit(w: number, h: number, wide: boolean): (number, number)
 end
 
 function Layout.inHall(x: number, y: number, z: number): boolean
-	return math.abs(x) < 38 and z > -107 and z < -68 and y > Layout.ground - 1
+	local r = Layout.hall
+	return math.abs(x) < r.wall + 1 and z > r.back - 1 and z < -68 and y > Layout.ground - 1
 end
 
 function Layout.ringDistance(x: number, z: number): number
