@@ -77,10 +77,13 @@ return function()
 							assert(q.x + q.w <= w - start.jump.w or q.y + q.h <= h - start.jump.h)
 						end
 					end
-					local together, peek = start.together, start.peek
-					assert(together.x >= 0 and together.x + together.w <= w and together.h >= 44)
-					assert(together.y >= start.menuY + start.size and together.y + together.h <= a.y - 13)
-					assert(together.y >= start.moneyY + 36 or together.x >= start.moneyX + start.wallet)
+					local peek = start.peek
+					-- Both drawers open right below their buttons, clear of the start buttons.
+					for _, drawer in ipairs({ start.quizzes, start.more }) do
+						assert(drawer.x >= 0 and drawer.x + drawer.w <= w and drawer.tile >= 44)
+						assert(drawer.y >= start.menuY + start.size and drawer.y + drawer.h <= a.y - 13)
+					end
+					assert(start.quizzes.tile >= 130)
 					assert(peek.x >= 0 and peek.x + peek.w <= w and peek.h >= 55)
 					assert(peek.y >= start.moneyY + 36 or peek.x + peek.w <= start.moneyX)
 					local field = start.answer
@@ -88,7 +91,7 @@ return function()
 					assert(field.h == 52 and field.w >= math.min(330, w - 28) and field.y + field.h <= h)
 					for _, wide in ipairs({ true, false }) do
 						local edge = math.floor((h + start.rise) * 0.48) - start.rise
-						local t = Lobby.typing(w, start.tall, start.rise, edge, wide)
+						local t = Lobby.typing(w, start.tall, start.rise, edge, wide, 0)
 						assert(t.art.x >= 0 and t.art.x + t.art.w <= w and t.art.y >= -start.rise and t.art.h >= 60)
 						assert(t.bar.x >= 0 and t.bar.w >= 220 and t.bar.x + t.bar.w <= w)
 						if start.tall then
@@ -99,6 +102,19 @@ return function()
 						-- On ordinary phones everything stays above the keyboard.
 						if edge >= 118 then
 							assert(t.bar.y + 52 <= edge and t.art.y + t.art.h <= edge)
+						end
+					end
+					-- An iPhone pushes the whole screen up by the height of the keyboard, or nearly.
+					for _, wide in ipairs({ true, false }) do
+						local whole = h + start.rise
+						local shift = math.floor(whole * 0.5)
+						local edge = math.floor(whole * (if start.tall then 0.98 else 0.93)) - start.rise
+						local t = Lobby.typing(w, start.tall, start.rise, edge, wide, shift)
+						if edge + start.rise - shift >= 126 then
+							assert(t.art.y >= shift - start.rise, "picture past the top edge")
+							assert(t.art.y + t.art.h <= edge and t.bar.y + 52 <= edge, "behind the keyboard")
+							assert(start.tall or t.head.y >= shift - start.rise)
+							assert(start.tall or t.bar.x + t.bar.w + 8 <= t.art.x)
 						end
 					end
 					if start.jump then

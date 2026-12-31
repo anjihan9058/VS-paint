@@ -117,29 +117,101 @@ local function trialBanner(app: any): (() -> ())?
 	end
 end
 
+-- Three buttons along the top. Both quizzes sit behind one, and the pages opened less often behind another.
+local function topMenu(app: any, r: any): ({ GuiObject }, () -> ())
+	local menus: { GuiObject } = {}
+	local function top(index: number, caption: string, color: Color3, mark: string, action: () -> ()): TextButton
+		local x = r.menuX + (index - 1) * (r.size + r.gap)
+		local button = UI.button(app.root, caption, x, r.menuY, r.size, r.size, color, action, mark)
+		table.insert(menus, button)
+		return button
+	end
+	local function toggle(name: string): () -> ()
+		return function()
+			app.drawer = if app.drawer == name then nil else name
+			app.render()
+		end
+	end
+	local function go(page: string): () -> ()
+		return function()
+			app.open(page)
+		end
+	end
+	local quiz = top(1, "퀴즈", UI.lilac, "quiz", toggle("quizzes"))
+	top(2, "상점", UI.gold, "shop", go("shop"))
+	local more = top(3, "메뉴", UI.paper, "menu", toggle("more"))
+	-- How many people are at the shared quiz right now, as an invitation.
+	local badge = UI.box(quiz, r.size - 15, -6, 22, 18, UI.ink, 9)
+	badge.Name = "Guests"
+	UI.outline(badge, 1.5, UI.white)
+	local number = UI.text(badge, "", 1, 0, 20, 18, 12, UI.white)
+	local people: TextLabel? = nil
+	local open = app.drawer
+	if open then
+		local d = r[open]
+		-- Its own layer: above the wallet, the clothes on trial and the quiz picture.
+		local layer = UI.box(app.root, 0, 0, app.w, app.h, nil)
+		layer.Name = "Drawer"
+		layer.ZIndex = 20
+		table.insert(menus, layer)
+		local card = UI.card(layer, d.x, d.y, d.w, d.h, UI.paper, 18)
+		card.Active = true
+		local edge = (if open == "more" then more else quiz):FindFirstChildOfClass("UIStroke")
+		if edge then
+			edge.Thickness = 4
+		end
+		local function tile(index: number, caption: string, color: Color3, action: () -> (), mark: string?): TextButton
+			return UI.button(card, caption, 7 + (index - 1) * (d.tile + r.gap), 8, d.tile, r.size, color, action, mark)
+		end
+		if open == "more" then
+			tile(1, "전당", UI.mint, go("hall"), "crown")
+			tile(2, "내 작품", UI.white, go("works"), "works")
+			tile(3, "설정", UI.white, go("settings"), "settings")
+		else
+			local function choice(index: number, name: string, hint: string, color: Color3, action: () -> ()): TextLabel
+				local button = tile(index, "", color, action)
+				button.Name = name
+				local middle = math.floor((r.size - 5) / 2)
+				UI.text(button, name, 5, middle - 18, d.tile - 10, 20, 16).Name = "Title"
+				return UI.text(button, hint, 5, middle + 1, d.tile - 10, 17, 13, UI.ink2)
+			end
+			people = choice(1, "다 같이 퀴즈", "", UI.lilac, function()
+				app.drawer = nil
+				app.send("QuizPlaza", "visit")
+				app.render()
+			end)
+			choice(2, "혼자 퀴즈", Config.Quiz.Count .. "문제 이어 풀기", UI.white, function()
+				if not app.profile or not app.profile.playOpen then
+					app.toast("프로필과 플레이 상태를 확인해 주세요.")
+					return
+				end
+				go("quiz")()
+			end)
+		end
+	end
+	local checked, shown = -1, -1
+	return menus,
+		function()
+			if os.clock() - checked < 0.3 then
+				return
+			end
+			checked = os.clock()
+			local n = QuizBoard.guests()
+			if n == shown then
+				return
+			end
+			shown = n
+			badge.Visible = n > 0
+			number.Text = tostring(n)
+			if people then
+				people.Text = if n > 0 then n .. "명이 풀고 있어요" else "눌러서 바로 앉기"
+			end
+		end
+end
+
 local function lobbyHud(app: any): any
 	local r = LobbyLayout.compute(app.w, app.h, app.free, Input.TouchEnabled)
-	local menus: { GuiObject } = {}
-	menus[1] = UI.button(app.root, "그림 퀴즈", r.quizX, r.menuY, r.quizW, r.size, UI.lilac, function()
-		if not app.profile or not app.profile.playOpen then
-			app.toast("프로필과 플레이 상태를 확인해 주세요.")
-			return
-		end
-		app.open("quiz")
-	end, "quiz")
-	for i, item in
-		ipairs({
-			{ "상점", "shop", UI.gold, "shop" },
-			{ "전당", "hall", UI.mint, "crown" },
-			{ "내 작품", "works", UI.paper, "works" },
-			{ "설정", "settings", UI.paper, "settings" },
-		} :: { { any } })
-	do
-		local x = r.menuX + (i - 1) * (r.size + r.gap)
-		menus[i + 1] = UI.button(app.root, item[1], x, r.menuY, r.size, r.size, item[3], function()
-			app.open(item[2])
-		end, item[4])
-	end
+	local menus, count = topMenu(app, r)
 	if app.profile then
 		local purse = UI.box(app.root, r.moneyX, r.moneyY, r.wallet, 36, UI.ink, 18)
 		purse.Name = "Wallet"
@@ -168,17 +240,33 @@ local function lobbyHud(app: any): any
 		local busy = playing or looking
 		two(app.two, not busy)
 		four(app.four, not busy)
+		count()
 		if trial then
 			trial()
 		end
 	end
 	tick()
-	return { tick = tick }
+	-- A tap on the plaza puts an open drawer away. Taps on buttons arrive as processed.
+	local outside = Input.InputBegan:Connect(function(input, processed)
+		local kind = input.UserInputType
+		local tap = kind == Enum.UserInputType.Touch or kind == Enum.UserInputType.MouseButton1
+		if app.drawer and tap and not processed then
+			app.drawer = nil
+			app.render()
+		end
+	end)
+	return {
+		tick = tick,
+		cleanup = function()
+			outside:Disconnect()
+		end,
+	}
 end
 
 local function queueHud(app: any): any
 	local mode = app.state.mode
 	app.cancelShown = false
+	app.drawer = nil
 	-- Only the automatic first round explains the game. A newcomer who looks around and then presses start
 	-- sees the usual card.
 	local whole = app.state.first and app.welcome
