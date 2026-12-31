@@ -1,4 +1,5 @@
 --!strict
+local T = require(script.Parent.Locale).text
 -- Hangs drawings in the frames of the plaza. The Hall of Fame shows the same pictures to everybody. The round
 -- gallery shows each player their own works, drawn on this device only, so nobody else can see them there.
 local CollectionService = game:GetService("CollectionService")
@@ -10,7 +11,7 @@ local Config = require(Shared.Config)
 local Layout = require(Shared.ExhibitLayout)
 local Math = require(Shared.CanvasMath)
 local TopicRules = require(Shared.TopicRules)
-local Topics = require(Shared.Topics)
+local Topics = require(script.Parent.Locale).topics
 local Renderer = require(script.Parent.CanvasRenderer)
 local Sound = require(script.Parent.Sound)
 local UI = require(script.Parent.UI)
@@ -50,10 +51,10 @@ end
 
 local function byline(item: Item): string
 	if item.kind == "bot" then
-		return "봇이 그렸어요"
+		return T("봇이 그렸어요")
 	end
 	local names = item.names or {}
-	return if #names > 0 then table.concat(names, " · ") else "익명 작가"
+	return if #names > 0 then table.concat(names, " · ") else T("익명 작가")
 end
 
 local function isWide(item: Item): boolean
@@ -145,6 +146,7 @@ local function long(title: string): boolean
 end
 
 local function heading(label: TextLabel, size: number)
+	label.AutoLocalize = false
 	if long(label.Text) then
 		label.TextWrapped = true
 		UI.fit(label, math.min(size, math.floor(label.Size.Y.Offset / 2.35)))
@@ -159,7 +161,7 @@ local function hang(app: any, sheet: Frame, y: number, w: number, h: number, ite
 	local edge = math.floor(math.clamp(w * 0.022, 7, 14))
 	if item.kind == "hidden" or not item.topic then
 		UI.mark(sheet, "eye", w / 2 - 40, y + h * 0.3, 80, UI.faint)
-		UI.text(sheet, "숨긴 그림이에요", 10, y + h * 0.3 + 88, w - 20, 40, 30, UI.muted)
+		UI.text(sheet, T("숨긴 그림이에요"), 10, y + h * 0.3 + 88, w - 20, 40, 30, UI.muted)
 		return
 	end
 	local pw, ph = Layout.fit(w - edge * 2, room - edge - 10, isWide(item))
@@ -168,7 +170,7 @@ local function hang(app: any, sheet: Frame, y: number, w: number, h: number, ite
 	if item.pixels then
 		paint(app, canvas, item)
 	else
-		local text = if item.failed then "지금은 볼 수 없어요" else "그림을 거는 중…"
+		local text = if item.failed then T("지금은 볼 수 없어요") else T("그림을 거는 중…")
 		UI.text(canvas, text, 8, ph / 2 - 24, pw - 16, 48, 30, UI.muted)
 	end
 	local top = y + room
@@ -229,10 +231,10 @@ local function invite(sheet: Frame, w: number, h: number, first: boolean)
 		if first then UI.coral else UI.faint
 	)
 	if first then
-		UI.text(sheet, "첫 작품을 기다려요", 14, h * 0.52, w - 28, 52, 40)
+		UI.text(sheet, T("첫 작품을 기다려요"), 14, h * 0.52, w - 28, 52, 40)
 		local hint = UI.text(
 			sheet,
-			"완성 화면에서 저장하면 여기에 걸려요",
+			T("완성 화면에서 저장하면 여기에 걸려요"),
 			24,
 			h * 0.63,
 			w - 48,
@@ -243,7 +245,7 @@ local function invite(sheet: Frame, w: number, h: number, first: boolean)
 		hint.TextWrapped = true
 		UI.fit(hint, 27)
 	else
-		UI.text(sheet, "다음 작품 자리", 14, h * 0.46, w - 28, 40, 26, UI.muted)
+		UI.text(sheet, T("다음 작품 자리"), 14, h * 0.46, w - 28, 40, 26, UI.muted)
 	end
 end
 
@@ -394,7 +396,7 @@ end
 
 local function vote(app: any, item: Item)
 	if item.liked then
-		app.toast("이미 추천한 그림이에요.")
+		app.toast(T("이미 추천한 그림이에요."))
 		return
 	end
 	-- The server confirms and sends the new count to everybody.
@@ -416,7 +418,7 @@ function Exhibit.mount(app: any): any
 	UI.backdrop(app, UI.ink, true).BackgroundTransparency = 0.08
 	local root = UI.box(app.root, 0, 0, w, h, nil)
 	if #list == 0 then
-		UI.text(root, "그림을 준비하고 있어요", 20, h / 2 - 25, w - 40, 50, 24, UI.white)
+		UI.text(root, T("그림을 준비하고 있어요"), 20, h / 2 - 25, w - 40, 50, 24, UI.white)
 		UI.button(root, "", w - 56, 12, 44, 44, UI.white, app.close, "close")
 		return nil
 	end
@@ -437,7 +439,7 @@ function Exhibit.mount(app: any): any
 	if item.pixels then
 		paint(app, canvas, item)
 	else
-		UI.text(canvas, "그림을 불러오는 중…", 8, a.h / 2 - 20, a.w - 16, 40, 20, UI.muted)
+		UI.text(canvas, T("그림을 불러오는 중…"), 8, a.h / 2 - 20, a.w - 16, 40, 20, UI.muted)
 	end
 	local c = r.info
 	local card = UI.card(root, c.x, c.y, c.w, c.h, UI.paper, 18)
@@ -453,8 +455,12 @@ function Exhibit.mount(app: any): any
 		"close"
 	)
 	local label = if item.kind == "bot"
-		then "봇 그림"
-		else (if spot.set == "best" then "역대 " else "이번 주 ") .. spot.index .. "위"
+		then T("봇 그림")
+		else (if spot.set == "best" then T("역대 ") else T("이번 주 ")) .. spot.index .. (if require(
+				script.Parent.Locale
+			).code == "ko"
+			then "위"
+			else "")
 	local tag = UI.box(card, 12, 12, 104, 30, tint, 15)
 	UI.outline(tag, 2)
 	UI.text(tag, label, 6, 0, 92, 30, 16)
@@ -472,7 +478,7 @@ function Exhibit.mount(app: any): any
 	if item.kind == "bot" then
 		local note = UI.text(
 			card,
-			"추천을 많이 받은 그림이 이 자리에 걸려요.",
+			T("추천을 많이 받은 그림이 이 자리에 걸려요."),
 			12,
 			base,
 			span,
@@ -486,12 +492,22 @@ function Exhibit.mount(app: any): any
 	elseif item.mine then
 		local pill = UI.box(card, 12, base, span, 44, UI.gold, 14)
 		UI.mark(pill, "thumb", 14, 12, 20)
-		UI.text(pill, "내 그림이 받은 추천 " .. (item.likes or 0) .. "개", 42, 0, span - 50, 44, 17, nil, true)
+		UI.text(
+			pill,
+			T("내 그림이 받은 추천 ") .. (item.likes or 0) .. T("개"),
+			42,
+			0,
+			span - 50,
+			44,
+			17,
+			nil,
+			true
+		)
 	else
 		local wide = span - 74
 		UI.button(
 			card,
-			(if item.liked then "추천 완료 " else "추천 ") .. (item.likes or 0),
+			(if item.liked then T("추천 완료 ") else T("추천 ")) .. (item.likes or 0),
 			12,
 			base,
 			wide,
@@ -503,8 +519,8 @@ function Exhibit.mount(app: any): any
 			end,
 			"thumb"
 		)
-		UI.button(card, "신고", 12 + wide + 8, base, 66, 46, UI.white, function()
-			app.confirm("이 그림을 내리고 다시 심사를 요청할까요?", function()
+		UI.button(card, T("신고"), 12 + wide + 8, base, 66, 46, UI.white, function()
+			app.confirm(T("이 그림을 내리고 다시 심사를 요청할까요?"), function()
 				app.send("Exhibit", "report", item.id)
 				app.close()
 			end)
@@ -516,10 +532,10 @@ function Exhibit.mount(app: any): any
 		app.render()
 	end
 	local half = (span - 8) / 2
-	UI.button(card, "이전", 12, c.h - 52, half, 44, UI.white, function()
+	UI.button(card, T("이전"), 12, c.h - 52, half, 44, UI.white, function()
 		turn(-1)
 	end)
-	UI.button(card, "다음", 20 + half, c.h - 52, half, 44, UI.white, function()
+	UI.button(card, T("다음"), 20 + half, c.h - 52, half, 44, UI.white, function()
 		turn(1)
 	end)
 	return nil
@@ -575,7 +591,7 @@ function Exhibit.strip(app: any, r: any): () -> boolean
 		local right = r.w - 4
 		if frame and item then
 			right -= 92
-			UI.button(card, "크게 보기", right, 4, 92, 44, UI.white, function()
+			UI.button(card, T("크게 보기"), right, 4, 92, 44, UI.white, function()
 				enlarge(app, frame)
 			end)
 			right -= 5
@@ -583,7 +599,7 @@ function Exhibit.strip(app: any, r: any): () -> boolean
 				right -= 72
 				UI.button(
 					card,
-					if item.liked then "완료" else "추천",
+					if item.liked then T("완료") else T("추천"),
 					right,
 					4,
 					72,
@@ -604,11 +620,11 @@ function Exhibit.strip(app: any, r: any): () -> boolean
 		if inRing then
 			title = if item and item.topic
 				then Topics[item.topic]
-				elseif count > 0 then "내 작품 전시장"
-				else "아직 작품이 없어요"
+				elseif count > 0 then T("내 작품 전시장")
+				else T("아직 작품이 없어요")
 			tip = if count > 0
-				then "내 작품 " .. count .. "점 · 나만 보여요"
-				else "완성한 그림을 저장하면 여기에 걸려요"
+				then T("내 작품 ") .. count .. T("점 · 나만 보여요")
+				else T("완성한 그림을 저장하면 여기에 걸려요")
 		elseif item then
 			title = Topics[item.topic :: number]
 			tip = byline(item)

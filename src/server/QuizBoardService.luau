@@ -6,7 +6,6 @@ local HttpService = game:GetService("HttpService")
 local shared = game:GetService("ReplicatedStorage"):WaitForChild("HalfDraw")
 local Config = require(shared.Config)
 local Place = require(shared.QuizPlaza)
-local Topics = require(shared.Topics)
 local Theme = require(shared.TopicRules)
 local Artist = require(shared.BotArtist)
 local Net = require(script.Parent.Network)
@@ -94,8 +93,8 @@ local function view(show: any, p: Player): any
 	local packet: any = {
 		phase = if show.pulled then "pulled" else show.phase,
 		token = show.token,
-		length = show.length,
-		hint = show.hint,
+		length = Answer.length(Rules.title(p, show.topic)),
+		hint = Answer.hint(Rules.title(p, show.topic), show.stage),
 		stage = show.stage,
 		deadline = show.deadline,
 		duration = show.duration,
@@ -139,7 +138,9 @@ local function sync()
 		show.changed = false
 	end
 	for p in pairs(near) do
-		local key = if show then show.token .. show.phase .. (if show.pulled then "-" else "") else "idle"
+		local key = if show
+			then show.token .. show.phase .. Rules.language(p) .. (if show.pulled then "-" else "")
+			else "idle"
 		if told[p] ~= key then
 			told[p] = key
 			Net.send(p, "QuizBoard", if show then view(show, p) else { phase = "idle" })
@@ -147,7 +148,7 @@ local function sync()
 			Net.send(p, "QuizBoard", {
 				phase = "update",
 				token = show.token,
-				hint = show.hint,
+				hint = Answer.hint(Rules.title(p, show.topic), show.stage),
 				stage = show.stage,
 				deadline = show.deadline,
 				scores = show.scores,
@@ -221,7 +222,6 @@ local function tick(show: any)
 	local stage = if passed >= show.duration * 0.7 then 2 elseif passed >= show.duration * 0.38 then 1 else 0
 	if stage > show.stage then
 		show.stage = stage
-		show.hint = Answer.hint(Topics[show.topic], stage)
 		show.changed = true
 	end
 	for i, steps in pairs(show.bots) do
@@ -252,7 +252,7 @@ local function guess(show: any, p: Player, value: any)
 	end
 	own.at = stamp
 	own.tries = (own.tries or 0) + 1
-	local near = Answer.near(Topics[show.topic], value)
+	local near = Answer.near(Rules.title(p, show.topic), value)
 	-- Whole sentences are long to type on a phone, so there a nearly right one is right.
 	if Theme.isStory(show.topic) and near >= P.StoryNear then
 		near = 100
@@ -374,8 +374,6 @@ local function cycle()
 		phase = "question",
 		token = HttpService:GenerateGUID(false),
 		topic = topic,
-		length = Answer.length(Topics[topic]),
-		hint = Answer.hint(Topics[topic], 0),
 		stage = 0,
 		duration = duration,
 		-- `deadline` moves closer once somebody is right. Clues and bots go by the first plan.

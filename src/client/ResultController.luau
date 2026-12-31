@@ -1,10 +1,11 @@
 --!strict
+local T = require(script.Parent.Locale).text
 local Players = game:GetService("Players")
 local StarterGui = game:GetService("StarterGui")
 local TweenService = game:GetService("TweenService")
 local Shared = game:GetService("ReplicatedStorage"):WaitForChild("HalfDraw")
 local Math = require(Shared.CanvasMath)
-local Topics = require(Shared.Topics)
+local Topics = require(script.Parent.Locale).topics
 local Config = require(Shared.Config)
 local Challenge = require(Shared.Challenge)
 local Flags = require(Shared.Flags)
@@ -27,7 +28,7 @@ local function name(art: any, index: number): string
 	end
 	local id = art.participants[index]
 	if id == 0 then
-		return if isBot(art, index) then "봇" else "빈 자리"
+		return if isBot(art, index) then T("봇") else T("빈 자리")
 	end
 	local player = Players:GetPlayerByUserId(id)
 	return if player then player.DisplayName else "#" .. tostring(id)
@@ -35,7 +36,7 @@ end
 
 local function report(app: any, art: any)
 	local form = app.report
-	local panel, width, height = UI.modal(app, "신고 및 차단", 456, 552, function()
+	local panel, width, height = UI.modal(app, T("신고 및 차단"), 456, 552, function()
 		app.report = nil
 		app.render()
 	end)
@@ -53,7 +54,7 @@ local function report(app: any, art: any)
 			UI.selected(button, i == form.reason)
 		end
 	end
-	UI.text(list, "어느 부분인가요?", 5, 0, w - 8, 27, 15, UI.muted, true)
+	UI.text(list, T("어느 부분인가요?"), 5, 0, w - 8, 27, 15, UI.muted, true)
 	local y = 30
 	for i, id in ipairs(art.participants) do
 		local text = Math.region(art.mode, i).label .. "  ·  " .. name(art, i)
@@ -67,7 +68,7 @@ local function report(app: any, art: any)
 		end
 		y += 51
 	end
-	UI.text(list, "신고 사유", 6, y, w - 8, 30, 15, UI.muted, true)
+	UI.text(list, T("신고 사유"), 6, y, w - 8, 30, 15, UI.muted, true)
 	y += 35
 	for i, label in ipairs(Config.Reasons) do
 		local half = w / 2
@@ -86,9 +87,9 @@ local function report(app: any, art: any)
 		)
 	end
 	y += 111
-	UI.button(list, "신고하고 그림 숨기기", 4, y, w - 4, 46, UI.coral, function()
+	UI.button(list, T("신고하고 그림 숨기기"), 4, y, w - 4, 46, UI.coral, function()
 		if not form.slot or not form.reason then
-			app.toast("다른 참여자의 영역과 사유를 골라 주세요.")
+			app.toast(T("다른 참여자의 영역과 사유를 골라 주세요."))
 			return
 		end
 		app.hidden[art.id] = true
@@ -96,9 +97,9 @@ local function report(app: any, art: any)
 		app.report = nil
 		app.render()
 	end, "report")
-	UI.button(list, "사용자 차단 및 매칭 제외", 4, y + 54, w - 4, 46, UI.paper, function()
+	UI.button(list, T("사용자 차단 및 매칭 제외"), 4, y + 54, w - 4, 46, UI.paper, function()
 		if not form.slot then
-			app.toast("먼저 차단할 사용자를 골라 주세요.")
+			app.toast(T("먼저 차단할 사용자를 골라 주세요."))
 			return
 		end
 		local target = art.participants[form.slot]
@@ -127,7 +128,7 @@ local function renderImage(
 	local body = UI.card(root, x - 7, y - 7, size + 14, height + 14, color, 9)
 	local inset = UI.box(body, 7, 7, size, height, UI.white)
 	if app.hidden[art.id] then
-		UI.text(inset, "숨긴 작품", 5, 0, size - 10, height, 21, UI.muted)
+		UI.text(inset, T("숨긴 작품"), 5, 0, size - 10, height, 21, UI.muted)
 		return
 	end
 	local legacy = buffer.len(art.pixels) == 16384
@@ -139,7 +140,7 @@ local function renderImage(
 	)
 	local step = image.write(art.pixels)
 	if step > 1 then
-		app.toast("축소 미리보기예요. 원본은 유지돼요.")
+		app.toast(T("축소 미리보기예요. 원본은 유지돼요."))
 	end
 	Viewer.bind(app, root, inset, image.label, timer, size, height)
 	if legacy or app.played[art.id] or art.state ~= "Reveal" then
@@ -252,9 +253,9 @@ local function credit(
 		then UI.box(chip, w - side - 3, 5, side, h - 10, UI.ink, 13)
 		else UI.button(chip, "", w - side - 4, 4, side, h - 8, UI.white, function()
 			if app.voted then
-				app.toast("추천은 한 판에 한 번이에요.")
+				app.toast(T("추천은 한 판에 한 번이에요."))
 			elseif app.hidden[art.id] then
-				app.toast("숨긴 작품은 추천할 수 없어요.")
+				app.toast(T("숨긴 작품은 추천할 수 없어요."))
 			else
 				app.send("Recommend", art.id, slot)
 			end
@@ -279,7 +280,7 @@ local function credit(
 	badge.Visible = false
 	UI.mark(badge, "crown", 5, 5, 14, UI.gold)
 	return function(total: number, voted: boolean, best: boolean)
-		count.Text = if voted then "✓" elseif total == 0 and not mine then "추천" else tostring(total)
+		count.Text = if voted then "✓" elseif total == 0 and not mine then T("추천") else tostring(total)
 		badge.Visible = best
 		if not mine then
 			box.BackgroundColor3 = if voted then UI.gold else UI.white
@@ -313,7 +314,10 @@ local function shareButton(app: any, parent: Instance, art: any, x: number, y: n
 	end
 	UI.button(
 		parent,
-		if shared then "출품 취소" elseif paid then "다시 출품" else "퀴즈 출품 +" .. Config.Quiz.ArtistCoins,
+		if shared
+			then T("출품 취소")
+			elseif paid then T("다시 출품")
+			else T("퀴즈 출품 +") .. Config.Quiz.ArtistCoins,
 		x,
 		y,
 		width,
@@ -321,12 +325,14 @@ local function shareButton(app: any, parent: Instance, art: any, x: number, y: n
 		if shared then UI.warm else UI.lilac,
 		function()
 			local message = if shared
-				then "동의를 취소하고 퀴즈에서 뺄까요?"
-				else "전원 동의 후 채택되면 익명으로 출제되고, 추천이 많으면 전당에 이름과 함께 걸려요. "
-					.. (if paid
-						then "이미 지급된 작품이에요."
-						else "그린 사람마다 한 번씩 +" .. Config.Quiz.ArtistCoins .. "코인!")
-					.. " 동의할까요?"
+				then T("동의를 취소하고 퀴즈에서 뺄까요?")
+				else T(
+					"전원 동의 후 채택되면 익명으로 출제되고, 추천이 많으면 전당에 이름과 함께 걸려요. "
+				) .. (if paid
+					then T("이미 지급된 작품이에요.")
+					else T("그린 사람마다 한 번씩 +") .. Config.Quiz.ArtistCoins .. T("코인!")) .. T(
+					" 동의할까요?"
+				)
 			app.confirm(message, function()
 				app.send("Quiz", "share", art.id, not shared)
 			end)
@@ -361,7 +367,7 @@ function Result.mount(app: any): any
 		else marginTop + math.max(0, (available - height) / 2)
 	local dx = if wide then groupX + size + 46 else (w - detailW) / 2
 	local dy = if wide then math.max(8, (h - detailH - 52) / 2) else sheetY + height + 26
-	local label = if live then "완성!" elseif art.review then "신고 검토" else "내 작품"
+	local label = if live then T("완성!") elseif art.review then "신고 검토" else T("내 작품")
 	local titleX = if wide then dx else 14
 	local titleY = if wide then dy else 5
 	local titleW = if wide then detailW else w - 28
@@ -373,10 +379,11 @@ function Result.mount(app: any): any
 		UI.box(root, -100, dy - 11, w + 200, h - dy + 120, UI.paper)
 		UI.box(root, -100, dy - 11, w + 200, 3, UI.ink)
 	end
-	UI.wrap(
+	local topicHeading = UI.wrap(
 		UI.text(root, label .. "  ·  " .. Topics[art.topicId], titleX + 4, titleY, titleW - 78, 40, 25, nil, true),
 		25
 	)
+	topicHeading.AutoLocalize = false
 	local timer = UI.text(root, "", titleX + titleW - 72, titleY, 68, 40, 20, UI.red)
 	renderImage(app, root, art, sheetX, sheetY, size, height, timer)
 	local baseY = if wide then dy + 42 else dy
@@ -385,14 +392,14 @@ function Result.mount(app: any): any
 	local offset = if live then 28 else 0
 	if live then
 		local goal = Challenge.goals[art.challenge]
-		local reward = "+" .. Config.ChallengeBonus .. "코인"
+		local reward = "+" .. Config.ChallengeBonus .. T("코인")
 		local message = if art.team
-			then "전원 성공!  ·  " .. reward
-			elseif art.achieved and art.bots then "연습 성공!"
-			elseif art.achieved then "도전 성공!  ·  " .. reward
-			else "다음에 다시 도전!"
+			then T("전원 성공!  ·  ") .. reward
+			elseif art.achieved and art.bots then T("연습 성공!")
+			elseif art.achieved then T("도전 성공!  ·  ") .. reward
+			else T("다음에 다시 도전!")
 		local ribbon = UI.box(panel, 4, 2, detailW - 2, 25, if art.achieved then UI.mint else UI.warm, 10)
-		UI.text(ribbon, goal.title .. "   /   " .. message, 3, 0, detailW - 8, 25, 15)
+		UI.text(ribbon, T(goal.title) .. "   /   " .. message, 3, 0, detailW - 8, 25, 15)
 	end
 	local chips = {}
 	for i = 1, art.mode do
@@ -457,7 +464,7 @@ function Result.mount(app: any): any
 				local submitW = actionsW - saveW - 9
 				UI.button(
 					panel,
-					if saveW < 135 then "저장" else "내 작품에 저장",
+					if saveW < 135 then T("저장") else T("내 작품에 저장"),
 					4,
 					y,
 					saveW,
@@ -471,8 +478,8 @@ function Result.mount(app: any): any
 				UI.button(
 					panel,
 					if submitW < 137
-						then "퀴즈 출품 +" .. Config.Quiz.ArtistCoins
-						else "저장하고 출품 +" .. Config.Quiz.ArtistCoins,
+						then T("퀴즈 출품 +") .. Config.Quiz.ArtistCoins
+						else T("저장하고 출품 +") .. Config.Quiz.ArtistCoins,
 					13 + saveW,
 					y,
 					submitW,
@@ -480,9 +487,11 @@ function Result.mount(app: any): any
 					UI.gold,
 					function()
 						app.confirm(
-							"저장하고 출품할까요? 전원 동의 후 채택되면 퀴즈에 익명으로 나오고 각자 "
+							T(
+								"저장하고 출품할까요? 전원 동의 후 채택되면 퀴즈에 익명으로 나오고 각자 "
+							)
 								.. Config.Quiz.ArtistCoins
-								.. "코인을 받아요. 추천이 많으면 전당에 이름과 함께 걸려요.",
+								.. T("코인을 받아요. 추천이 많으면 전당에 이름과 함께 걸려요."),
 							function()
 								if app.state.state == "Reveal" and app.state.id == art.id then
 									app.send("SaveArtwork", art.id, true)
@@ -493,11 +502,11 @@ function Result.mount(app: any): any
 					if submitW >= 152 then "quiz" else nil
 				)
 			else
-				UI.button(panel, "저장 불가", 4, y, actionsW, 46, UI.faint, function() end)
+				UI.button(panel, T("저장 불가"), 4, y, actionsW, 46, UI.faint, function() end)
 			end
 		else
-			UI.button(panel, "삭제", 4, y, half, 46, UI.white, function()
-				app.confirm("이 작품을 삭제할까요?", function()
+			UI.button(panel, T("삭제"), 4, y, half, 46, UI.white, function()
+				app.confirm(T("이 작품을 삭제할까요?"), function()
 					app.send("DeleteArtwork", art.id)
 				end)
 			end, "close")
@@ -505,7 +514,7 @@ function Result.mount(app: any): any
 		if not art.bots then
 			UI.button(
 				panel,
-				if reportW >= 104 then "신고 · 차단" else "신고",
+				if reportW >= 104 then T("신고 · 차단") else T("신고"),
 				detailW - reportW + 1,
 				y,
 				reportW,
@@ -522,17 +531,17 @@ function Result.mount(app: any): any
 	local buttons = UI.box(root, dx - 3, footer, detailW + 10, 50, nil)
 	y = 0
 	if live then
-		UI.button(buttons, "다시 하기", 4, y, half, 48, UI.mint, function()
+		UI.button(buttons, T("다시 하기"), 4, y, half, 48, UI.mint, function()
 			app.send("ExitMatch", art.id, true)
 		end, "redo")
-		UI.button(buttons, "광장으로", half + 11, y, half, 48, UI.paper, function()
+		UI.button(buttons, T("광장으로"), half + 11, y, half, 48, UI.paper, function()
 			app.send("ExitMatch", art.id, false)
 		end, "home")
 	else
 		if not art.review then
 			shareButton(app, buttons, art, half + 11, y, half)
 		end
-		UI.button(buttons, "목록으로", 4, y, if art.review then detailW - 2 else half, 46, UI.mint, function()
+		UI.button(buttons, T("목록으로"), 4, y, if art.review then detailW - 2 else half, 46, UI.mint, function()
 			app.open(if art.review then "admin" else "works")
 		end, "undo")
 	end

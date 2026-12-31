@@ -1,4 +1,5 @@
 --!strict
+local T = require(script.Parent.Locale).text
 local Shared = game:GetService("ReplicatedStorage"):WaitForChild("HalfDraw")
 local Ink = require(Shared.Ink)
 local UI = require(script.Parent.UI)
@@ -120,7 +121,7 @@ local function palette(root: Frame, doc: any)
 		)
 	end
 	local pickers = {}
-	for i, name in ipairs({ "기본", "파스텔", "진한색" }) do
+	for i, name in ipairs({ T("기본"), T("파스텔"), T("진한색") }) do
 		local area = { x = (i - 1) * w / 3, y = h - tab, w = math.floor(w / 3), h = tab }
 		pickers[i] = P.tile(root, "Tone" .. i, area, nil, name, P.blue, function()
 			doc.tone = i
@@ -183,7 +184,7 @@ local function layers(root: Frame, app: any)
 			"Layer" .. index,
 			{ x = 0, y = y, w = w - eye, h = line },
 			nil,
-			"레이어 " .. index,
+			T("레이어 ") .. index,
 			P.blue,
 			function()
 				doc.layer("select", index)
@@ -221,7 +222,7 @@ local function layers(root: Frame, app: any)
 		"AddLayer",
 		{ x = 0, y = 0, w = w, h = line },
 		nil,
-		"+  레이어 추가",
+		T("+  레이어 추가"),
 		P.blue,
 		function()
 			doc.layer("add", doc.board.active)
@@ -235,12 +236,12 @@ local function layers(root: Frame, app: any)
 			op,
 			rect,
 			if op == "remove" then "clear" else op,
-			({ "아래", "위", "복제", "삭제" })[i],
+			({ T("아래"), T("위"), T("복제"), T("삭제") })[i],
 			if op == "remove" then P.rose else UI.ink,
 			function()
 				local index = doc.board.active
 				if op == "remove" then
-					app.confirm(index .. "번 레이어를 삭제할까요?", function()
+					app.confirm(index .. T("번 레이어를 삭제할까요?"), function()
 						doc.layer(op, index)
 					end)
 				else
@@ -264,9 +265,9 @@ local function layers(root: Frame, app: any)
 				parts.strike.Visible = not layer.visible
 				local short = parts.row.label.Size.X.Offset < 70
 				parts.row.label.Text = if not layer.visible
-					then i .. " 숨김"
-					elseif short then i .. "번"
-					else "레이어 " .. i
+					then i .. T(" 숨김")
+					elseif short then i .. T("번")
+					else T("레이어 ") .. i
 			end
 		end
 		add.button.Visible = n < Ink.maxLayers
@@ -293,7 +294,7 @@ function Panel.mount(parent: Frame, app: any, layout: any, bind: any)
 	local ribbonH = math.clamp(math.floor(h * 0.125), 26, 44)
 	local tabs = {}
 	for i, key in ipairs({ "palette", "wheel", "layers" }) do
-		local names = { "팔레트", "색상환", "레이어" }
+		local names = { T("팔레트"), T("색상환"), T("레이어") }
 		tabs[key] = P.tile(
 			body,
 			key,
@@ -336,7 +337,7 @@ function Panel.mount(parent: Frame, app: any, layout: any, bind: any)
 		recent[i] =
 			swatch(quick, "Recent" .. i, d + 8 + (i - 1) * span / count, 0, math.floor(span / count), ribbonH, doc)
 	end
-	local recentHint = UI.text(quick, "최근 색", d + 7, 0, span, ribbonH, 13, UI.muted)
+	local recentHint = UI.text(quick, T("최근 색"), d + 7, 0, span, ribbonH, 13, UI.muted)
 	local top = tabH + ribbonH + 4
 	local space = h - line * 2 - top - 6
 	local function section(name: string)
@@ -351,11 +352,11 @@ function Panel.mount(parent: Frame, app: any, layout: any, bind: any)
 	local refreshLayers = layers(stack, app)
 	local sliders = UI.box(body, 0, 0, w, h, nil)
 	UI.box(sliders, 4, h - line * 2 - 3, w - 8, 1, P.edge)
-	local width = slider(sliders, "Size", "굵기", h - line * 2, line, P.blue, bind, function(fraction)
+	local width = slider(sliders, "Size", T("굵기"), h - line * 2, line, P.blue, bind, function(fraction)
 		doc.resize(fraction * (Ink.maxSize - 1) + 1)
 		doc.previewSize = true
 	end)
-	local alpha = slider(sliders, "Alpha", "불투명도", h - line, line, P.rose, bind, function(fraction)
+	local alpha = slider(sliders, "Alpha", T("불투명도"), h - line, line, P.rose, bind, function(fraction)
 		if not doc.lock then
 			doc.alpha = math.max(1, math.round(fraction * 255))
 		end
@@ -416,7 +417,7 @@ function Panel.mount(parent: Frame, app: any, layout: any, bind: any)
 			(doc.size - 1) / (Ink.maxSize - 1),
 			doc.size .. " px",
 			doc.sizes[doc.tool] ~= nil,
-			if erasing then "지우개" else nil
+			if erasing then T("지우개") else nil
 		)
 		alpha(
 			doc.alpha / 255,

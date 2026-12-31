@@ -5,7 +5,7 @@ local CollectionService = game:GetService("CollectionService")
 local TweenService = game:GetService("TweenService")
 local Shared = game:GetService("ReplicatedStorage"):WaitForChild("HalfDraw")
 local Artist = require(Shared.BotArtist)
-local Topics = require(Shared.Topics)
+local Topics = require(script.Parent.Locale).topics
 local Renderer = require(script.Parent.CanvasRenderer)
 local UI = require(script.Parent.UI)
 local Gallery = {}
@@ -61,6 +61,7 @@ local function screen(app: any, sheet: BasePart, gui: Instance)
 					:Play()
 			end
 		end
+		name.AutoLocalize = false
 		name.Text = Topics[topic]
 	end
 end

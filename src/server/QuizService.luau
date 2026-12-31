@@ -10,7 +10,6 @@ local Accounts = require(script.Parent.Accounts)
 local Play = require(script.Parent.PlayService)
 local Rules = require(script.Parent.QuizRules)
 local Answer = require(script.Parent.QuizAnswer)
-local Topics = require(shared.Topics)
 local Pool = require(script.Parent.QuizPool)
 
 local Quiz = {}
@@ -47,7 +46,7 @@ local function ask(p: Player, gameplay: any)
 		return
 	end
 	art = art or Pool.bot(Rules.bot(gameplay, roll), rng)
-	Rules.ask(gameplay, art.topic, art.source, token(), clock())
+	Rules.ask(gameplay, art.topic, art.source, token(), clock(), p)
 	recent[p] = gameplay.recent
 	gameplay.row = art.row
 	local packet: any = Rules.view(gameplay)
@@ -69,7 +68,7 @@ local function ask(p: Player, gameplay: any)
 				send(p, {
 					phase = "hint",
 					token = current.token,
-					hint = Answer.hint(Topics[current.topic], stage),
+					hint = Answer.hint(current.title, stage),
 					stage = stage,
 				})
 			end

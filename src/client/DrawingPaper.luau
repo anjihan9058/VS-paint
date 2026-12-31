@@ -1,4 +1,5 @@
 --!strict
+local T = require(script.Parent.Locale).text
 local Input = game:GetService("UserInputService")
 local Shared = game:GetService("ReplicatedStorage"):WaitForChild("HalfDraw")
 local Math = require(Shared.CanvasMath)
@@ -294,7 +295,7 @@ function Paper.mount(root: Frame, app: any, layout: any, bind: any)
 		end
 		local step = image.write(doc.preview())
 		if step > 1 and not warned then
-			app.toast("기기 표시 한도로 축소해 보여요. 원본은 유지돼요.")
+			app.toast(T("기기 표시 한도로 축소해 보여요. 원본은 유지돼요."))
 			warned = true
 		end
 		doc.dirty = false
