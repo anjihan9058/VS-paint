@@ -258,8 +258,8 @@ function Plaza.build(join: (Player, number) -> (), menu: (Player, string, string
 	trails()
 	Hall.build()
 	Gallery.build()
-	Town.portal(2, at(-58, -6, 32), { hex = coral, dark = "E8503A", light = "FFD0A0" }, join)
-	Town.portal(4, at(58, -6, -32), { hex = mint, dark = "169B72", light = "B4FAE0" }, join)
+	Town.portal(2, at(-64, -4, 34), { hex = coral, dark = "E8503A", light = "FFD0A0" }, join)
+	Town.portal(4, at(64, -4, -34), { hex = mint, dark = "169B72", light = "B4FAE0" }, join)
 	Town.house(
 		at(-117, -6, 66),
 		{
@@ -288,8 +288,8 @@ function Plaza.build(join: (Player, number) -> (), menu: (Player, string, string
 			menu(player, "shop")
 		end
 	)
-	Town.easel(at(-80, -50, 34), coral)
-	Town.easel(at(80, -50, -34), sky)
+	Town.easel(at(-66, -78, 23), coral)
+	Town.easel(at(66, -78, -23), sky)
 	-- On the edge of the floor, to the right of the arrival mat.
 	Showcase.build(at(70, 80, -98), function(player, id)
 		menu(player, "try", id)
