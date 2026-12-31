@@ -220,6 +220,15 @@ local function head(id: number): BasePart?
 	return if top and top:IsA("BasePart") then top else nil
 end
 
+-- The name over a bot, while no score stands there.
+local function label(id: number, on: boolean)
+	local part = if id < 0 then bots[-id] else nil
+	local sign = part and part:FindFirstChild("BotName")
+	if sign and sign:IsA("BillboardGui") then
+		sign.Enabled = on
+	end
+end
+
 -- How close everybody is, live. Percentages only: typed text stays with whoever typed it.
 local function float(app: any, live: boolean)
 	local q = app.quizBoard
@@ -236,19 +245,22 @@ local function float(app: any, live: boolean)
 			if not b then
 				local gui = Instance.new("BillboardGui")
 				gui.Name = "QuizScore"
-				gui.Size = UDim2.fromOffset(66, 34)
+				-- A bot has its name in the pill, in place of the one over its head.
+				local w = if line.id < 0 then 126 else 60
+				gui.Size = UDim2.fromOffset(w + 6, 34)
 				gui.StudsOffsetWorldSpace = Vector3.new(0, 3.6, 0)
 				gui.AlwaysOnTop = true
 				gui.ResetOnSpawn = false
 				gui.MaxDistance = 130
 				gui.Parent = parent
-				local pill = UI.box(gui, 3, 3, 60, 28, UI.white, 14)
+				local pill = UI.box(gui, 3, 3, w, 28, UI.white, 14)
 				UI.outline(pill, 2.5)
-				b = { gui = gui, pill = pill, text = UI.text(pill, "", 2, 0, 56, 28, 17), shown = "" }
+				b = { gui = gui, pill = pill, text = UI.text(pill, "", 2, 0, w - 4, 28, 17), shown = "" }
 				bubbles[line.id] = b
+				label(line.id, false)
 			end
 			b.gui.Adornee = part
-			local value = standing(line)
+			local value = if line.id < 0 then line.name .. " " .. standing(line) else standing(line)
 			if b.shown ~= value then
 				b.shown = value
 				b.text.Text = value
@@ -266,6 +278,7 @@ local function float(app: any, live: boolean)
 		if not keep[id] then
 			b.gui:Destroy()
 			bubbles[id] = nil
+			label(id, true)
 		end
 	end
 end
