@@ -149,9 +149,9 @@ Commerce.receipts(function(receipt, pack)
 	if player and ok and fresh then
 		log(player, "coin_pack", pack.key)
 		Accounts.send(player)
-		Net.notice(player, "코인을 받았어요. 고마워요!")
+		Net.notice(player, "코인 도착!")
 	elseif player and not ok then
-		Net.notice(player, "코인 저장이 늦어지고 있어요. 다시 들어오면 받을 수 있어요.")
+		Net.notice(player, "코인이 늦네요. 나갔다 들어오면 줄게요.")
 	end
 	return ok
 end)

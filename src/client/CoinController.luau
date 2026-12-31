@@ -98,11 +98,9 @@ function Coins.mount(app: any)
 		priceButton(app, card, pack, 8, cardH - 8 - 54, cardW - 24, 46)
 	end
 	if #packs == 0 then
-		UI.text(panel, T("지금은 코인을 팔지 않아요."), 12, top, w - 24, h - top - foot, 18, UI.muted)
+		UI.text(panel, T("코인 준비 중!"), 12, top, w - 24, h - top - foot, 18, UI.muted)
 	end
-	local note = T(
-		"코인은 HALF DRAW 안에서만 쓰고 Robux로 되돌릴 수 없어요. 그림을 완성하거나 퀴즈를 맞혀도 모을 수 있어요."
-	)
+	local note = T("이 게임에서만 쓰는 코인이에요. Robux로 다시 못 바꿔요.")
 	UI.wrap(UI.text(panel, note, 16, h - foot + 4, w - 32, foot - 12, 13, UI.muted), 13)
 end
 

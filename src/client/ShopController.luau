@@ -29,7 +29,7 @@ local function status(app: any, row: any, item: any): (string, string?)
 	elseif item.rank then
 		return if item.rank == "champion" then T("주간 1등") else "TOP 10", "crown"
 	elseif item.bundle then
-		return T("의상과 함께"), nil
+		return T("의상 세트"), nil
 	elseif row.passId then
 		return "Robux", nil
 	end
@@ -37,8 +37,8 @@ local function status(app: any, row: any, item: any): (string, string?)
 end
 
 local function saving(short: number): string
-	return (if short > 0 then string.format(T("%s코인이 더 필요해요. "), Prices.number(short)) else "")
-		.. T("코인은 사람들과 그림을 완성하거나 퀴즈를 맞히면 모여요.")
+	return (if short > 0 then string.format(T("%s코인만 더! "), Prices.number(short)) else "")
+		.. T("같이 그리거나 퀴즈를 맞히면 코인을 줘요.")
 end
 
 -- The main button under the preview.
@@ -92,7 +92,7 @@ local function action(app: any, parent: Instance, row: any, item: any, x: number
 				else T("누적 추천 TOP 10 전용")
 		)
 	elseif item.bundle then
-		note(T("의상을 사면 받아요"))
+		note(T("의상 사면 같이 와요"))
 	elseif row.passId then
 		local active, loading = false, false
 		local caption: TextLabel

@@ -89,7 +89,7 @@ local items: { Item } = {
 		label = "아티스트",
 		kind = "title",
 		tint = "FFD567",
-		hint = "따뜻한 불꽃색 칭호",
+		hint = "주황빛 칭호",
 		style = "ember",
 		cost = 300,
 	},
@@ -399,7 +399,7 @@ local items: { Item } = {
 		label = "물감 드래곤",
 		kind = "outfit",
 		tint = "FF8B5A",
-		hint = "불을 품은 물감 드래곤",
+		hint = "크아앙!",
 		cost = 2500,
 	},
 	{
@@ -425,7 +425,7 @@ local items: { Item } = {
 		label = "화염의 날개",
 		kind = "gear",
 		tint = "FF7F44",
-		hint = "활활 타오르는 날개",
+		hint = "앗 뜨거",
 		cost = 3000,
 	},
 	{
@@ -433,7 +433,7 @@ local items: { Item } = {
 		label = "프리즘 날개",
 		kind = "gear",
 		tint = "6EE1FF",
-		hint = "빛이 갈라지는 날개",
+		hint = "무지갯빛 번쩍",
 		cost = 2500,
 	},
 	{
@@ -556,7 +556,7 @@ local items: { Item } = {
 		label = "문어 화백",
 		kind = "outfit",
 		tint = "FF8AC8",
-		hint = "팔이 많아 바쁜 화가",
+		hint = "손이 모자라요",
 		cost = 1500,
 	},
 	{
@@ -564,7 +564,7 @@ local items: { Item } = {
 		label = "떨어진 아이스크림",
 		kind = "outfit",
 		tint = "FFB3D1",
-		hint = "거꾸로 떨어진 아이스크림",
+		hint = "아 내 아이스크림",
 		cost = 1200,
 	},
 	{
@@ -572,7 +572,7 @@ local items: { Item } = {
 		label = "붓 공작 꼬리",
 		kind = "gear",
 		tint = "5FE3C8",
-		hint = "붓을 활짝 편 꼬리",
+		hint = "나 좀 봐 줘",
 		cost = 2000,
 	},
 	{
@@ -580,7 +580,7 @@ local items: { Item } = {
 		label = "바쁜 문어 다리",
 		kind = "gear",
 		tint = "D77BFF",
-		hint = "등에서 꿈틀대는 다리",
+		hint = "꿈틀꿈틀",
 		cost = 2000,
 	},
 	{
@@ -588,7 +588,7 @@ local items: { Item } = {
 		label = "막대사탕 날개",
 		kind = "gear",
 		tint = "FF9AB8",
-		hint = "달콤하고 커다란 사탕",
+		hint = "핥지 마세요",
 		cost = 1500,
 	},
 	{
@@ -596,7 +596,7 @@ local items: { Item } = {
 		label = "아기 오리 행진",
 		kind = "aura",
 		tint = "FFE27A",
-		hint = "졸졸 따라오는 아기 오리",
+		hint = "꽥꽥 따라와요",
 		cost = 1200,
 	},
 	{
@@ -604,7 +604,7 @@ local items: { Item } = {
 		label = "나만 따라오는 비구름",
 		kind = "aura",
 		tint = "9CC4FF",
-		hint = "머리 위에만 비가 와요",
+		hint = "왜 나만 비 와",
 		cost = 800,
 	},
 	{
@@ -612,7 +612,7 @@ local items: { Item } = {
 		label = "살아난 낙서",
 		kind = "aura",
 		tint = "FFB08A",
-		hint = "낙서가 살아서 돌아다녀요",
+		hint = "낙서가 탈출했다",
 		cost = 1500,
 	},
 	{
@@ -701,7 +701,7 @@ local items: { Item } = {
 		label = "얼음 드래곤",
 		kind = "outfit",
 		tint = "8FD0FF",
-		hint = "꽁꽁 언 얼음 드래곤",
+		hint = "에취!",
 		cost = 2800,
 	},
 	{
@@ -709,7 +709,7 @@ local items: { Item } = {
 		label = "번개 드래곤",
 		kind = "outfit",
 		tint = "8A5CFF",
-		hint = "번개를 두른 드래곤",
+		hint = "찌릿찌릿",
 		cost = 2800,
 	},
 	{
@@ -717,7 +717,7 @@ local items: { Item } = {
 		label = "용왕님",
 		kind = "outfit",
 		tint = "FFC83D",
-		hint = "바다를 다스리는 황금 용왕",
+		hint = "바닷속 대장",
 		cost = 3500,
 	},
 	{
@@ -725,7 +725,7 @@ local items: { Item } = {
 		label = "상어한테 먹히는 중",
 		kind = "outfit",
 		tint = "6FC4FF",
-		hint = "벌써 반쯤 먹혔어요",
+		hint = "벌써 반은 먹힘",
 		cost = 1800,
 	},
 	{
@@ -733,7 +733,7 @@ local items: { Item } = {
 		label = "택배 상자 로봇",
 		kind = "outfit",
 		tint = "F2C78A",
-		hint = "테이프로 붙인 택배 상자",
+		hint = "취급 주의",
 		cost = 1500,
 	},
 	{
@@ -741,7 +741,7 @@ local items: { Item } = {
 		label = "얼음 용 날개",
 		kind = "gear",
 		tint = "A8D8FF",
-		hint = "차갑게 빛나는 용 날개",
+		hint = "만지면 얼어요",
 		cost = 2800,
 	},
 	{
@@ -749,7 +749,7 @@ local items: { Item } = {
 		label = "번개 용 날개",
 		kind = "gear",
 		tint = "A07CFF",
-		hint = "번개가 흐르는 용 날개",
+		hint = "번쩍번쩍",
 		cost = 3500,
 	},
 	{
@@ -757,7 +757,7 @@ local items: { Item } = {
 		label = "수호 용",
 		kind = "gear",
 		tint = "5FEBB8",
-		hint = "몸을 감고 지켜 주는 용",
+		hint = "든든한 보디가드",
 		cost = 3500,
 	},
 	{
@@ -765,7 +765,7 @@ local items: { Item } = {
 		label = "업힌 아기 드래곤",
 		kind = "gear",
 		tint = "8FF5B8",
-		hint = "등에 꼭 매달린 아기 용",
+		hint = "절대 안 내려감",
 		cost = 2200,
 	},
 	{
@@ -773,7 +773,7 @@ local items: { Item } = {
 		label = "크레용 로켓",
 		kind = "gear",
 		tint = "FF9A8A",
-		hint = "크레용으로 만든 로켓",
+		hint = "발사 3초 전",
 		cost = 1800,
 	},
 	{
@@ -781,7 +781,7 @@ local items: { Item } = {
 		label = "빙빙 도는 황금 용",
 		kind = "aura",
 		tint = "FFD75E",
-		hint = "황금 용이 주위를 빙빙",
+		hint = "보는 내가 어지러워",
 		cost = 2500,
 	},
 	{
@@ -789,7 +789,7 @@ local items: { Item } = {
 		label = "드래곤 알 부화 중",
 		kind = "aura",
 		tint = "FFC4D8",
-		hint = "곧 깨어날 것 같은 알",
+		hint = "어? 금 갔다",
 		cost = 1500,
 	},
 	{
@@ -797,7 +797,7 @@ local items: { Item } = {
 		label = "번개 폭풍",
 		kind = "aura",
 		tint = "9CE8FF",
-		hint = "번개가 번쩍번쩍",
+		hint = "가까이 오면 찌릿",
 		cost = 1800,
 	},
 	{
