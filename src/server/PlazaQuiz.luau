@@ -133,6 +133,25 @@ local function desk(base: CFrame, i: number)
 	seat.CanCollide = false
 	seat.Parent = Build.root
 	seats[i] = seat
+	-- Whoever gets up steps back from the stool. Left on top of it, the first step would seat them again.
+	local last: Humanoid? = nil
+	seat:GetPropertyChangedSignal("Occupant"):Connect(function()
+		local human = last
+		last = seat.Occupant
+		if not human or last then
+			return
+		end
+		task.defer(function()
+			local character, body = human.Parent, human.RootPart
+			if not character or not character:IsA("Model") or not body or body.Anchored or human.Sit then
+				return
+			end
+			-- Somebody already taken elsewhere, for example by a portal, stays there.
+			if human.Health > 0 and (body.Position - seat.Position).Magnitude < 7 then
+				character:PivotTo(seat.CFrame * C(0, body.Position.Y - seat.Position.Y, 4))
+			end
+		end)
+	end)
 end
 
 -- A paint-pot robot with a brush on its head. They wait at the desks nobody uses.
@@ -220,7 +239,8 @@ local function surroundings(base: CFrame)
 		bunting(tips[1], tips[2], 1)
 		bunting(tips[2], tips[3], 4)
 		-- Seats for people who only watch.
-		for i, degree in ipairs({ 57, 95 }) do
+		-- Clear of the desks and of where people land when they get up from one.
+		for i, degree in ipairs({ 36, 95 }) do
 			local seat = rim(base, side * degree, r - 6)
 			local look = CFrame.lookAt(seat.Position, (base * C(0, 0, Place.board.z)).Position)
 			Props.bench(look * CFrame.Angles(0, math.pi, 0), if i == 1 then "F28C6C" else "8FA8F0")

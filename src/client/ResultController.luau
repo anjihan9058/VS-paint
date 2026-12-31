@@ -8,7 +8,6 @@ local Topics = require(Shared.Topics)
 local Config = require(Shared.Config)
 local Challenge = require(Shared.Challenge)
 local Flags = require(Shared.Flags)
-local Plates = require(script.Parent.Plates)
 local UI = require(script.Parent.UI)
 local Renderer = require(script.Parent.CanvasRenderer)
 local Effects = require(script.Parent.Effects)
@@ -240,7 +239,7 @@ local function credit(
 	local owner = live and id ~= 0 and Players:GetPlayerByUserId(id)
 	local flag = owner and Flags.emoji(owner:GetAttribute("Flag"))
 	local label = name(art, slot)
-	local span = if flag then math.min(room - 25, Plates.width(label, 16) + 4) else room
+	local span = if flag then math.min(room - 25, UI.lineWidth(label, 16) + 4) else room
 	UI.text(chip, label, left, 4, span, 23, 16, UI.ink, true)
 	if flag then
 		UI.text(chip, flag, left + span + 1, 4, 24, 23, 17).Name = "Flag"

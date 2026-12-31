@@ -29,6 +29,8 @@ local clocks: { (number) -> () } = {}
 local folder: Instance? = nil
 local beam: BasePart? = nil
 local filming = false
+-- Covers the whole glass, notch and home bar included, as the 3D view does. Camera.ViewportSize leaves those out.
+local glass: ScreenGui? = nil
 -- While filming: how much of the screen is free beside the board, in pixels.
 local margin = 0
 -- On an upright screen: where the keyboard and answer row start, in pixels of the safe area, while somebody types.
@@ -283,8 +285,10 @@ local function crown(app: any)
 	local light = Instance.new("Part")
 	light.Name = "QuizWinner"
 	light.Shape = Enum.PartType.Cylinder
-	light.Size = Vector3.new(34, 7, 7)
-	light.CFrame = CFrame.new(part.Position + Vector3.new(0, 12, 0)) * CFrame.Angles(0, 0, math.rad(90))
+	-- A short glow around the head. From the front desks anything taller reaches into the drawing
+	-- when the camera steps back.
+	light.Size = Vector3.new(4, 5, 5)
+	light.CFrame = CFrame.new(part.Position + Vector3.new(0, 2.6, 0)) * CFrame.Angles(0, 0, math.rad(90))
 	light.Color = UI.gold
 	light.Material = Enum.Material.Neon
 	light.Transparency = 0.72
@@ -422,8 +426,9 @@ local function field(app: any, card: Frame, w: number, q: any, typing: (boolean)
 		end
 		if q.place and not done then
 			done = true
+			-- A field that is only hidden can keep the keyboard, and with it the jump key.
 			box:ReleaseFocus()
-			box.Visible = false
+			box:Destroy()
 			button.Visible = false
 			pill.Visible = false
 			UI.place(slot, 4, 4, w - 8, 44)
@@ -808,10 +813,10 @@ local function film(app: any, step: number)
 	end
 	-- The board fills the height above the answer row. When the answer is out, first a look at who got it,
 	-- then back to the board for the ranking.
-	local screen = camera.ViewportSize
+	local screen = if glass and glass.AbsoluteSize.Y > 1 then glass.AbsoluteSize else camera.ViewportSize
+	local inset = if glass then app.root.AbsolutePosition.Y - glass.AbsolutePosition.Y else screen.Y - app.h
 	if screen.X < screen.Y then
 		-- Upright: the board across the top half with the desks under it, higher while the keyboard is up.
-		local inset = screen.Y - app.h
 		local tall = screen.X * (Place.board.h + 5) / (Place.board.w + 4)
 		local middle = math.min(screen.Y * 0.38, (ceiling or math.huge) + inset - 6 - tall / 2)
 		middle = math.max(middle, inset + 4 + tall / 2)
@@ -825,7 +830,8 @@ local function film(app: any, step: number)
 	camera.FieldOfView = 70
 	local left = q.deadline - workspace:GetServerTimeNow()
 	local party = q.phase == "result" and left > q.duration - 2.6 and not app.settings.reduce
-	local at, look, share = Place.camera(screen.X / screen.Y, 2 / screen.Y, 74 / screen.Y, party)
+	local at, look, share =
+		Place.camera(screen.X / screen.Y, 2 / screen.Y, (screen.Y - inset - app.h + 74) / screen.Y, party)
 	margin = (app.w - screen.X * share) / 2
 	local goal = CFrame.lookAt(at, look)
 	camera.CFrame = if fresh or app.settings.reduce then goal else camera.CFrame:Lerp(goal, 1 - math.exp(-7 * step))
@@ -857,6 +863,12 @@ function Board.start(app: any, parent: Instance)
 		end
 	end
 	folder = parent
+	local whole = Instance.new("ScreenGui")
+	whole.Name = "QuizGlass"
+	whole.ScreenInsets = Enum.ScreenInsets.None
+	whole.ResetOnSpawn = false
+	whole.Parent = parent
+	glass = whole
 	CollectionService:GetInstanceAddedSignal("HalfDrawQuizBoard"):Connect(addBoard)
 	CollectionService:GetInstanceAddedSignal("HalfDrawQuizBot"):Connect(addBot)
 	for _, sheet in ipairs(CollectionService:GetTagged("HalfDrawQuizBoard")) do

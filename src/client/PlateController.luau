@@ -27,7 +27,7 @@ function Plate.paint(root: Instance, name: string, worn: any, calm: boolean?, ag
 	local flag = Flags.emoji(worn.Flag)
 	-- The flag sits left of the name and the pair stays centred over the head.
 	local side = if flag then 32 else 0
-	local span = math.min(wide - 30, Plates.width(name, size) + 30 + side)
+	local span = math.min(wide - 30, UI.lineWidth(name, size + 1) + 24 + side)
 	local left = (wide - span) / 2
 	if badge then
 		UI.box(root, left, tall - 30, span, 30, UI.ink, 15).BackgroundTransparency = 0.35

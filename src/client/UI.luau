@@ -85,17 +85,52 @@ local function textWidth(text: string, size: number): number
 	return korean * size + TextService:GetTextSize(latin, size, Enum.Font.GothamBold, Vector2.new(4096, 4096)).X
 end
 
+-- Room for a name in one line. Nanum draws Latin letters and digits wider than the font they are measured with.
+function UI.lineWidth(text: string, size: number): number
+	local latin, korean = text:gsub("[\234-\237][\128-\191][\128-\191]", "")
+	return math.ceil(korean * size + textWidth(latin, size) * 1.25)
+end
+
+-- How many lines the words take. Lines break only between words, so the ends of lines stay partly empty.
+-- Widths are in letters: `room` is the length of a line.
+local function wrapped(words: { number }, room: number): number
+	local lines, at = 1, 0
+	for _, word in ipairs(words) do
+		local gap = if at > 0 then 0.32 else 0
+		if at + gap + word <= room then
+			at += gap + word
+		else
+			if at > 0 then
+				lines += 1
+			end
+			-- A word longer than a line breaks inside.
+			local more = math.max(0, math.ceil(word / room) - 1)
+			lines += more
+			at = word - more * room
+		end
+	end
+	return lines
+end
+
 -- TextScaled combined with UITextSizeConstraint collapsed to the minimum size on real clients,
 -- so the size is measured here and set explicitly.
 function UI.fit(label: TextLabel, limit: number)
+	-- The label keeps this size when its text or its frame changes later.
+	label:SetAttribute("Limit", limit)
 	local w, h = label.Size.X.Offset, label.Size.Y.Offset
 	local size = math.max(9, math.min(limit, math.floor(h * 0.96)))
-	if label.Text ~= "" then
+	if label.Text ~= "" and label.TextWrapped then
+		local words = {}
+		for word in label.Text:gmatch("%S+") do
+			table.insert(words, textWidth(word, 100) / 100)
+		end
+		while size > 9 and wrapped(words, w * 0.96 / size) > math.max(1, math.floor(h / (size * 1.18))) do
+			size -= 1
+		end
+	elseif label.Text ~= "" then
 		local width = textWidth(label.Text, size)
-		local lines = if label.TextWrapped then math.max(1, math.floor(h / (size * 1.15))) else 1
-		local room = w * lines * (if lines > 1 then 0.88 else 0.98)
-		if width > room then
-			size = math.max(9, math.floor(size * room / width))
+		if width > w * 0.98 then
+			size = math.max(9, math.floor(size * w * 0.98 / width))
 		end
 	end
 	label.TextSize = size
@@ -122,10 +157,10 @@ function UI.text(
 	UI.place(label, x, y, w, h)
 	UI.fit(label, size)
 	label:GetPropertyChangedSignal("Text"):Connect(function()
-		UI.fit(label, size)
+		UI.fit(label, label:GetAttribute("Limit") or size)
 	end)
 	label:GetPropertyChangedSignal("Size"):Connect(function()
-		UI.fit(label, size)
+		UI.fit(label, label:GetAttribute("Limit") or size)
 	end)
 	-- Recheck after the font loads. Very long display names must stay within their chips.
 	label.TextTruncate = Enum.TextTruncate.AtEnd
@@ -137,10 +172,7 @@ end
 function UI.wrap(label: TextLabel, maximum: number): TextLabel
 	label.TextTruncate = Enum.TextTruncate.None
 	label.TextWrapped = true
-	label.TextScaled = true
-	local limit = Instance.new("UITextSizeConstraint")
-	limit.MaxTextSize = maximum
-	limit.Parent = label
+	UI.fit(label, maximum)
 	return label
 end
 
