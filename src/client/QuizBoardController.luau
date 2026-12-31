@@ -13,7 +13,8 @@ local Sound = require(script.Parent.Sound)
 local UI = require(script.Parent.UI)
 local Board = {}
 local Q = Config.Quiz
-local density = 24
+-- Pixels per stud: the sheet is always laid out 900 pixels wide.
+local density = 900 / Place.board.w
 local names = { people = "플레이어 작품", mixed = "플레이어 + 봇", bot = "봇 작품" }
 local grey = Color3.fromHex("C9C6D3")
 

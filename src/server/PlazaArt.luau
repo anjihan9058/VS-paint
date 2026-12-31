@@ -120,7 +120,7 @@ function Art.build()
 	tin(at(74, 15, -20), sky, 8, 16)
 	eraser(at(77, 36, -58), 4.4)
 	-- Tall ones behind them, to steer by.
-	crayonGroup(-150, 33, { coral, gold, pink })
+	crayonGroup(-168, 17, { coral, gold, pink })
 	Props.bucket(at(104, 52, -50) * C(0, -0.6, 0), pink, 12)
 	Build.pencil(at(115, 44) * C(0, -0.6, 0) * CFrame.Angles(0, 0, rad(-7)), gold, 3.6, 19)
 	Build.pencil(at(110, 39) * C(0, -0.6, 0) * CFrame.Angles(0, 0, rad(5)), "4FCFAE", 3.6, 15)

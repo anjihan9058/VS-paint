@@ -3,22 +3,22 @@
 -- that the client lights up, so what a player sees is what counts.
 local Place = {}
 
-Place.x, Place.z, Place.radius = -124, 54, 27
+Place.x, Place.z, Place.radius = -133, 50, 38
 -- Turned so its open side faces the middle of the lobby floor.
-Place.yaw = 101.8
+Place.yaw = 99.4
 Place.pads = table.freeze({
-	{ x = -8.5, z = -3.5 },
-	{ x = 8.5, z = -3.5 },
-	{ x = -8.5, z = 10 },
-	{ x = 8.5, z = 10 },
+	{ x = -11, z = -6 },
+	{ x = 11, z = -6 },
+	{ x = -11, z = 12 },
+	{ x = 11, z = 12 },
 })
-Place.reach = 5.8
+Place.reach = 7
 Place.colors = table.freeze({ "FFC845", "5AA9F7", "B48CF2", "4FCFAE" })
-Place.board = table.freeze({ z = -19, y = 15.6, w = 37.5, h = 25 })
+Place.board = table.freeze({ z = -27, y = 18.2, w = 42, h = 28 })
 -- Where the shortcut from the lobby puts people: just inside, facing the board.
-Place.door = table.freeze({ x = 0, z = 20 })
+Place.door = table.freeze({ x = 0, z = 28 })
 -- The picture is sent to people this close to the middle, and to nobody else.
-Place.near = 75
+Place.near = 86
 
 local a = math.rad(Place.yaw)
 local cos, sin = math.cos(a), math.sin(a)
