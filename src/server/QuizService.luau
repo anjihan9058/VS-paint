@@ -2,8 +2,6 @@
 local Players = game:GetService("Players")
 local HttpService = game:GetService("HttpService")
 local shared = game:GetService("ReplicatedStorage"):WaitForChild("HalfDraw")
-local Artist = require(shared.BotArtist)
-local Math = require(shared.CanvasMath)
 local Q = require(shared.Config).Quiz
 local Admin = require(script.Parent.AdminAccess)
 local Net = require(script.Parent.Network)
@@ -41,22 +39,12 @@ local function problem(p: Player, message: string)
 	send(p, { phase = "error", message = message })
 end
 
-local function picture(round: any): any
-	local topic = Rules.bot(round, roll)
-	-- Keep the drawing cues. The match bot may omit lines or switch colours for comedy.
-	local function nextNumber(): number
-		return rng:NextNumber(0.4, 0.6)
-	end
-	local pieces = { Artist.tile(topic, 2, 1, nextNumber), Artist.tile(topic, 2, 2, nextNumber) }
-	return { pixels = Math.compose(2, pieces), topic = topic, mode = 2, source = "bot" }
-end
-
 local function ask(p: Player, gameplay: any)
 	local art = Pool.next(p, gameplay)
 	if not ready(p) or sessions[p] ~= gameplay then
 		return
 	end
-	art = art or picture(gameplay)
+	art = art or Pool.bot(Rules.bot(gameplay, roll), rng)
 	Rules.ask(gameplay, art.topic, art.source, token(), clock(), roll)
 	recent[p] = gameplay.recent
 	gameplay.row = art.row

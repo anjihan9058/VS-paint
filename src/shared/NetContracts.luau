@@ -4,6 +4,8 @@ return table.freeze({
 	Hello = 0.5,
 	Quiz = 3,
 	QuizState = 0,
+	QuizPlaza = 2,
+	QuizBoard = 0,
 	QueueJoin = 1,
 	QueueLeave = 2,
 	ExitMatch = 2,

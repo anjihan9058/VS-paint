@@ -106,6 +106,46 @@ function Pool.list(
 	return sorted
 end
 
+-- Drawings a whole crowd can guess together: nobody there has blocked an artist, and somebody there did not draw it.
+-- A theme that was just on the board waits, so a short list does not repeat one drawing over and over.
+function Pool.crowd(
+	rows: any,
+	viewers: { [number]: any },
+	now: number,
+	roll: (number) -> number,
+	recent: { number }
+): { any }
+	local fit = {}
+	for _, row in ipairs(rows) do
+		local guests, clear = 0, not table.find(recent, row.topic)
+		for id, profile in pairs(viewers) do
+			if not table.find(row.owners, id) then
+				guests += 1
+				clear = clear and Pool.available(row, id, profile, now)
+			end
+		end
+		if guests > 0 and clear then
+			table.insert(fit, row)
+		end
+	end
+	-- Zero is nobody's id, so this only sorts.
+	return Pool.list(fit, 0, { blocked = {} }, now, roll)
+end
+
+-- The original, checked against every guest in the crowd.
+function Pool.reveal(row: any, viewers: { [number]: any }, profiles: any, now: number): any
+	local art = nil
+	for id, profile in pairs(viewers) do
+		if not table.find(row.owners, id) then
+			art = Pool.resolve(row, id, profile, profiles, now)
+			if not art then
+				return nil
+			end
+		end
+	end
+	return art
+end
+
 function Pool.compact(rows: any, now: number)
 	for i = #rows, 1, -1 do
 		if rows[i].at + lifespan <= now then

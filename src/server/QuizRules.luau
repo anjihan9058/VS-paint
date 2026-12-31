@@ -163,4 +163,72 @@ function Quiz.pay(profile: any, round: any, day: number): string
 	return "ok"
 end
 
+-- One correct answer on the plaza pads. It shares the daily limit and the receipts with the private quiz.
+function Quiz.award(profile: any, key: string, day: number): string
+	local record = profile.quiz
+	if record and record.day > day then
+		return "날짜가 바뀌었어요."
+	end
+	if not record or record.day ~= day then
+		record = { day = day, earned = 0, receipts = {} }
+		profile.quiz = record
+	end
+	if record.receipts[key] == nil then
+		local amount = math.max(0, math.min(Q.Daily - record.earned, Q.Coins))
+		if amount > 0 then
+			record.earned += amount
+			record.receipts[key] = amount
+			profile.coins += amount
+		end
+	end
+	return "ok"
+end
+
+-- Everybody recommends a drawing once, however often it comes up.
+function Quiz.like(profile: any, art: string): string
+	local list = profile.quizLikes or {}
+	if table.find(list, art) then
+		return "이미 추천한 그림이에요."
+	end
+	if #list >= Config.QuizPlaza.LikeMemory then
+		table.remove(list, 1)
+	end
+	table.insert(list, art)
+	profile.quizLikes = list
+	return "ok"
+end
+
+-- What an artist earns once their drawing has been played in the plaza. `key` belongs to that one showing.
+function Quiz.royalty(profile: any, key: string, voters: { number }, day: number): string
+	local P = Config.QuizPlaza
+	local record = profile.quizFame
+	if record and record.day > day then
+		return "날짜가 바뀌었어요."
+	end
+	if not record or record.day ~= day then
+		record = { day = day, earned = 0, from = {}, receipts = {} }
+		profile.quizFame = record
+	end
+	if record.receipts[key] ~= nil then
+		return "ok"
+	end
+	local amount = P.Post
+	for _, voter in ipairs(voters) do
+		-- The same daily limit per pair as recommendations after a round.
+		local from = tostring(voter)
+		local used = record.from[from] or 0
+		if used < Config.LikesPerPair then
+			record.from[from] = used + 1
+			amount += P.Like
+		end
+	end
+	amount = math.max(0, math.min(P.AuthorDaily - record.earned, amount))
+	if amount > 0 then
+		record.earned += amount
+		record.receipts[key] = amount
+		profile.coins += amount
+	end
+	return "ok"
+end
+
 return table.freeze(Quiz)

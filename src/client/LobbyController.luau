@@ -11,6 +11,7 @@ local Topics = require(Shared.Topics)
 local Effects = require(script.Parent.Effects)
 local Sound = require(script.Parent.Sound)
 local Stage = require(script.Parent.Stage)
+local QuizBoard = require(script.Parent.QuizBoardController)
 local Lobby = {}
 
 local function play(app: any, event: string, mode: number)
@@ -26,7 +27,7 @@ local function play(app: any, event: string, mode: number)
 end
 
 -- Walking into a portal is the main way in. These start the same round from anywhere with the right thumb.
-local function startButton(app: any, spot: any, mode: number): (number) -> ()
+local function startButton(app: any, spot: any, mode: number): (number, boolean) -> ()
 	local color = if mode == 2 then UI.coral else UI.mint
 	local main = UI.button(app.root, mode .. "인 시작", spot.x, spot.y, spot.w, spot.h, color, function()
 		-- These come up under the finger that just left the queue, so a double tap must not join again.
@@ -40,7 +41,8 @@ local function startButton(app: any, spot: any, mode: number): (number) -> ()
 	badge.Name = "Waiting"
 	UI.outline(badge, 1.5, UI.white)
 	local label = UI.text(badge, "", 2, 0, 50, 22, 13, UI.white)
-	return function(count: number)
+	return function(count: number, shown: boolean)
+		main.Visible = shown
 		badge.Visible = count > 0
 		label.Text = count .. "명 대기"
 	end
@@ -124,9 +126,12 @@ local function lobbyHud(app: any): any
 		app.cancelShown = true
 		app.toast("매칭이 취소됐어요. 인원을 골라 다시 시작해요.")
 	end
+	local quiz = QuizBoard.strip(app, r.queue)
 	local function tick()
-		two(app.two)
-		four(app.four)
+		-- On the quiz floor its strip takes the place of the start buttons.
+		local busy = quiz()
+		two(app.two, not busy)
+		four(app.four, not busy)
 		if trial then
 			trial()
 		end

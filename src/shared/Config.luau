@@ -19,6 +19,9 @@ return table.freeze({
 	BlockLimit = 100,
 	Reward = 10,
 	Quiz = table.freeze({ Count = 5, Seconds = 15, Coins = 3, Perfect = 5, Daily = 60 }),
+	-- The shared quiz in the plaza. Answers there earn Quiz.Coins and count towards Quiz.Daily.
+	-- Artists earn when people play their drawing and again for each recommendation, up to AuthorDaily.
+	QuizPlaza = table.freeze({ Result = 7, Post = 3, Like = 3, AuthorDaily = 60, LikeMemory = 120 }),
 	ChallengeBonus = 5,
 	LikeCoins = 3,
 	LikesPerPair = 3,
