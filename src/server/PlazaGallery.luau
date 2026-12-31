@@ -64,7 +64,8 @@ end
 -- Edges of the floor plates, in studs from the middle of the hall.
 local well, inner, wall = 10, 28.4, 36.7
 local front, back, rim = -76.2, -105.3, -86.6
-local stairTop, stairFoot = -99.4, -78.2
+-- The corner columns stand on wide feet in front of the stairs, so the stairs start well behind those.
+local stairTop, stairFoot = -99.4, -82
 
 local function plate(x0: number, x1: number, z0: number, z1: number)
 	local spot = C((x0 + x1) / 2, 0, (z0 + z1) / 2)
@@ -125,8 +126,8 @@ local function stair(side: number)
 	for i = 0, 7 do
 		disc("GalleryPost", C(low:Lerp(high, i / 7) - V(0, 1.65, 0)), 0.5, 3.3, trim)
 	end
-	-- The foot of the stair is marked by a sign on a pencil.
-	local post = C(side * (inner - 1.4), ground, stairFoot + 1)
+	-- The foot of the stair is marked by a sign on a pencil, beside the rail and out of the way in.
+	local post = C(side * (inner - 1.4), ground, stairFoot - 1.2)
 	Build.pencil(post, if side < 0 then coral else sky, 0.8, 7.4)
 	part("StairSignEdge", V(6.4, 2.6, 0.3), post * C(-side * 1.2, 5.4, 0.45), ink)
 	local face = part("StairSign", V(6, 2.2, 0.1), post * C(-side * 1.2, 5.4, 0.66), gold)

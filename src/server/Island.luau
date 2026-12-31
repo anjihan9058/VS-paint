@@ -48,6 +48,8 @@ local pads = {
 	{ -168, 17, 10 },
 	{ Quiz.x, Quiz.z, Quiz.radius + 1 },
 	{ Ring.x, Ring.z, Ring.radius + 1 },
+	-- The short way from the lobby floor to the gallery.
+	{ 96, 48, 9 },
 	{ 152, 17, 9 },
 	{ -52, 124, 13 },
 	{ 51, 118, 11 },
