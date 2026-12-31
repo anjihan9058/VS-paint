@@ -94,6 +94,8 @@ end
 -- TextScaled combined with UITextSizeConstraint collapsed to the minimum size on real clients,
 -- so the size is measured here and set explicitly.
 function UI.fit(label: TextLabel, limit: number)
+	-- The label keeps this size when its text or its frame changes later.
+	label:SetAttribute("Limit", limit)
 	local w, h = label.Size.X.Offset, label.Size.Y.Offset
 	local size = math.max(9, math.min(limit, math.floor(h * 0.96)))
 	if label.Text ~= "" then
@@ -128,10 +130,10 @@ function UI.text(
 	UI.place(label, x, y, w, h)
 	UI.fit(label, size)
 	label:GetPropertyChangedSignal("Text"):Connect(function()
-		UI.fit(label, size)
+		UI.fit(label, label:GetAttribute("Limit") or size)
 	end)
 	label:GetPropertyChangedSignal("Size"):Connect(function()
-		UI.fit(label, size)
+		UI.fit(label, label:GetAttribute("Limit") or size)
 	end)
 	-- Recheck after the font loads. Very long display names must stay within their chips.
 	label.TextTruncate = Enum.TextTruncate.AtEnd

@@ -425,8 +425,9 @@ local function field(app: any, card: Frame, w: number, q: any, typing: (boolean)
 		end
 		if q.place and not done then
 			done = true
+			-- A field that is only hidden can keep the keyboard, and with it the jump key.
 			box:ReleaseFocus()
-			box.Visible = false
+			box:Destroy()
 			button.Visible = false
 			pill.Visible = false
 			UI.place(slot, 4, 4, w - 8, 44)

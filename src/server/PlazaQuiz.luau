@@ -239,7 +239,8 @@ local function surroundings(base: CFrame)
 		bunting(tips[1], tips[2], 1)
 		bunting(tips[2], tips[3], 4)
 		-- Seats for people who only watch.
-		for i, degree in ipairs({ 57, 95 }) do
+		-- Clear of the desks and of where people land when they get up from one.
+		for i, degree in ipairs({ 36, 95 }) do
 			local seat = rim(base, side * degree, r - 6)
 			local look = CFrame.lookAt(seat.Position, (base * C(0, 0, Place.board.z)).Position)
 			Props.bench(look * CFrame.Angles(0, math.pi, 0), if i == 1 then "F28C6C" else "8FA8F0")
