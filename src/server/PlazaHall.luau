@@ -377,7 +377,7 @@ local function podium()
 		light.Angle = 70
 		light.Range = 26
 		light.Brightness = 1.6
-		light.Parent = part("PodiumLamp", V(1, 0.2, 1), base * C(0, h + 0.3, 5), place.hex)
+		light.Parent = part("PodiumLamp", V(1, 0.2, 0.5), base * C(0, h + 0.35, 3.85), place.hex)
 	end
 end
 
