@@ -2,6 +2,7 @@
 -- Things players walk up to: portals, shop houses and picture easels.
 local Players = game:GetService("Players")
 local Build = require(script.Parent.Build)
+local Island = require(script.Parent.Island)
 local Props = require(script.Parent.PlazaProps)
 local Town = {}
 local V = Vector3.new
@@ -21,10 +22,13 @@ end
 
 type Look = { hex: string, dark: string, light: string }
 
+local doors: { { base: CFrame, size: number, inside: { [Player]: boolean } } } = {}
+
 -- Walking into the ring joins, so nobody has to aim for a small button on a phone. It fires on the way in only:
 -- after a round or a cancelled wait, the player first has to step out again.
-local function doorway(base: CFrame, enter: (Player) -> ())
+local function doorway(base: CFrame, size: number, enter: (Player) -> ())
 	local inside: { [Player]: boolean } = {}
+	table.insert(doors, { base = base, size = size, inside = inside })
 	Players.PlayerRemoving:Connect(function(player)
 		inside[player] = nil
 	end)
@@ -36,7 +40,10 @@ local function doorway(base: CFrame, enter: (Player) -> ())
 				local within = false
 				if body and body:IsA("BasePart") then
 					local spot = base:PointToObjectSpace(body.Position)
-					within = math.abs(spot.X) < 6.5 and math.abs(spot.Z) < 2.4 and spot.Y > 0 and spot.Y < 14
+					within = math.abs(spot.X) < 6.5 * size
+						and math.abs(spot.Z) < 2.4 * size
+						and spot.Y > 0
+						and spot.Y < 14 * size
 				end
 				local before = inside[player]
 				inside[player] = within or nil
@@ -48,45 +55,99 @@ local function doorway(base: CFrame, enter: (Player) -> ())
 	end)
 end
 
-function Town.portal(mode: number, base: CFrame, look: Look, join: (Player, number) -> ())
-	disc("PortalStep", base * C(0, 0.1, 0), 26, 1, "EADCC0", true, Material.Limestone)
-	disc("PortalStep", base * C(0, 0.6, 0), 23.5, 1, look.hex, true)
-	disc("PortalFloor", base * C(0, 0.9, 0), 20.5, 1, paper, true)
-	-- Upright ring with paint swirling inside it.
-	local hub = base * C(0, 11, 0)
-	Build.arc("PortalRing", hub, 8.9, 2.3, 2.8, 0, 360, 24, { look.hex, look.hex, paper })
-	Build.arc("PortalEdge", hub, 7.7, 0.5, 3.2, 0, 360, 24, { gold }, Material.Metal)
-	for _, p in ipairs(Build.arc("PortalGlow", hub, 7.3, 0.4, 1.2, 0, 360, 28, { look.light }, Material.Neon)) do
-		p.CastShadow = false
+-- Moves a player who waited inside a ring out in front of it, side by side with the others. After the round nobody
+-- comes back to a view blocked by the ring, and walking in again starts the next one.
+function Town.stepOut(player: Player, place: number)
+	for _, door in ipairs(doors) do
+		local character = player.Character
+		if door.inside[player] and character then
+			character:PivotTo(door.base * C((place - 2.5) * 5, 3.5, 19 * door.size))
+		end
 	end
-	local pool = disc("PortalPool", hub * CFrame.Angles(math.pi / 2, 0, 0), 14.4, 0.3, look.dark, false, Material.Neon)
-	pool.Transparency = 0.35
+end
+
+-- Large enough to read from the arrival mat, across the lawn.
+local portalSize = 1.35
+
+function Town.portal(mode: number, base: CFrame, look: Look, join: (Player, number) -> ())
+	Build.enlarge(base, portalSize, function()
+		Town.gate(mode, base, look, join)
+	end)
+	doorway(base, portalSize, function(player)
+		join(player, mode)
+	end)
+end
+
+function Town.gate(mode: number, base: CFrame, look: Look, join: (Player, number) -> ())
+	-- The gate stands in its own puddle of paint.
+	Props.blot(base, look.hex, 19, function(tip)
+		-- Arms that would run off the big floor are left out: grass would grow through them.
+		local spot = base.Position + (tip - base.Position) * portalSize
+		return (spot - V(Island.floor.x, 0, Island.floor.z)).Magnitude < Island.floor.radius - 6
+	end)
+	disc("PortalStep", base * C(0, 0.35, 0), 24.5, 1, look.hex, true)
+	disc("PortalFloor", base * C(0, 0.9, 0), 21.5, 1, paper, true)
+	-- Upright ring of thick wet paint: a narrow layer on a wide one rounds its edge.
+	local hub = base * C(0, 11, 0)
+	Build.arc("PortalRing", hub, 8.8, 2.7, 2.4, 0, 360, 36, { look.hex })
+	Build.arc("PortalRing", hub, 8.8, 1.7, 3.2, 0, 360, 36, { look.hex })
+	Build.arc("PortalShine", hub * C(0, 0, 1.6), 9.1, 0.42, 0.16, -68, -26, 7, { "FFFFFF" })
+	Build.arc("PortalShine", hub * C(0, 0, 1.6), 9.1, 0.42, 0.16, -20, -14, 1, { "FFFFFF" })
+	for _, bump in ipairs({ { 74, 2.6 }, { 104, 3.4 }, { 128, 2.4 }, { 236, 3 }, { 262, 2.3 }, { 292, 2.8 } }) do
+		local turn = hub * CFrame.Angles(0, 0, -rad(bump[1]))
+		blob("PortalRing", turn * C(0, 9.7, 0), V(bump[2] * 1.3, bump[2], 2.3), look.hex)
+	end
+	-- Paint runs down into the opening, clear of the pages.
+	for _, run in ipairs({ { -5.4, 2.6 }, { -4.2, 1.2 }, { 4.9, 1.7 }, { 5.9, 3.2 } }) do
+		local top = math.sqrt(8 * 8 - run[1] * run[1])
+		disc("PortalDrip", hub * C(run[1], top - run[2] / 2, 0.9), 0.8, run[2], look.hex)
+		ball("PortalDrip", hub * C(run[1], top - run[2], 0.9), 1.05, look.hex)
+	end
+	-- Two paints stirred together, seen from both sides. The arms turn around the hub. They are not neon: pale neon burns out to white.
+	local pool = disc("PortalPool", hub * CFrame.Angles(math.pi / 2, 0, 0), 15.4, 0.3, look.dark, false, Material.Neon)
 	pool.CastShadow = false
-	for arm = 0, 3 do
-		for i = 1, 6 do
-			local turn = hub * CFrame.Angles(0, 0, arm * math.pi / 2 + i * 0.42)
-			local size = 0.7 + i * 0.34
-			local puff = blob("PortalSwirl", turn * C(0, i * 1.06, 0.1), V(size * 1.5, size, 0.24), look.light)
-			puff.Material = Material.Neon
-			puff.Transparency = 0.12 + i * 0.07
+	for arm = 0, 2 do
+		for i = 0, 10 do
+			local turn = hub * CFrame.Angles(0, 0, arm * math.pi * 2 / 3 + i * 0.24)
+			local size = 0.8 + i * 0.17
+			local puff = disc(
+				"PortalSwirl",
+				turn * C(0, i * 0.64, 0) * CFrame.Angles(math.pi / 2, 0, 0),
+				size * 1.25,
+				0.5,
+				look.light
+			)
 			puff.CastShadow = false
 			animate(puff, "spin", 0, hub)
 		end
 	end
+	-- Two loaded brushes hold up the sign, which is one wide stroke of the same paint.
 	for _, side in ipairs({ -1, 1 }) do
-		Build.pencil(base * C(side * 12, 0.4, 0), look.hex, 2.5, 14.5)
-		Props.bucket(base * C(side * 9.3, 1.3, 5.4), look.hex, 2.4)
+		Props.brush(base * C(side * 13.4, 0, 0), look.hex, 2.6, 22)
 	end
-	-- Sign board on top of the ring.
-	part("SignEdge", V(21.4, 5.6, 1.8), base * C(0, 22.2, 0.4), ink, true)
-	local sign = part("SignFace", V(20.4, 4.6, 0.3), base * C(0, 22.2, 1.35), look.hex)
-	Build.label(sign, Back, tostring(mode) .. "인 플레이", "FFFFFF", 0.06)
-	-- The hall side is signed as well.
-	local rear = part("SignFace", V(20.4, 4.6, 0.3), base * C(0, 22.2, -0.55), look.hex)
-	Build.label(rear, Enum.NormalId.Front, tostring(mode) .. "인 플레이", "FFFFFF", 0.06)
-	part("SignTrim", V(22, 0.6, 2.2), base * C(0, 25.2, 0.4), gold, false, Material.Metal)
+	-- Clear of the ring from behind, and low enough to stay under the menu on arrival.
+	local high = 23.6
+	part("SignFace", V(20, 5, 1.1), base * C(0, high, 0.75), look.dark, true)
 	for _, side in ipairs({ -1, 1 }) do
-		ball("SignBall", base * C(side * 10.6, 25.9, 0.4), 1.6, look.light)
+		part("SignRail", V(3, 0.8, 0.8), base * C(side * 11.5, high, 0.7), "B9783F")
+	end
+	for i = 0, 4 do
+		local y, long = high + 2 - i, 0.9 + (i * 3 % 5) * 0.34
+		for _, side in ipairs({ -1, 1 }) do
+			local reach = if side < 0 then 0.3 + (i * 2 % 3) * 0.3 else long
+			part("SignFace", V(reach, 1, 1), base * C(side * (10 + reach / 2), y, 0.7), look.dark)
+			disc("SignFace", base * C(side * (10 + reach), y, 0.7) * CFrame.Angles(math.pi / 2, 0, 0), 1, 1, look.dark)
+		end
+	end
+	for _, run in ipairs({ { -7.4, 1.3 }, { 6.2, 0.8 }, { 7.6, 1.9 } }) do
+		disc("SignDrip", base * C(run[1], high - 2.5 - run[2] / 2, 0.7), 0.8, run[2], look.dark)
+		ball("SignDrip", base * C(run[1], high - 2.5 - run[2], 0.7), 1, look.dark)
+	end
+	-- The hall side is signed as well.
+	for _, front in ipairs({ true, false }) do
+		local face = part("SignText", V(19.6, 4.6, 0.1), base * C(0, high, if front then 1.32 else 0.18), look.dark)
+		local text = tostring(mode) .. "인 플레이"
+		Build.label(face, if front then Back else Enum.NormalId.Front, text, "FFFFFF", 0.05)
 	end
 	part("CountEdge", V(10.2, 2.7, 0.8), base * C(0, 3.1, 3.3), ink)
 	local plate = part("Count", V(9.6, 2.1, 0.2), base * C(0, 3.1, 3.75), gold)
@@ -107,20 +168,16 @@ function Town.portal(mode: number, base: CFrame, look: Look, join: (Player, numb
 	glow.Range = 30
 	glow.Brightness = 1.4
 	glow.Parent = pool
-	local field = Build.hidden("Sparkles", V(13, 0.1, 5), base * C(0, 1.6, 2))
-	Build.spray(field, {
-		color = { "FFFFFF", look.hex },
-		rate = 20,
-		life = { 1.8, 3 },
-		speed = { 3, 6 },
-		size = { 0.8, 0 },
-		glow = 0.5,
-	})
+	-- A few drops of paint float up beside the ring.
+	for i, x in ipairs({ -8.4, 7.2, -5.6, 8.8, 5.2 }) do
+		local size = 0.6 + (i * 3 % 5) * 0.12
+		local tint = if i % 2 == 0 then look.light else look.hex
+		local drop = ball("PaintDrop", base * C(x, -0.4, 3 + i % 3), size, tint)
+		drop.CastShadow = false
+		animate(drop, "rise", i * 1.6)
+	end
 	local anchor = Build.hidden("Join", V(1, 1, 1), base * C(0, 3.4, 4))
 	Build.prompt(anchor, tostring(mode) .. "인 참가", 14, function(player)
-		join(player, mode)
-	end)
-	doorway(base, function(player)
 		join(player, mode)
 	end)
 	-- Clients hang a start sign here. See GuideController.
@@ -298,17 +355,6 @@ function Town.easel(base: CFrame, hex: string)
 	end
 	Props.bucket(base * C(-7.6, 1, 6.4), hex, 3)
 	Props.bucket(base * C(7.6, 1, 6.4), gold, 3)
-end
-
-function Town.smallEasel(base: CFrame)
-	for _, side in ipairs({ -1, 1 }) do
-		local spot = base * C(side * 1.9, 4.8, -0.5) * CFrame.Angles(0, 0, rad(side * 9))
-		part("Tripod", V(0.5, 10, 0.5), spot, "9A6545", true, Material.Wood)
-	end
-	part("Tripod", V(0.5, 9.8, 0.5), base * C(0, 4.6, -2) * CFrame.Angles(rad(16), 0, 0), "865539")
-	part("Ledge", V(6.8, 0.45, 1.3), base * C(0, 2.9, 0.1), "865539")
-	part("SmallFrame", V(6.9, 6.9, 0.4), base * C(0, 6.5, -0.1), ink)
-	Town.canvas("SmallCanvas", V(6.2, 6.2, 0.2), base * C(0, 6.5, 0.2), "whole")
 end
 
 return Town

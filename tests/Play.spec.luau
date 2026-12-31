@@ -7,7 +7,7 @@ local Match = require("../src/server/MatchService")
 local Queue = require("../src/server/QueueService")
 
 local function setup(newcomers: { [number]: boolean }, blocked: ((number, number) -> boolean)?): any
-	local world: any = { now = 100, sent = {}, rewards = {}, listeners = {}, online = {} }
+	local world: any = { now = 100, sent = {}, rewards = {}, listeners = {}, online = {}, stepped = {} }
 	local heartbeat: () -> ()
 	local service: any = {}
 	function service:GetPlayers()
@@ -55,6 +55,9 @@ local function setup(newcomers: { [number]: boolean }, blocked: ((number, number
 		RoundLock = { acquire = function() end, release = function() end },
 		Plaza = {
 			setCounts = function() end,
+			stepOut = function(player, place)
+				world.stepped[player.UserId] = place
+			end,
 			build = function(join)
 				world.portal = join
 			end,
@@ -223,6 +226,8 @@ return function()
 	packet = w.last(1, "MatchState")
 	assert(packet.state == "Preparing" and not packet.bots and #packet.filled == 1 and packet.remaining == 3)
 	assert(w.last(2, "MatchState").id == packet.id and w.last(3, "MatchState").id == packet.id)
+	-- Everyone steps out of the ring to a place of their own.
+	assert(w.stepped[1] == 1 and w.stepped[2] == 2 and w.stepped[3] == 3)
 	w.finish({ 1, 2, 3 })
 	result = w.last(1, "RevealResult")
 	local seat = packet.filled[1]

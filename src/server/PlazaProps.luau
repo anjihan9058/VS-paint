@@ -14,7 +14,7 @@ local crayons = { "FF7A59", "FFC845", "4FCFAE", "5AA9F7", "B48CF2", "FF8FB8" }
 local greens = { { "5CB56A", "86D47F" }, { "46A777", "6CC996" }, { "79BF55", "A9DC79" } }
 
 function Props.light()
-	Lighting.ClockTime = 14.6
+	Lighting.ClockTime = 13.6
 	Lighting.GeographicLatitude = 30
 	Lighting.Brightness = 2.6
 	Lighting.Ambient = Color3.fromRGB(96, 92, 116)
@@ -25,15 +25,15 @@ function Props.light()
 	Lighting.ShadowSoftness = 0.25
 	Lighting.GlobalShadows = true
 	local air = Instance.new("Atmosphere")
-	air.Density = 0.24
+	air.Density = 0.2
 	air.Offset = 0.15
 	air.Color = Color3.fromHex("CFE6FF")
 	air.Decay = Color3.fromHex("9FC4EE")
-	air.Haze = 0.7
+	air.Haze = 0.25
 	air.Glare = 0.1
 	air.Parent = Lighting
 	local grade = Instance.new("ColorCorrectionEffect")
-	grade.Saturation = 0.12
+	grade.Saturation = 0.26
 	grade.Contrast = 0.07
 	grade.TintColor = Color3.fromHex("FFFAF2")
 	grade.Parent = Lighting
@@ -48,8 +48,8 @@ function Props.light()
 	rays.Spread = 0.7
 	rays.Parent = Lighting
 	local clouds = Instance.new("Clouds")
-	clouds.Cover = 0.56
-	clouds.Density = 0.42
+	clouds.Cover = 0.4
+	clouds.Density = 0.16
 	clouds.Color = Color3.fromHex("FFFFFF")
 	clouds.Parent = workspace.Terrain
 end
@@ -57,23 +57,25 @@ end
 -- Leaves are smooth, like dabs of paint. The grass textures came out dark on phones.
 -- Planting ------------------------------------------------------------------------------------------
 
+-- A slim trunk that forks into flat, wide crowns.
 function Props.tree(base: CFrame, size: number, leaf: string, light: string)
 	local function spot(x: number, y: number, z: number): Vector3
 		return (base * C(x * size, y * size, z * size)).Position
 	end
-	rod("Trunk", spot(0, -0.1, 0), spot(0.03, 0.62, 0), size * 0.17, "8C5B3E", true, Material.Wood)
-	rod("Branch", spot(0.03, 0.5, 0), spot(0.32, 0.84, 0.08), size * 0.1, "8C5B3E", false, Material.Wood)
-	rod("Branch", spot(0.03, 0.55, 0), spot(-0.3, 0.9, -0.06), size * 0.09, "8C5B3E", false, Material.Wood)
-	for i, puff in ipairs({
-		{ 0, 1.12, 0, 0.98 },
-		{ 0.42, 0.96, 0.1, 0.66 },
-		{ -0.42, 1, -0.06, 0.7 },
-		{ 0.06, 0.95, -0.4, 0.62 },
-		{ -0.06, 0.92, 0.4, 0.6 },
-		{ 0.12, 1.42, 0.06, 0.66 },
+	local bark = "7A5038"
+	local fork = spot(0.05, 0.62, 0)
+	rod("Trunk", spot(0, -0.1, 0), fork, size * 0.13, bark, true)
+	ball("Trunk", C(fork), size * 0.13, bark)
+	for i, crown in ipairs({
+		{ 0.04, 1.44, 0, 1.2, 0.36 },
+		{ 0.6, 1.1, 0.12, 0.86, 0.28 },
+		{ -0.56, 1.2, -0.1, 0.92, 0.3 },
+		{ 0.08, 1.02, -0.5, 0.7, 0.24 },
+		{ -0.1, 0.96, 0.52, 0.74, 0.25 },
 	}) do
-		local tint = if i == 6 or i == 2 then light else leaf
-		ball("Leaves", C(spot(puff[1], puff[2], puff[3])), puff[4] * size, tint)
+		rod("Branch", fork, spot(crown[1] * 0.9, crown[2], crown[3] * 0.9), size * 0.075, bark)
+		local shape = V(crown[4] * size, crown[5] * size, crown[4] * size * 0.9)
+		blob("Leaves", C(spot(crown[1], crown[2], crown[3])), shape, if i == 1 or i == 4 then light else leaf)
 	end
 end
 
@@ -117,16 +119,6 @@ function Props.bush(base: CFrame, size: number, leaf: string, bloom: string?)
 	end
 end
 
-function Props.hedge(base: CFrame, length: number, bloom: string)
-	part("Hedge", V(length, 2, 1.8), base * C(0, 1, 0), "55AC62", true)
-	part("HedgeTop", V(length - 0.5, 0.5, 1.3), base * C(0, 2.2, 0), "74C774")
-	local count = math.floor(length / 2.2)
-	for i = 1, count do
-		local x = (i - (count + 1) / 2) * 2.2
-		ball("Bloom", base * C(x, 1.5 + (i % 2) * 0.5, 0.95), 0.55, bloom)
-	end
-end
-
 function Props.flower(base: CFrame, hex: string, phase: number)
 	disc("Stem", base * C(0, 0.5, 0), 0.14, 1.3, "4E9E57")
 	blob("Leaf", base * C(0.3, 0.4, 0) * CFrame.Angles(0, 0, rad(28)), V(0.62, 0.12, 0.3), "68B866")
@@ -135,23 +127,10 @@ function Props.flower(base: CFrame, hex: string, phase: number)
 	blob("Pollen", face * C(0, 0.12, 0), V(0.42, 0.32, 0.42), "FFD75E")
 end
 
--- Raised round bed. Two rings of flowers around a clipped bush.
-function Props.bed(base: CFrame, radius: number, first: string, second: string)
-	Build.ring("BedWall", base * C(0, -0.4, 0), radius, 0.8, 1.5, 14, { "FFF4DA", "F3DDB4" }, true, Material.Limestone)
-	disc("BedSoil", base * C(0, 0.4, 0), radius * 2, 0.9, "7A5440", true, Material.Ground)
-	ball("BedBush", base * C(0, 1.5, 0), radius * 0.95, "5CB56A")
-	ball("BedBush", base * C(0, 2.5, 0), radius * 0.66, "86D47F")
-	local count = math.floor(radius * 3)
-	for i = 0, count - 1 do
-		local turn = CFrame.Angles(0, i * math.pi * 2 / count, 0)
-		Props.flower(base * turn * C(0, 0.7, radius * 0.72), if i % 2 == 0 then first else second, i * 0.7)
-	end
-end
-
 -- Furniture -----------------------------------------------------------------------------------------
 
--- A pencil lamp. String lights hang from the returned point.
-function Props.lamp(base: CFrame, hex: string): Vector3
+-- A pencil lamp.
+function Props.lamp(base: CFrame, hex: string)
 	disc("LampFoot", base * C(0, 0.25, 0), 2.3, 0.7, ink, true)
 	disc("LampFoot", base * C(0, 0.75, 0), 1.6, 0.4, gold, true, Material.Metal)
 	disc("LampPost", base * C(0, 5.6, 0), 0.7, 9.4, hex, true)
@@ -174,29 +153,6 @@ function Props.lamp(base: CFrame, hex: string): Vector3
 	glow.Range = 20
 	glow.Brightness = 0.6
 	glow.Parent = globe
-	return (base * C(0, 12.6, 0)).Position
-end
-
--- Slack wires with little bulbs between neighbouring points.
-function Props.strings(points: { Vector3 }, sag: number)
-	for i = 1, #points - 1 do
-		local a, b = points[i], points[i + 1]
-		local bulbs = math.max(3, math.floor((b - a).Magnitude / 3.4))
-		local last = a
-		for k = 1, bulbs do
-			local t = k / bulbs
-			local spot = a:Lerp(b, t) - V(0, sag * 4 * t * (1 - t), 0)
-			local wire = rod("Wire", last, spot, 0.12, ink)
-			wire.CastShadow = false
-			wire.CanQuery = false
-			last = spot
-			if k < bulbs then
-				local bulb = ball("Bulb", C(spot - V(0, 0.42, 0)), 0.72, crayons[(i + k) % 6 + 1], Material.Neon)
-				bulb.CastShadow = false
-				bulb.CanQuery = false
-			end
-		end
-	end
 end
 
 local function seat(cf: CFrame, size: Vector3)
@@ -222,27 +178,6 @@ function Props.bench(base: CFrame, hex: string)
 		part("BenchLeg", V(0.4, 1.6, 2.1), base * C(side * 3, 0.8, -0.1), ink, true)
 		part("BenchArm", V(0.4, 2.6, 0.4), base * C(side * 3, 2.6, -1.4), ink)
 		seat(base * C(side * 1.6, 2, 0), V(2.6, 0.3, 2.1))
-	end
-end
-
-function Props.parasol(base: CFrame, first: string, second: string)
-	disc("TableFoot", base * C(0, 0.15, 0), 2.4, 0.3, ink, true)
-	disc("TablePole", base * C(0, 5, 0), 0.34, 10, "FFF4DA", true)
-	disc("TableTop", base * C(0, 3, 0), 5.4, 0.35, "FFF4DA", true)
-	disc("TableRim", base * C(0, 2.8, 0), 5.7, 0.2, first)
-	Build.tent("Parasol", base * C(0, 11.4, 0), 6.4, 2.8, { first, second }, 8)
-	ball("ParasolTip", base * C(0, 11.6, 0), 0.8, gold, Material.Metal)
-	for i = 0, 2 do
-		local spot = base * CFrame.Angles(0, i * math.pi * 2 / 3, 0) * C(0, 0, 4.4)
-		disc("StoolLeg", spot * C(0, 0.8, 0), 0.5, 1.6, ink, true)
-		disc("Stool", spot * C(0, 1.8, 0), 2.3, 0.45, if i % 2 == 0 then first else second, true)
-		seat(spot * C(0, 2.15, 0), V(1.9, 0.25, 1.9))
-	end
-	-- Cups of crayons to share.
-	disc("Cup", base * C(0.9, 3.7, 0.9), 0.8, 1, second)
-	for i = 0, 2 do
-		local lean = CFrame.Angles(rad(8 * (i - 1)), 0, rad(10 * (i - 1)))
-		disc("CupCrayon", base * C(0.9, 4.4, 0.9) * lean, 0.2, 1.4, crayons[i * 2 + 1])
 	end
 end
 
@@ -283,51 +218,55 @@ function Props.splat(base: CFrame, hex: string, size: number)
 	shine.Transparency = 0.35
 end
 
+-- A big flat puddle in one colour: wide soft lobes, three longer runs and a drop flung past each of those.
+-- `keep` can leave out an arm by the place of its tip.
+function Props.blot(base: CFrame, hex: string, size: number, keep: ((Vector3) -> boolean)?)
+	layer = (layer + 1) % 9
+	local y = 0.1 + layer * 0.012
+	disc("Splat", base * C(0, y, 0), size * 1.3, 0.12, hex)
+	for i = 0, 8 do
+		local a = i * math.pi * 2 / 9 + math.sin(i * 2.3 + size) * 0.14
+		local long = i % 3 == 1
+		local reach = size * (if long then 0.98 + (i % 2) * 0.16 else 0.5 + (i * 5 % 4) * 0.07)
+		local d = size * (if long then 0.27 else 0.5 + (i * 7 % 3) * 0.07)
+		local turn = base * CFrame.Angles(0, a, 0)
+		if not keep or keep((turn * C(0, 0, reach + d * 0.5)).Position) then
+			disc("Splat", turn * C(0, y, reach), d, 0.12, hex)
+			if long then
+				-- The run is wide at its root and narrow at its tip.
+				part("Splat", V(d * 0.8, 0.12, reach), turn * C(0, y, reach / 2), hex)
+				disc("Splat", turn * C(0, y, reach * 0.72), d * 1.15, 0.12, hex)
+				if not keep then
+					disc("Splat", turn * C(0, y, reach + size * 0.32), size * 0.15, 0.12, hex)
+				end
+			end
+		end
+	end
+end
+
+-- A brush standing on its handle, with paint on the bristles.
+function Props.brush(base: CFrame, hex: string, size: number, length: number)
+	local wood, metal = "F2B66D", "D5DBE8"
+	ball("BrushHandle", base * C(0, size * 0.3, 0), size * 0.6, wood)
+	disc("BrushHandle", base * C(0, length * 0.2, 0), size * 0.6, length * 0.34, wood, true)
+	disc("BrushHandle", base * C(0, length * 0.52, 0), size * 0.78, length * 0.34, wood, true)
+	disc("BrushBand", base * C(0, length * 0.37, 0), size * 0.86, size * 0.3, hex)
+	disc("BrushCollar", base * C(0, length * 0.79, 0), size * 0.94, length * 0.22, metal, true)
+	for _, t in ipairs({ 0.71, 0.87 }) do
+		disc("BrushCollar", base * C(0, length * t, 0), size * 1.04, size * 0.16, "AEB7CA")
+	end
+	disc("BrushHair", base * C(0, length * 0.92, 0), size, length * 0.08, "F4E2C0")
+	blob("BrushPaint", base * C(0, length + size * 0.35, 0), V(size * 1.25, size * 2.3, size * 1.25), hex)
+	blob("BrushPaint", base * C(size * 0.2, length - size * 0.5, size * 0.42), V(size * 0.3, size, size * 0.3), hex)
+	Build.cone("BrushPaint", base * C(0, length + size * 0.9, 0), size * 0.9, size * 1.1, 5, hex, 0.3)
+end
+
 function Props.crayon(cf: CFrame, hex: string, length: number)
 	disc("Crayon", cf, 1.5, length, hex, true)
 	disc("CrayonWrap", cf * C(0, -length * 0.08, 0), 1.58, length * 0.62, "FFF4DA")
 	disc("CrayonStripe", cf * C(0, length * 0.2, 0), 1.62, 0.35, ink)
 	disc("CrayonStripe", cf * C(0, -length * 0.36, 0), 1.62, 0.35, ink)
 	Build.cone("CrayonTip", cf * C(0, length / 2, 0), 1.15, 1.3, 4, hex, 0.45)
-end
-
--- Block letters, five by seven.
-local font: { [string]: { string } } = {
-	A = { ".###.", "#...#", "#...#", "#####", "#...#", "#...#", "#...#" },
-	D = { "####.", "#...#", "#...#", "#...#", "#...#", "#...#", "####." },
-	F = { "#####", "#....", "#....", "####.", "#....", "#....", "#...." },
-	H = { "#...#", "#...#", "#...#", "#####", "#...#", "#...#", "#...#" },
-	L = { "#....", "#....", "#....", "#....", "#....", "#....", "#####" },
-	R = { "####.", "#...#", "#...#", "####.", "#.#..", "#..#.", "#...#" },
-	W = { "#...#", "#...#", "#...#", "#.#.#", "#.#.#", "##.##", "#...#" },
-}
-
--- Giant letters on wooden posts. `ground` gives the height of the hill below each post.
-function Props.letters(cf: CFrame, word: string, unit: number, hexes: { string }, ground: (number, number) -> number)
-	for i = 1, #word do
-		local spot = cf * C((i - (#word + 1) / 2) * unit * 6.1, 0, 0)
-		local rows = font[string.sub(word, i, i)]
-		local tint = hexes[(i - 1) % #hexes + 1]
-		Build.pixels("Letter", spot, rows, unit, { ["#"] = tint }, function()
-			return unit * 1.5
-		end)
-		Build.pixels("LetterBack", spot * C(unit * 0.22, -unit * 0.22, -unit * 0.5), rows, unit, {
-			["#"] = ink,
-		}, function()
-			return unit * 1.2
-		end)
-		local last = rows[#rows]
-		local left, right = string.find(last, "#") or 1, #last
-		while string.sub(last, right, right) ~= "#" do
-			right -= 1
-		end
-		for _, column in ipairs(if left == right then { left } else { left, right }) do
-			local top = (spot * C((column - 3) * unit, unit * 0.5, -unit * 0.3)).Position
-			local low = ground(top.X, top.Z) - 2
-			local middle = C(top.X, (top.Y + low) / 2, top.Z)
-			disc("LetterPost", middle, unit * 0.6, top.Y - low, "8D5B3A", false, Material.Wood)
-		end
-	end
 end
 
 -- Sky and motion ------------------------------------------------------------------------------------
@@ -355,6 +294,21 @@ function Props.balloon(x: number, y: number, z: number, hex: string, trim: strin
 	for _, p in ipairs(pieces) do
 		p.CastShadow = false
 		animate(p, "float", x)
+	end
+end
+
+-- A small heap of round puffs. A few of these are the only clouds with a shape of their own.
+function Props.cloud(x: number, y: number, z: number, size: number)
+	for _, puff in ipairs({
+		{ 0, 0.16, 1.5, 0.95 },
+		{ -0.8, 0, 1, 0.66 },
+		{ 0.82, 0.02, 1.1, 0.7 },
+		{ 0.1, -0.1, 2.5, 0.5 },
+	}) do
+		local wide, tall = puff[3] * size, puff[4] * size
+		local p = blob("Cloud", C(x + puff[1] * size, y + puff[2] * size, z), V(wide, tall, wide * 0.7), "FFFFFF")
+		p.CastShadow = false
+		animate(p, "drift", x)
 	end
 end
 
@@ -413,26 +367,23 @@ function Props.landscape()
 	local function ground(x: number, z: number): CFrame
 		return C(x, Island.height(x, z) - 0.2, z) * CFrame.Angles(0, x * 0.37 + z, 0)
 	end
-	local function clear(x: number, z: number): boolean
-		if Island.path(x, z) < 9 or Island.built(x, z, 5) then
+	local function clear(x: number, z: number, margin: number): boolean
+		if Island.busy(x, z, margin) then
 			return false
 		end
-		-- The mugs in PlazaArt stand on open lawn.
-		if (math.abs(x) - 55) ^ 2 + (z - 62) ^ 2 < 15 ^ 2 then
-			return false
-		end
-		-- Nothing tall stands in front of the hall or the hill letters.
+		-- Nothing tall stands in front of the hall.
 		return not (z < -96 and math.abs(x) < 62)
 	end
 	-- Trees on a loose spiral, so they never line up and never crowd.
 	local planted = 0
-	for i = 0, 150 do
+	for i = 0, 100 do
 		local a = i * 2.39996
-		local r = 80 + 104 * math.sqrt(i / 150)
+		local r = 128 + 58 * math.sqrt(i / 100)
 		local x, z = math.sin(a) * r, -20 + math.cos(a) * r * 0.94
 		local h = Island.height(x, z)
-		local letters = z < -120 and math.abs(math.abs(x) - 98) < 50
-		if h > -1.2 and clear(x, z) and not letters and planted < 62 then
+		-- The two tall hills beside the hall stay bare, so the skyline is calm.
+		local bare = z < -120 and math.abs(math.abs(x) - 98) < 50
+		if h > -1.2 and clear(x, z, 11) and not bare and planted < 34 then
 			planted += 1
 			local size = rng:NextNumber(10, 16)
 			if h > 14 or i % 7 == 2 then
@@ -445,11 +396,25 @@ function Props.landscape()
 			end
 		end
 	end
-	for i = 0, 43 do
-		local a = i * math.pi * 2 / 44 + 0.07
-		local r = 71 + (i % 3) * 5
+	-- A few round trees frame the lobby. The lawn around the floor stays open.
+	for i, spot in ipairs({
+		{ -142, 46 },
+		{ 142, 44 },
+		{ -116, 88 },
+		{ 116, 92 },
+		{ -78, 122 },
+		{ 80, 122 },
+		{ -122, -34 },
+		{ 124, -36 },
+	}) do
+		local tone = greens[i % 3 + 1]
+		Props.tree(ground(spot[1], spot[2]), 15 + i % 3 * 2, tone[1], tone[2])
+	end
+	for i = 0, 11 do
+		local a = i * math.pi * 2 / 12 + 0.07
+		local r = 116 + (i % 3) * 5
 		local x, z = math.sin(a) * r, math.cos(a) * r
-		if clear(x, z) then
+		if clear(x, z, 5) then
 			local base = C(x, -0.6, z) * CFrame.Angles(0, a, 0)
 			if i % 3 == 0 then
 				Props.bush(base, rng:NextNumber(3.2, 4.6), "62B86A", ({ "FF9CC0", "FFFFFF", "FFD75E" })[i % 2 + 1])
@@ -483,6 +448,15 @@ function Props.landscape()
 	Props.balloon(-150, 96, -120, "FF7A59", "FFE08A")
 	Props.balloon(168, 112, -96, "5AA9F7", "FFF4DA")
 	Props.balloon(70, 128, -260, "B48CF2", "FFC4D6")
+	for _, spot in ipairs({
+		{ -70, 104, -290, 44 },
+		{ 150, 92, -270, 38 },
+		{ -230, 90, -40, 40 },
+		{ 220, 104, 60, 42 },
+		{ 20, 96, 250, 46 },
+	}) do
+		Props.cloud(spot[1], spot[2], spot[3], spot[4])
+	end
 	Props.plane(27, 40, 0, "FF7A59")
 	Props.plane(34, 55, 2.2, "5AA9F7")
 	Props.plane(41, 47, 4.3, "4FCFAE")

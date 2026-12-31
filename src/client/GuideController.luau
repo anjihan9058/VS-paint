@@ -5,8 +5,8 @@ local Players = game:GetService("Players")
 local UI = require(script.Parent.UI)
 local Guide = {}
 
--- Close to a portal the join prompt takes over.
-local near = 15
+-- Close to a portal the join prompt takes over, and the sign would cover the avatar.
+local near = 26
 local stepTime = 0.14
 
 local function sign(anchor: BasePart, parent: Instance): BillboardGui
