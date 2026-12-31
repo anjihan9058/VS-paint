@@ -23,6 +23,7 @@
 | 편집과 동기화 | [DrawingSession](../src/client/DrawingSession.luau), [Canvas](../src/shared/Canvas.luau), [StrokeValidation](../src/shared/StrokeValidation.luau), [CanvasService](../src/server/CanvasService.luau) | 반투명 획, 레이어 복제·숨김·복원, ACK 유실, 마감 직전의 제출, 흰 여백 없는 그림의 보상 |
 | 결과와 저장 | [CanvasMath](../src/shared/CanvasMath.luau), [ColorCodec](../src/shared/ColorCodec.luau), [ResultController](../src/client/ResultController.luau) | 좌우·사분면 접합, 구형 정사각형, 4,096색 경계, 작품 확대 중 자동 복귀 |
 | 이름 옆 국기 | [Flags](../src/shared/Flags.luau), [CollectionController](../src/client/CollectionController.luau), [PlateController](../src/client/PlateController.luau) | 고르기·바꾸기·떼기, 재접속 뒤 유지, Windows와 휴대폰의 국기 이모지. 접속 위치 조회는 쓰지 않는다 |
+| 주제와 난이도 | [Topics](../src/shared/Topics.luau), [TopicRules](../src/shared/TopicRules.luau), [BotSketches](../src/shared/BotSketches.luau), [Config](../src/shared/Config.luau) | 주제는 뒤에만 추가, 주제마다 봇 밑그림, 이름 11자 이하, 난이도와 시계 일치, 2인·4인 전용 주제 |
 | 라운드 도전 | [Challenge](../src/shared/Challenge.luau), [MatchService](../src/server/MatchService.luau), [ProfileRules](../src/server/ProfileRules.luau) | 연속 도전 배정, 중복 보상 방지, 봇전 제외, 5회·25회 칭호 |
 | 명예의 전당 | [HonorRules](../src/server/HonorRules.luau), [HonorService](../src/server/HonorService.luau), [HallController](../src/client/HallController.luau) | 추천 일일 한도, 주간 전환, TOP 10 권한, Studio 예시와 실제 기록 구분 |
 
