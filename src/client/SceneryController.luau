@@ -23,6 +23,11 @@ local moves: { [string]: (Mover, number) -> CFrame } = {
 	bounce = function(m, t)
 		return m.home + Vector3.new(0, math.abs(math.sin(t * 2.1)) * 0.45, 0)
 	end,
+	-- A drop of paint climbs out of the floor, wobbles, and pops at the top. It starts out of sight below the floor.
+	rise = function(m, t)
+		local up = (t * 0.13) % 1
+		return m.home + Vector3.new(math.sin(t * 1.3) * 0.6, up * 19, math.cos(t * 1.1) * 0.4)
+	end,
 	-- The rest turn around a shared pivot. `rest` is the piece's place relative to it.
 	spin = function(m, t)
 		return m.pivot * CFrame.Angles(0, 0, t * 0.9) * m.rest

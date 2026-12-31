@@ -45,6 +45,8 @@ local fur: { [string]: string } = {
 }
 
 local function terrace()
+	-- Reaches down to the lawn, which lies a little lower than the floor.
+	part("Footing", V(105.2, 1.4, 51), C(0, -0.68, -83), "D9C6A2", true, Material.Limestone)
 	part("Terrace", V(104, 9, 50), C(0, 1.4, -83), stone, true, Material.Limestone)
 	part("TerraceFloor", V(103, 0.2, 49), C(0, 5.96, -83), "F6EDD9", true, Material.CeramicTiles)
 	for _, side in ipairs({ -1, 1 }) do

@@ -59,7 +59,7 @@ local function dress(day: number)
 end
 
 local function theatre()
-	disc("ShowFoot", origin * C(0, 0.1, 0), 21.4, 0.9, ink, true)
+	disc("ShowFoot", origin * C(0, -0.35, 0), 21.4, 1.8, ink, true)
 	disc("ShowDeck", origin * C(0, 0.5, 0), 20.6, 0.9, "E9DCFF", true)
 	for i = 0, 7 do
 		local turn = CFrame.Angles(0, (i + 0.5) * math.pi / 4, 0)
