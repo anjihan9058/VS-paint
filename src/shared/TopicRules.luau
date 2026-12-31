@@ -54,6 +54,19 @@ local hard: { [string]: boolean } = {
 	["근육맨 병아리"] = true,
 	["냉장고 속 펭귄"] = true,
 	["하이힐 신은 타조"] = true,
+	["L 춤추는 치킨"] = true,
+	["키보드 위 달리기"] = true,
+	["알 훔쳐 튀는 도둑"] = true,
+	["샤와르마 파는 유령"] = true,
+	["숲속 99일째 캠핑"] = true,
+	["꿀 먹다 걸린 곰"] = true,
+	["계단 구르는 뉴비"] = true,
+	["쓰나미 피하는 오리"] = true,
+	["럭키블록 차는 토끼"] = true,
+	["변기 낚은 낚시꾼"] = true,
+	["손전등에 놀란 사슴"] = true,
+	["패션쇼 나간 냉장고"] = true,
+	["무지개 탑 오르기"] = true,
 }
 -- Two halves that face each other or clash.
 local pairOnly: { [string]: boolean } = {
@@ -67,6 +80,11 @@ local pairOnly: { [string]: boolean } = {
 	["포크와 숟가락 결혼식"] = true,
 	["풍선 안은 선인장"] = true,
 	["박치기하는 염소"] = true,
+	["춤추는 6과 7"] = true,
+	["쓰나미 피하는 오리"] = true,
+	["럭키블록 차는 토끼"] = true,
+	["변기 낚은 낚시꾼"] = true,
+	["손전등에 놀란 사슴"] = true,
 }
 -- Tall or stacked pictures where the top and bottom rows have different jobs.
 local squadOnly: { [string]: boolean } = {
@@ -81,6 +99,10 @@ local squadOnly: { [string]: boolean } = {
 	["근육맨 병아리"] = true,
 	["냉장고 속 펭귄"] = true,
 	["하이힐 신은 타조"] = true,
+	["알에서 나온 용"] = true,
+	["땅속 거대 당근"] = true,
+	["패션쇼 나간 냉장고"] = true,
+	["무지개 탑 오르기"] = true,
 }
 
 function Rules.level(topic: number): Level
