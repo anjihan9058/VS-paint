@@ -1,8 +1,12 @@
 --!strict
+local Players = game:GetService("Players")
 local Shared = game:GetService("ReplicatedStorage"):WaitForChild("HalfDraw")
 local Config = require(Shared.Config)
 local Catalog = require(Shared.Catalog)
 local UI = require(script.Parent.UI)
+local Art = require(script.Parent.PassArt)
+local Lock = require(script.Parent.InputLock)
+local Stage = require(script.Parent.Stage)
 local Admin = {}
 
 local function field(parent: ScrollingFrame, x: number, y: number, w: number, hint: string, initial: string?): TextBox
@@ -28,20 +32,119 @@ local function visible(app: any, item: any): boolean
 	return if flag == nil then not item.hidden else flag
 end
 
+local function wear(app: any, item: any, on: boolean)
+	if on then
+		-- Remember which side to show when the window closes.
+		app.adminFront = item.kind ~= "gear" and item.kind ~= "trail"
+	end
+	app.send("Admin", "wear", item.id, on)
+end
+
+local function leave(app: any)
+	app.close()
+	if app.adminFront ~= nil then
+		Lock.show(app.adminFront)
+		app.adminFront = nil
+	end
+end
+
+-- Every item in the game, one tap to put on and one to take off. Nothing is bought, earned or saved.
+local function closet(app: any, panel: Frame, w: number, h: number): any
+	local perRow = if w >= 480 then #Catalog.kinds else 4
+	local pitch = (w - 22) / perRow
+	for i, kind in ipairs(Catalog.kinds) do
+		local x, y = 13 + (i - 1) % perRow * pitch, 120 + math.floor((i - 1) / perRow) * 47
+		local on = app.adminKind == kind
+		local color = if on then UI.mint else UI.white
+		UI.selected(
+			UI.button(panel, (Catalog.names :: any)[kind], x, y, pitch - 5, 42, color, function()
+				app.adminKind = kind
+				app.adminScroll = 0
+				app.render()
+			end),
+			on
+		)
+	end
+	local top = 120 + math.ceil(#Catalog.kinds / perRow) * 47
+	local rows: { any } = {}
+	for _, item in ipairs(Catalog.items) do
+		if item.kind == app.adminKind then
+			table.insert(rows, item)
+		end
+	end
+	local columns = math.max(2, math.floor((w - 24) / 128))
+	local cardW, cardH = (w - 26) / columns, 136
+	local canvas = 54 + math.ceil(#rows / columns) * (cardH + 6) + 6
+	local s = UI.scroll(panel, 9, top, w - 18, h - top - 10, canvas)
+	local note = UI.text(s, "", 6, 2, w - 160, 44, 14, UI.muted, true)
+	UI.button(s, "모두 벗기", w - 146, 3, 118, 42, UI.white, function()
+		app.send("Admin", "wear", "", false)
+	end)
+	local marks: { [string]: any } = {}
+	for i, item in ipairs(rows) do
+		local x = 3 + (i - 1) % columns * cardW
+		local y = 54 + math.floor((i - 1) / columns) * (cardH + 6)
+		local card = UI.button(s, "", x, y, cardW - 7, cardH, UI.white, function()
+			wear(app, item, app.borrowed[item.kind] ~= item.id)
+		end)
+		card.Name = "Item"
+		local art = UI.box(card, 7, 7, cardW - 21, 78, Stage.soft(item.tint), 11)
+		art.ClipsDescendants = true
+		Stage.picture(app, art, item, Players.LocalPlayer.DisplayName, 3, 3, cardW - 27, 72)
+		UI.text(card, item.label, 6, 87, cardW - 19, 22, 15)
+		marks[item.id] = { card = card, state = UI.text(card, "", 6, 109, cardW - 19, 20, 13, UI.muted) }
+	end
+	local function worn()
+		local count = 0
+		for _ in pairs(app.borrowed) do
+			count += 1
+		end
+		note.Text = if count > 0
+			then count .. "개 입어보는 중"
+			else "누르면 바로 입어요. 저장되지 않아요."
+		for id, mark in pairs(marks) do
+			local on = app.borrowed[app.adminKind] == id
+			mark.card.BackgroundColor3 = if on then UI.gold:Lerp(UI.white, 0.5) else UI.white
+			mark.state.Text = if on then "입어보는 중" else "입어보기"
+			UI.selected(mark.card, on)
+		end
+	end
+	worn()
+	-- Come back to the same place after looking at the clothes in the plaza.
+	s.CanvasPosition = Vector2.new(0, app.adminScroll or 0)
+	s:GetPropertyChangedSignal("CanvasPosition"):Connect(function()
+		app.adminScroll = s.CanvasPosition.Y
+	end)
+	return { worn = worn, cleanup = Art.release }
+end
+
 local function details(app: any, parent: Frame, width: number, height: number)
 	local item = Catalog.byId[app.adminItem]
-	local s = UI.scroll(parent, 8, 68, width - 16, height - 78, 413)
+	local s = UI.scroll(parent, 8, 68, width - 16, height - 78, 520)
 	local w = width - 34
 	local banner = UI.box(s, 6, 3, w, 64, Color3.fromHex(item.tint), 12)
 	UI.text(banner, Catalog.names[item.kind] .. "   /   " .. item.label, 9, 0, w - 18, 38, 19, UI.ink, true)
 	UI.text(banner, item.hint, 10, 34, w - 19, 23, 14, UI.ink2, true)
+	local wearing = app.borrowed[item.kind] == item.id
+	UI.button(
+		s,
+		if wearing then "입어보는 중  ·  벗기" else "내가 입어보기",
+		6,
+		80,
+		w,
+		46,
+		if wearing then UI.mint else UI.gold,
+		function()
+			wear(app, item, not wearing)
+		end
+	)
 	local listed = visible(app, item)
 	local rev = app.catalog.revision
 	UI.button(
 		s,
 		if listed then "진열 중  ·  상점에서 숨기기" else "숨김  ·  다시 진열하기",
 		6,
-		80,
+		137,
 		w,
 		46,
 		if listed then UI.mint else UI.white,
@@ -50,8 +153,8 @@ local function details(app: any, parent: Frame, width: number, height: number)
 		end
 	)
 	if item.cost then
-		local input = field(s, 6, 139, w - 114, "코인", tostring(app.catalog.prices[item.id] or item.cost))
-		UI.button(s, "가격 저장", w - 97, 139, 103, 46, UI.gold, function()
+		local input = field(s, 6, 196, w - 114, "코인", tostring(app.catalog.prices[item.id] or item.cost))
+		UI.button(s, "가격 저장", w - 97, 196, 103, 46, UI.gold, function()
 			local n = tonumber(input.Text)
 			if n and n % 1 == 0 and n >= 1 and n <= 99999 then
 				app.confirm(item.label .. " 가격을 " .. n .. " 코인으로 바꿀까요?", function()
@@ -64,12 +167,12 @@ local function details(app: any, parent: Frame, width: number, height: number)
 	elseif item.pass then
 		local pass = app.passIds[item.pass]
 		local caption = if pass then "패스 ID   " .. tostring(pass) else "패스가 연결되지 않았어요."
-		UI.text(s, caption, 7, 134, w, 28, 15, nil, true)
+		UI.text(s, caption, 7, 191, w, 28, 15, nil, true)
 		UI.text(
 			s,
 			"Robux 가격과 실제 판매는 Creator Dashboard에서 관리합니다.",
 			7,
-			164,
+			221,
 			w,
 			27,
 			13,
@@ -77,34 +180,75 @@ local function details(app: any, parent: Frame, width: number, height: number)
 			true
 		)
 	else
-		UI.text(s, item.hint, 7, 138, w, 48, 15, UI.muted, true)
+		UI.text(s, item.hint, 7, 195, w, 48, 15, UI.muted, true)
 	end
-	UI.box(s, 6, 200, w, 2, UI.faint)
-	UI.text(s, "관리자 지급 내역 변경", 7, 211, w, 30, 16, nil, true)
-	local userId = field(s, 6, 249, w, "대상 Roblox UserId")
+	UI.box(s, 6, 257, w, 2, UI.faint)
+	UI.text(s, "계정에 지급하기  ·  받은 사람의 것으로 저장돼요", 7, 268, w, 30, 16, nil, true)
+	-- Everyone here is one tap away. A name or a number can still be typed for someone who is not.
+	local me = Players.LocalPlayer
+	local people = Players:GetPlayers()
+	table.sort(people, function(a, b)
+		if (a == me) ~= (b == me) then
+			return a == me
+		end
+		return string.lower(a.DisplayName) < string.lower(b.DisplayName)
+	end)
+	local line = UI.scroll(s, 6, 300, w, 56, 0)
+	line.ScrollingDirection = Enum.ScrollingDirection.X
+	line.CanvasSize = UDim2.fromOffset(#people * 126 + 4, 0)
+	local target = field(s, 6, 364, w, "Roblox 이름 또는 UserId", app.adminTarget or "@" .. me.Name)
+	local chips: { [string]: TextButton } = {}
+	local function mark()
+		app.adminTarget = target.Text
+		for name, chip in pairs(chips) do
+			local on = string.lower(target.Text) == name
+			chip.BackgroundColor3 = if on then UI.gold else UI.white
+			UI.selected(chip, on)
+		end
+	end
+	for i, person in ipairs(people) do
+		local caption = if person == me then "나" else person.DisplayName
+		chips["@" .. string.lower(person.Name)] = UI.button(
+			line,
+			caption,
+			(i - 1) * 126 + 4,
+			5,
+			120,
+			44,
+			UI.white,
+			function()
+				target.Text = "@" .. person.Name
+			end
+		)
+	end
+	target:GetPropertyChangedSignal("Text"):Connect(mark)
+	mark()
 	for i, action in ipairs({ "grant", "revoke" }) do
 		local caption = if i == 1 then "지급" else "지급 회수"
 		UI.button(
 			s,
 			caption,
 			6 + (i - 1) * (w / 2 + 4),
-			307,
+			420,
 			w / 2 - 4,
 			46,
 			if i == 1 then UI.mint else UI.coral,
 			function()
-				local target = tonumber(userId.Text)
-				if not target or target == 0 or target % 1 ~= 0 then
-					app.toast("숫자 UserId를 확인해 주세요.")
+				local text = string.gsub(target.Text, "%s", "")
+				-- A name made of digits still works with @ in front.
+				local id = if string.match(text, "^%-?%d+$") then tonumber(text) else nil
+				if text == "" or id == 0 then
+					app.toast("받을 사람을 고르거나 이름을 적어 주세요.")
 					return
 				end
-				app.confirm(string.format("#%s · %s %s", tostring(target), item.label, caption), function()
-					app.send("Admin", action, item.id, target)
+				local label = if id then "#" .. text else text
+				app.confirm(string.format("%s · %s %s", label, item.label, caption), function()
+					app.send("Admin", action, item.id, id or text)
 				end)
 			end
 		)
 	end
-	UI.text(s, "회수해도 패스, 코인 구매, 업적 보상은 유지됩니다.", 6, 364, w, 32, 13, UI.muted)
+	UI.text(s, "회수해도 패스, 코인 구매, 업적 보상은 유지됩니다.", 6, 474, w, 32, 13, UI.muted)
 end
 
 local function inbox(app: any, panel: Frame, w: number, h: number)
@@ -160,32 +304,37 @@ local function inbox(app: any, panel: Frame, w: number, h: number)
 	end
 end
 
-function Admin.mount(app: any)
+function Admin.mount(app: any): any
 	if not app.profile.admin then
-		return
+		return nil
 	end
 	local panel, w, h = UI.modal(app, "관리자 모드", 552, 655, function()
 		if app.adminItem then
 			app.adminItem = nil
 			app.render()
 		else
-			app.close()
+			leave(app)
 		end
 	end)
 	if not app.catalog then
 		UI.text(panel, "불러오는 중", 10, 76, w - 20, 46, 15)
-		return
+		return nil
 	end
 	if app.adminItem then
 		details(app, panel, w, h)
-		return
+		return nil
 	end
-	local pitch = (w - 22) / 3
-	for i, title in ipairs({ "상품 관리", "변경 기록", "신고 검토" }) do
+	local pitch = (w - 22) / 4
+	for place, tab in
+		ipairs(
+			{ { 4, "입어보기" }, { 1, "상품 관리" }, { 2, "변경 기록" }, { 3, "신고 검토" } } :: { { any } }
+		)
+	do
+		local i = tab[1]
 		UI.button(
 			panel,
-			title,
-			13 + (i - 1) * pitch,
+			tab[2],
+			13 + (place - 1) * pitch,
 			68,
 			pitch - 6,
 			44,
@@ -200,7 +349,9 @@ function Admin.mount(app: any)
 			end
 		)
 	end
-	if app.adminTab == 3 then
+	if app.adminTab == 4 then
+		return closet(app, panel, w, h)
+	elseif app.adminTab == 3 then
 		inbox(app, panel, w, h)
 	elseif app.adminTab == 2 then
 		local audit = app.catalog.audit
@@ -241,6 +392,7 @@ function Admin.mount(app: any)
 			UI.text(row, if visible(app, item) then "진열  ›" else "숨김  ›", w - 116, 1, 70, 52, 14, UI.muted)
 		end
 	end
+	return nil
 end
 
 return Admin

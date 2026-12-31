@@ -109,6 +109,7 @@ PR의 Commits 탭에서 각 HD 번호를 선택하면 해당 범위의 변경만
 - [src/server/MonetizationService.luau](../src/server/MonetizationService.luau)
 - [src/server/Operations.luau](../src/server/Operations.luau)
 - [src/shared/Catalog.luau](../src/shared/Catalog.luau)
+- [tests/AdminLook.spec.luau](../tests/AdminLook.spec.luau)
 - [tests/Economy.spec.luau](../tests/Economy.spec.luau)
 - [tools/PassIcons.mjs](../tools/PassIcons.mjs)
 

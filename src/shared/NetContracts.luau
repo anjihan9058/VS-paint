@@ -24,7 +24,7 @@ return table.freeze({
 	DeleteArtwork = 0.5,
 	OpenArtwork = 2,
 	Shop = 2,
-	Admin = 1,
+	Admin = 3, -- includes wear(itemId, on): a look that is never saved
 	Menu = 0,
 	Queues = 0,
 	MatchState = 0,

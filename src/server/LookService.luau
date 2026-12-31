@@ -10,13 +10,16 @@ local Look = {}
 
 local worn: { [Player]: any } = {}
 local trials: { [Player]: { id: string, kind: string } } = {}
+-- Looks an admin has put on. Never saved and never counted as owned.
+local borrowed: { [Player]: { [string]: string } } = {}
 local tried: { [Player]: { [string]: number } } = {}
 
 local function publish(player: Player)
 	local equipped = worn[player] or {}
+	local extra = borrowed[player] or {}
 	local trial = trials[player]
 	for kind, attribute in pairs(Catalog.worn :: { [string]: string }) do
-		local id: string? = equipped[kind]
+		local id: string? = extra[kind] or equipped[kind]
 		if trial and trial.kind == kind then
 			id = trial.id
 		end
@@ -42,6 +45,19 @@ function Look.wear(player: Player, equipped: { [string]: string }, rights: any)
 	-- Choosing something real for the same spot ends the trial.
 	if trial and before[trial.kind] ~= equipped[trial.kind] then
 		finish(player)
+	end
+	local extra = borrowed[player]
+	if extra then
+		local ended = false
+		for kind in pairs(table.clone(extra)) do
+			if before[kind] ~= equipped[kind] then
+				extra[kind] = nil
+				ended = true
+			end
+		end
+		if ended then
+			Net.send(player, "AdminState", "wear", extra)
+		end
 	end
 	publish(player)
 	player:SetAttribute("Rank", if rights.champion then "champion" elseif rights.hall then "hall" else nil)
@@ -72,9 +88,30 @@ function Look.try(player: Player, item: any): string
 	return "ok"
 end
 
+-- Dresses an admin in anything from the catalogue, one item per spot, until it is taken off or they leave.
+-- The caller checks the permission. The saved profile stays as it is. No item clears every spot.
+function Look.borrow(player: Player, item: any, on: boolean)
+	local extra = if item then borrowed[player] or {} else {}
+	borrowed[player] = extra
+	if item then
+		if on then
+			extra[item.kind] = item.id
+		elseif extra[item.kind] == item.id then
+			extra[item.kind] = nil
+		end
+		local trial = trials[player]
+		if trial and trial.kind == item.kind then
+			finish(player)
+		end
+	end
+	publish(player)
+	Net.send(player, "AdminState", "wear", extra)
+end
+
 Players.PlayerRemoving:Connect(function(player)
 	worn[player] = nil
 	trials[player] = nil
+	borrowed[player] = nil
 	tried[player] = nil
 end)
 

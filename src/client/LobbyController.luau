@@ -49,6 +49,37 @@ local function startButton(app: any, spot: any, mode: number): (number, boolean)
 	end
 end
 
+-- Admins keep a look on while they walk around, so changing or dropping it stays one tap away.
+local function borrowBanner(app: any): (() -> ())?
+	local names: { string } = {}
+	for _, kind in ipairs(Catalog.kinds) do
+		local item = Catalog.byId[app.borrowed[kind]]
+		if item then
+			table.insert(names, item.label)
+		end
+	end
+	if #names == 0 then
+		return nil
+	end
+	local layout = LobbyLayout.compute(app.w, app.h, app.free, Input.TouchEnabled)
+	local width = math.min(300, app.w - 24)
+	local x = if app.w >= 570 then 12 else app.w - width - 12
+	local y = if app.w >= 570 then math.max(8, layout.moneyY + 44) else layout.y
+	local card = UI.card(app.root, x, y, width, 58, UI.paper, 18)
+	card.Name = "Borrowed"
+	local label = if #names > 1 then string.format("%s 외 %d개", names[1], #names - 1) else names[1]
+	UI.text(card, label, 12, 7, width - 160, 24, 16, nil, true)
+	UI.text(card, "입어보는 중", 12, 30, width - 160, 20, 14, UI.muted, true)
+	UI.button(card, "바꾸기", width - 144, 8, 70, 42, UI.gold, function()
+		app.adminTab, app.adminItem = 4, nil
+		app.open("admin")
+	end)
+	UI.button(card, "벗기", width - 69, 8, 60, 42, UI.white, function()
+		app.send("Admin", "wear", "", false)
+	end)
+	return function() end
+end
+
 -- Counts down while a borrowed item is worn, then offers the shop.
 local function trialBanner(app: any): (() -> ())?
 	local trial = app.trial
@@ -194,7 +225,7 @@ local function lobbyHud(app: any): any
 			UI.text(purse, tostring(value), x + 25, 0, half - 34, 36, 16, UI.white)
 		end
 	end
-	local trial = trialBanner(app)
+	local trial = trialBanner(app) or borrowBanner(app)
 	local two = startButton(app, r.start[1], 2)
 	local four = startButton(app, r.start[2], 4)
 	if app.state.cancelled and not app.cancelShown then
