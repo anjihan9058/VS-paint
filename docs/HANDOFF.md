@@ -4,6 +4,13 @@
 
 ## 현재 상태
 
+2027-01-01 01:56:51 KST · `claude/project-thread-nq6gya` · 기준 `9b7bc4e` · #PR
+
+- [웃긴 꾸미기와 칭호 17종](SHOWPIECES.md#웃긴-꾸미기-17종)을 상점에 연결했다. 모양은 `Funpieces`와 `FunCrests`, 조건은 `Catalog`, 이름표 높이는 `Wardrobe.height`에 있다.
+- **먼저 확인할 것**은 Studio 상점의 의상·화구·오라·칭호 탭, 문어 의상과 비구름을 함께 입은 모습, 휴대폰에서 여러 명이 입었을 때의 프레임이다. 아직 Studio에서 보지 않았다.
+
+## 이전 주관식 퀴즈
+
 2027-01-01 01:53:25 KST · `feat/quiz-stories` · 기준 `0c45ffb` · [#16](https://github.com/anjihan9058/VS-paint/pull/16) · 2027-01-01 01:55:10 KST 생성
 
 - [주관식 퀴즈와 채택](QUIZ.md), [그림 40장](images/story-sketches.png), [실제 모바일 경로](QA.md#주관식과-작가-보상)를 먼저 본다. 이전 4지선다 계약은 끝났다. `Quiz`에는 문항 식별자와 문자열을 보내며 `QuizState`는 초성·단계별 힌트와 판정 결과를 보낸다. 원문 입력은 저장하거나 재전송하지 않는다.

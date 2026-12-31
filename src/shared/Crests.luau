@@ -1,6 +1,7 @@
 --!strict
 -- A different crest behind every showpiece title. Each is painted once on the player's device.
 local Stencil = require(if script then script.Parent.Stencil else "./Stencil")
+local funny = require(if script then script.Parent.FunCrests else "./FunCrests")
 local Crests = {}
 local V2 = Vector2.new
 local poly, box, oval, stroke = Stencil.poly, Stencil.box, Stencil.oval, Stencil.stroke
@@ -921,6 +922,10 @@ end
 
 all.champion = podium(true)
 all.hallTitle = podium(false)
+
+for id, crest in pairs(funny({ stencil = Stencil, sparkle = sparkle, both = both })) do
+	all[id] = crest
+end
 
 Crests.all = table.freeze(all)
 return Crests

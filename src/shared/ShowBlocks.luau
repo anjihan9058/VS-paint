@@ -465,13 +465,183 @@ local function haloAura(torso: any)
 	end
 end
 
-Show.outfits = { galaxy = galaxyOutfit, dragon = dragonOutfit, crystal = crystalOutfit } :: { [string]: any }
-Show.gear = { galaxyWings = galaxyWings, dragonWings = dragonWings, crystalWings = crystalWings } :: { [string]: any }
-Show.auras = { pencilAura = pencilAura, swirlAura = swirlAura, haloAura = haloAura } :: { [string]: any }
+-- The funny ones --------------------------------------------------------------------------------------
+
+local function eyes(kit: any, at: CFrame, gap: number, wide: number)
+	for side = -1, 1, 2 do
+		kit.blob("Eye", V(wide, wide * 1.1, wide * 0.6), at * C(side * gap, 0, 0), "FFFFFF")
+		kit.blob("Pupil", V(wide * 0.5, wide * 0.6, wide * 0.3), at * C(side * gap * 0.9, 0, -wide * 0.24), ink)
+	end
+end
+
+local function brush(kit: any, at: CFrame, long: number, wide: number, wood: string, paint: string)
+	kit.disc("Handle", wide * 0.5, long * 0.66, at * C(0, long * 0.33, 0), wood)
+	kit.disc("Ferrule", wide * 0.8, long * 0.12, at * C(0, long * 0.7, 0), gold, Material.Metal)
+	kit.blob("Tip", V(wide, long * 0.28, wide), at * C(0, long * 0.88, 0), paint, Material.Neon)
+end
+
+local function duckling(kit: any, at: CFrame, size: number, hex: string)
+	kit.blob("Duck", V(0.72, 0.56, 0.9) * size, at * C(0, 0.3 * size, 0), hex)
+	kit.ball("Duck", 0.56 * size, at * C(0, 0.78 * size, -0.2 * size), hex)
+	kit.block("Bill", V(0.3, 0.1, 0.26) * size, at * C(0, 0.72 * size, -0.54 * size), "FF8A1F")
+end
+
+local function duckOutfit(head: any, torso: any)
+	head.blob("Hood", V(2.3, 1.7, 1.9), C(0, 0.9, 0.3), "FFD21F")
+	head.blob("Hood", V(2.2, 2.2, 1.3), C(0, 0.1, 0.62), "FFD21F")
+	head.blob("Bill", V(1.5, 0.3, 1.5), C(0, 0.78, -1.2), "FF8A1F")
+	eyes(head, C(0, 1.4, -0.6), 0.5, 0.55)
+	head.blob("Beret", V(1.5, 0.45, 1.4), C(0.3, 1.8, 0.2) * angles(0, 0, -14), "FF4D5E")
+	torso.blob("Belly", V(2.5, 2.5, 1.9), C(0, -0.1, 0), "FFD21F")
+	for i = 0, 11 do
+		local a = rad(i * 30)
+		local hex = if i % 2 == 0 then "FFFFFF" else "FF4D6A"
+		torso.ball("Float", 0.86, C(math.sin(a) * 1.5, -0.62, -math.cos(a) * 1.25), hex)
+	end
+	duckling(torso, C(0, -0.5, -1.7), 0.92, "FFE04A")
+end
+
+local function octopusOutfit(head: any, torso: any)
+	head.blob("Mantle", V(2.8, 2.7, 2.7), C(0, 1.7, 0.2), "D03FA8")
+	eyes(head, C(0, 1.3, -0.98), 0.52, 0.72)
+	head.blob("Beret", V(1.7, 0.5, 1.6), C(-0.5, 2.9, 0.3) * angles(0, 0, 22), "3F3BD0")
+	for side = -1, 1, 2 do
+		head.blob("Moustache", V(1, 0.24, 0.24), C(side * 0.5, 0.74, -1.12) * angles(0, 0, side * 14), ink)
+		head.blob("Arm", V(0.5, 1.9, 0.5), C(side * 1, -0.2, 0.2), "FF7AB8")
+	end
+	for i = 0, 2 do
+		torso.block("Stripe", V(2.1, 0.26, 1.1), C(0, 0.6 - i * 0.52, 0), "FFF6E6")
+	end
+	for i = 0, 7 do
+		local a = rad(22.5 + i * 45)
+		local out = V(math.sin(a), 0, -math.cos(a))
+		bar(torso, "Tentacle", out * 0.8 + V(0, -0.7, 0), out * 1.6 + V(0, -2.4, 0), 0.6, "D03FA8")
+		torso.ball("Curl", 0.6, C(out * 1.9 + V(0, -2.5, 0)), "FF9AD0")
+	end
+end
+
+local function dessertOutfit(head: any, torso: any)
+	head.blob("Scoop", V(2.3, 1.8, 2.2), C(0, 0.95, 0.12), "FFB0D0")
+	eyes(head, C(0, 1, -0.92), 0.36, 0.26)
+	for i = 0, 3 do
+		head.disc("Cone", 1.5 - i * 0.38, 0.46, C(0.16 + i * 0.1, 1.8 + i * 0.44, 0.14) * angles(0, 0, -14), "F2B05A")
+	end
+	head.ball("Cherry", 0.54, C(-0.72, 1.62, -0.42), "FF3F55")
+	torso.block("Bodice", V(2.06, 1.7, 1.08), C(0, 0, 0), "FF5F9A")
+	for i, hex in ipairs({ "FF7FB0", "FFE3B8", "7FDCC0" }) do
+		local wide = 1.7 + i * 0.75
+		torso.disc("Cake", wide, 0.6, C(0, -0.5 - i * 0.58, 0), hex)
+		torso.disc("Icing", wide + 0.14, 0.18, C(0, -0.24 - i * 0.58, 0), "FFF0F4")
+	end
+end
+
+local function brushArms(back: any)
+	local tones = { "FF3F6A", "FFC21F", "3FD27F", "2F9CFF", "FF7AC4", "9A5CFF" }
+	for side = -1, 1, 2 do
+		for i = 0, 2 do
+			local root = V(side * 0.3, 0.4 - i * 0.4, 0.4)
+			local elbow = V(side * 2.1, 0.7 - i * 0.9, 1)
+			local tip = V(side * 2.7, 2.6 - i * 1.6, 0.6)
+			bar(back, "Tentacle", root, elbow, 0.6, "8A2BC0")
+			bar(back, "Tentacle", elbow, tip, 0.46, "F0509E")
+			brush(back, C(tip) * angles(0, 0, side * -14), 2.2, 0.5, "7CC4FF", tones[i * 2 + (side + 3) // 2])
+		end
+	end
+end
+
+local function candyWings(back: any)
+	for side = -1, 1, 2 do
+		local wing = back.hinge(C(side * 0.2, 0.1, 0.35), "flap", side)
+		for i, hex in ipairs({ "FF4D6A", "FF9A2E", "2FC98A", "2F9CFF", "9A5CFF" }) do
+			local a = rad(86 - i * 24)
+			local long = 5 - i * 0.4
+			local tip = V(side * math.cos(a) * long, 0.1 + math.sin(a) * long, 0.5)
+			bar(wing, "Stick", V(side * 0.25, 0.1, 0.42), tip, 0.15, "FFFFFF")
+			wing.disc("Candy", 1.7 - i * 0.1, 0.3, C(tip) * angles(90, 0, 0), hex)
+			wing.disc("Candy", 1 - i * 0.06, 0.36, C(tip) * angles(90, 0, 0), "FFFFFF")
+			wing.disc("Candy", 0.5, 0.42, C(tip) * angles(90, 0, 0), hex)
+		end
+	end
+end
+
+local function brushTail(back: any)
+	back.disc("Jar", 1.1, 1.3, C(0, -0.75, 0.45), "2FA8C9")
+	for i = -5, 5 do
+		local at = C(0, -0.4, 0.62) * angles(14, 0, i * -17.5)
+		brush(back, at, 5.3 - math.abs(i) * 0.2, 0.8, "1FA8A0", crayons[(i + 5) % 7 + 1])
+		back.blob("Eye", V(0.8, 1, 0.2), at * C(0, 2.8, -0.2), "4FF0C8")
+		back.blob("Pupil", V(0.4, 0.5, 0.2), at * C(0, 2.85, -0.28), ink)
+	end
+end
+
+local function duckParade(torso: any)
+	local line = torso.hinge(C(0, 0, 0), "orbit", 0.55)
+	for i = 0, 6 do
+		local at = angles(0, 150 - i * 45, 0) * C(0, -2.95, -3) * angles(0, 90, 0)
+		duckling(line, at, if i == 0 then 1.7 else 1.2, if i % 3 == 2 then "FF9AC4" else "FFD62E")
+		line.ball("Paint", 0.36, at * C(0, if i == 0 then 1.9 else 1.36, -0.25), crayons[i + 1], Material.Neon)
+	end
+end
+
+local function rainCloud(torso: any)
+	local at = C(0, 4.05, 0.5)
+	for _, puff in ipairs({ { 0, 0.2, 1.9 }, { 1, 0, 1.5 }, { -1, 0, 1.5 }, { 1.7, -0.2, 1 }, { -1.7, -0.2, 1 } }) do
+		torso.ball("Cloud", puff[3], at * C(puff[1], puff[2], 0), "A8BCE8")
+	end
+	eyes(torso, at * C(0, 0.14, -0.88), 0.42, 0.44)
+	local rain = torso.hinge(C(0, 0, 0), "orbit", -0.7)
+	for i = 0, 13 do
+		local a = i * 2.4
+		local spot = C(math.sin(a) * 2.1, 2 - i * 0.34, -math.cos(a) * 2.1)
+		rain.blob("Drop", V(0.24, 0.6, 0.24), spot, crayons[i % 7 + 1], Material.Neon)
+	end
+	torso.disc("Puddle", 4.8, 0.08, C(0, -2.92, 0), "3FB8FF")
+end
+
+local function doodleAura(torso: any)
+	local dance = torso.hinge(C(0, 0, 0), "orbit", 0.8)
+	for i, hex in ipairs({ "FFC21F", "FF8A2B", "F02F5F", "5FB4FF", "1FB57A", "7A4CF0" }) do
+		local at = angles(0, i * 60, 0) * C(0, 0.35 + math.sin(i * 2.4) * 0.6, -2.95)
+		dance.disc("Sticker", 1.7, 0.1, at * angles(90, 0, 0), "FFFFFF")
+		dance.disc("Doodle", 1.4, 0.2, at * angles(90, 0, 0), hex)
+		for side = -1, 1, 2 do
+			dance.ball("Eye", 0.24, at * C(side * 0.24, 0.12, 0), ink)
+			bar(dance, "Leg", at * V(side * 0.24, -0.7, 0), at * V(side * 0.32, -1.4, 0), 0.12, ink)
+		end
+	end
+end
+
+Show.outfits = {
+	galaxy = galaxyOutfit,
+	dragon = dragonOutfit,
+	crystal = crystalOutfit,
+	duck = duckOutfit,
+	octopus = octopusOutfit,
+	dessert = dessertOutfit,
+} :: { [string]: any }
+Show.gear = {
+	galaxyWings = galaxyWings,
+	dragonWings = dragonWings,
+	crystalWings = crystalWings,
+	brushArms = brushArms,
+	candyWings = candyWings,
+	brushTail = brushTail,
+} :: { [string]: any }
+Show.auras = {
+	pencilAura = pencilAura,
+	swirlAura = swirlAura,
+	haloAura = haloAura,
+	duckParade = duckParade,
+	rainCloud = rainCloud,
+	doodleAura = doodleAura,
+} :: { [string]: any }
 Show.paints = {
 	galaxy = { arm = "33208F", leg = "1C1257", hip = "1C1257", foot = "FFC845", torso = "241868" },
 	dragon = { arm = "F0404F", leg = "F0404F", hip = "B3223F", foot = "B3223F", hand = "B3223F", torso = "F0404F" },
 	crystal = { arm = "CFDDFF", leg = "7F93DC", hip = "8E6CF0", foot = "8E6CF0", torso = "CFDDFF" },
+	duck = { arm = "FFC92A", leg = "FF8A1F", hip = "FFC92A", foot = "2F8CF0", hand = "FFE04A", torso = "FFD21F" },
+	octopus = { arm = "2A2F8F", leg = "3A2288", hip = "3A2288", foot = "F0509E", hand = "FF7AB8", torso = "2A2F8F" },
+	dessert = { arm = "FFD3E2", leg = "FF7A92", hip = "FF5F9A", foot = "7A3A1E", hand = "FFE9F0", torso = "FF5F9A" },
 } :: { [string]: { [string]: string } }
 
 return Show
