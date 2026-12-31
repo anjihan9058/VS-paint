@@ -41,8 +41,8 @@ local pads = {
 	{ Island.floor.x, Island.floor.z, Island.floor.radius + 4 },
 	{ -117, -6, 17 },
 	{ 117, -6, 17 },
-	{ -80, -50, 10 },
-	{ 80, -50, 10 },
+	{ -66, -78, 10 },
+	{ 66, -78, 10 },
 	{ 70, 80, 9 },
 	{ -70, 80, 10 },
 	{ -168, 17, 10 },
@@ -57,8 +57,8 @@ local pads = {
 
 -- The way from the arrival mat to each portal. Paw prints follow it.
 Island.trails = {
-	two = { points = { { -9, 61 }, { -44, 52 }, { -51, 9 } } },
-	four = { points = { { 9, 61 }, { 44, 52 }, { 51, 9 } } },
+	two = { points = { { -9, 61 }, { -44, 52 }, { -57, 11 } } },
+	four = { points = { { 9, 61 }, { 44, 52 }, { 57, 11 } } },
 } :: { [string]: { points: { { number } } } }
 
 -- Point on a trail's curve, t from 0 to 1.

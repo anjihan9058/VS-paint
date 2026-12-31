@@ -115,9 +115,9 @@ end
 -- Each group is a few big tools of one kind of work. They stand on or behind the kerb, so the middle stays open.
 function Art.build()
 	-- In view on arrival, below the signs of the two houses.
-	tin(at(-74, 15, 20), coral, 8, -16)
+	tin(at(-77, 19, 20), coral, 8, -16)
 	lying(at(-77, 36, 62), gold, 1.5)
-	tin(at(74, 15, -20), sky, 8, 16)
+	tin(at(77, 19, -20), sky, 8, 16)
 	eraser(at(77, 36, -58), 4.4)
 	-- Tall ones behind them, to steer by.
 	crayonGroup(-168, 17, { coral, gold, pink })
