@@ -101,7 +101,6 @@ end
 -- Rubber duck ---------------------------------------------------------------------------------------
 
 local lemon = { "FFB81F", "FFD21F", "FFE75A" }
-local orange = { "E8590C", "FF8A1F", "FFA83D" }
 
 -- A duckling that looks along -Z of `at`, about one stud tall at `size` 1.
 local function duckling(set: any, at: CFrame, size: number, tones: { string }, plain: boolean?)
@@ -728,7 +727,7 @@ local function dessertOutfit(): { Piece }
 		"3F9A4A"
 	)
 	local wafer = C(0.98, 1.3, 0.3) * turn(-10, 0, -34)
-	Sculpt.tube(head.matte, { wafer * V(0, 0, 0), wafer * V(0, 1.6, 0) }, flat(0.17), 8, function(t, a)
+	Sculpt.tube(head.matte, { wafer * V(0, 0, 0), wafer * V(0, 1.6, 0) }, flat(0.17), 8, function(_t, a)
 		return Color3.fromHex(if math.floor(a * 8 + 0.5) % 2 == 0 then "7A3F1A" else "F2B05A")
 	end)
 

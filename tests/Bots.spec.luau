@@ -9,8 +9,19 @@ local Rules = require("../src/shared/TopicRules")
 local Validate = require("../src/shared/StrokeValidation")
 
 return function()
-	assert(#Sketches + 1 == Stories.first and Rules.firstStory == Stories.first and Stories.last == #Topics)
-	for topic = Stories.first, Stories.last do
+	assert(
+		#Sketches + 1 == Stories.first
+			and Rules.firstStory == Stories.first
+			and Stories.last + #require("../src/shared/ScenePairs") == #Topics
+	)
+	local seen = {}
+	for _, pair in ipairs(require("../src/shared/ScenePairs")) do
+		assert(Sketches[pair.left] and Sketches[pair.right] and pair.left ~= pair.right)
+		local key = math.min(pair.left, pair.right) * 1000 + math.max(pair.left, pair.right)
+		assert(not seen[key], pair.title)
+		seen[key] = true
+	end
+	for topic = Stories.first, #Topics do
 		for slot = 1, 2 do
 			local picture = Artist.quizTile(topic, slot, function()
 				return 0.5

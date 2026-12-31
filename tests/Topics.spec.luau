@@ -9,10 +9,13 @@ return function()
 	assert(Topics[1] == "고양이" and Topics[53] == "광대" and Topics[Rules.firstFunny] == "얼굴 있는 산")
 	assert(Topics[122] == "무지개 탑 오르기" and Topics[123] == "숟가락과 포크의 춤")
 	assert(Rules.seconds(123) == 60 and Rules.fits(123, 2) and not Rules.fits(123, 4))
+	assert(#Topics - Rules.firstFunny + 1 == 548)
+	assert(Topics[183] == "왕이 왕관 대신 파인애플을 머리에 쓴다")
 	local names = {}
 	for topic, name in ipairs(Topics) do
-		assert(not names[name], "Repeated theme " .. name)
-		names[name] = true
+		local key = string.gsub(name, " ", "")
+		assert(not names[key], "Repeated theme " .. name)
+		names[key] = true
 		assert((utf8.len(name) or 99) <= (if topic >= Rules.firstStory then 36 else 11))
 		if topic >= Rules.firstStory then
 			assert(Rules.seconds(topic) == 60)
