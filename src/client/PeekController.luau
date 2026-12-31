@@ -71,17 +71,11 @@ function Peek.mount(app: any): any
 	local glow = math.min(stageW, stageH) * 0.9
 	UI.box(stage, (stageW - glow) / 2, (stageH - glow) / 2, glow, glow, UI.white, glow / 2).BackgroundTransparency =
 		0.55
-	local top = math.floor(stageH * 0.24)
+	local top = math.floor(stageH * (if worn.Title then 0.42 else 0.24))
 	local look = table.clone(worn)
 	look.Trail = nil
 	local turn = Stage.figure(stage, 0, top, stageW, stageH - top, look, who, 0.4)
-	local root = UI.box(stage, 0, 0, 330, 124, nil)
-	root.AnchorPoint = Vector2.new(0.5, 1)
-	root.Position = UDim2.fromOffset(stageW / 2, top + 20)
-	local scale = Instance.new("UIScale")
-	scale.Scale = math.min(0.95, stageW / 310, (top + 18) / (if worn.Rank then 120 else 78))
-	scale.Parent = root
-	local shine = Plate.paint(root, who.DisplayName, worn)
+	local shine = Plate.preview(stage, who.DisplayName, worn, stageW, top + 10, app.settings.reduce)
 
 	local x = if wide then stageW + 24 else 12
 	local y = if wide then 72 else 72 + stageH + 10

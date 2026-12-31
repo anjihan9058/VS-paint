@@ -3,8 +3,8 @@ local Flags = require("../src/shared/Flags")
 local Rules = require("../src/server/ProfileRules")
 
 return function()
-	assert(Flags.emoji("KR") == "\u{1F1F0}\u{1F1F7}", "Korea")
-	assert(Flags.emoji("BR") == "\u{1F1E7}\u{1F1F7}", "Brazil")
+	assert(Flags.emoji("KR") == utf8.char(0x1F1F0, 0x1F1F7), "Korea")
+	assert(Flags.emoji("BR") == utf8.char(0x1F1E7, 0x1F1F7), "Brazil")
 	for _, bad in ipairs({ "XX", "", "kr", "K", "KOR", "ZZ" }) do
 		assert(Flags.emoji(bad) == nil, "no flag for " .. bad)
 	end

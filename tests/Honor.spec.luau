@@ -83,6 +83,25 @@ return function()
 		end
 	end
 
+	-- An aura is a separate slot and board-only gear disappears when rank is lost.
+	local fan = Rules.make()
+	assert(Catalog.worn.aura == "Aura")
+	assert(Economy.equip(fan, items.pencilAura, {}, true) == "ok")
+	assert(Economy.equip(fan, items.galaxy, {}, true) ~= "ok")
+	fan.stats.completed = 12
+	for _, id in ipairs({ "galaxy", "galaxyWings", "swirlAura", "eraserThief" }) do
+		assert(Economy.equip(fan, items[id], {}, true) == "ok", id)
+	end
+	local dressed = Economy.snapshot(fan, Catalog, open, {}, {}).equipped
+	assert(dressed.aura == "swirlAura" and dressed.gear == "galaxyWings" and dressed.outfit == "galaxy")
+	assert(dressed.title == "eraserThief")
+	assert(Economy.equip(fan, items.haloAura, {}, true) ~= "ok")
+	assert(Economy.equip(fan, items.legendTitle, { hall = true }, true) ~= "ok")
+	assert(Economy.equip(fan, items.haloAura, { hall = true }, true) == "ok")
+	assert(Economy.equip(fan, items.legendTitle, { champion = true }, true) == "ok")
+	local lost = Economy.snapshot(fan, Catalog, open, {}, {}).equipped
+	assert(not lost.aura and not lost.title and lost.outfit == "galaxy")
+
 	-- The showcase always offers a costume, back gear and something for coins, and all of it can be tried on.
 	for day = 0, 30 do
 		local kinds, coins = {}, 0

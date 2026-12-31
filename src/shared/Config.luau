@@ -6,9 +6,8 @@ return table.freeze({
 	Prepare = 3,
 	-- Drawing seconds by theme difficulty, for two and four players alike. See TopicRules.
 	Draw = table.freeze({ easy = 25, hard = 60 }),
-	-- Silly themes take this many rounds out of every FunnyOutOf. Plain subjects take the rest.
-	FunnyRounds = 4,
-	FunnyOutOf = 5,
+	-- Leave short rounds mostly for simple objects. Use scenes for nearly every long round.
+	FunnyPercent = table.freeze({ easy = 40, hard = 95 }),
 	Finalizing = 0.35,
 	Reveal = 15,
 	-- Seconds in the queue before bots take the seats nobody claimed. The very first round starts sooner.

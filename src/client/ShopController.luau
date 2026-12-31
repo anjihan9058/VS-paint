@@ -84,12 +84,11 @@ local function action(app: any, parent: Instance, row: any, item: any, x: number
 		if have > 0 then
 			UI.box(bar, 0, 0, math.max(28, w * math.min(1, have / item.goal)), h - 8, UI.mint, 14)
 		end
-		UI.text(bar, string.format("%d / %d", have, item.goal), 6, 0, w - 12, h - 8, 17)
+		local goal = string.format("%d / %d", have, item.goal)
+		UI.text(bar, if app.h < 410 and app.w > app.h then item.hint .. "  " .. goal else goal, 6, 0, w - 12, h - 8, 17)
 	elseif item.rank then
 		note(
-			if item.rank == "champion"
-				then "이번 주 추천 1등에게 드려요"
-				else "추천을 많이 받으면 드려요"
+			if item.rank == "champion" then "이번 주 추천 1등에게 드려요" else "누적 추천 TOP 10 전용"
 		)
 	elseif row.passId then
 		local active, loading = false, false
@@ -124,15 +123,23 @@ local function action(app: any, parent: Instance, row: any, item: any, x: number
 end
 
 function Shop.mount(app: any): any
-	local wide = app.w >= 640
-	local panel, w, h = UI.modal(app, "상점", if wide then 960 else 560, if wide then 540 else 860, app.close)
+	local wide = app.w >= 640 or app.w > app.h
+	local panel, w, h = UI.modal(
+		app,
+		"상점",
+		if wide then 1080 else 560,
+		if wide then 650 else 860,
+		app.close,
+		nil,
+		if wide then 310 else 520
+	)
 	local me = Players.LocalPlayer
 	local purse = UI.box(panel, w - 172, 10, 108, 38, UI.ink, 19)
 	UI.mark(UI.box(purse, 5, 5, 28, 28, UI.gold, 14), "star", 6, 6, 16)
 	UI.text(purse, tostring(app.profile.coins), 38, 0, 62, 38, 18, UI.white)
 
 	-- The stage sits on the left of a wide window and on top of a narrow one.
-	local stageW = if wide then math.floor(math.clamp(w * 0.31, 210, 290)) else w - 24
+	local stageW = if wide then math.floor(math.clamp(w * 0.32, 170, 345)) else w - 24
 	local stageH = if wide then h - 84 else math.floor(math.clamp(h * 0.29, 176, 236))
 	local stage = UI.box(panel, 12, 72, stageW, stageH, UI.warm, 18)
 	stage.Name = "Stage"
@@ -162,6 +169,7 @@ function Shop.mount(app: any): any
 	local shine: ((number) -> ())? = nil
 	local start = 0.4
 
+	local notice = UI.text(panel, "", gridX, h - 28, gridW, 22, 13, UI.muted)
 	local function show(row: any)
 		app.pick = row.id
 		for id, card in pairs(cards) do
@@ -172,6 +180,12 @@ function Shop.mount(app: any): any
 		UI.corner(stage, 18)
 		turn, shine = nil, nil
 		local item = Catalog.byId[row.id]
+		notice.Text = if row.passId and not row.own
+			then "최종 가격은 Roblox 결제 창에서 확인하세요."
+			elseif item.kind == "aura" then "오라는 의상, 날개와 함께 착용할 수 있어요."
+			elseif item.rank then "순위를 유지하는 동안 착용할 수 있어요."
+			elseif item.stat and not row.own then "다른 플레이어와 함께 그려서 획득하세요."
+			else "꾸미기는 HALF DRAW 안에서만 보여요."
 		local worn = (Catalog.worn :: any)[item.kind]
 		local tryable = worn ~= nil and not row.own and (item.cost or item.pass)
 		local artW = if wide then stageW - 16 else math.floor(stageW * 0.44)
@@ -193,16 +207,14 @@ function Shop.mount(app: any): any
 			local plated = item.kind == "title" or item.kind == "plaza"
 			start = if item.kind == "gear" then 2.55 elseif item.kind == "trail" then 2.3 else 0.4
 			look.Trail = if item.kind == "trail" then item.id else nil
-			local top = if plated then math.min(76, artH * 0.4) else 0
-			turn = Stage.figure(art, 0, top, artW, artH - top, look, me, start)
-			if plated then
-				local root = UI.box(art, 0, 0, 330, 124, nil)
-				root.AnchorPoint = Vector2.new(0.5, 1)
-				root.Position = UDim2.fromOffset(artW / 2, top + 14)
-				local scale = Instance.new("UIScale")
-				scale.Scale = math.min(1, artW / 300)
-				scale.Parent = root
-				shine = Plate.paint(root, me.DisplayName, look)
+			local top = if plated then math.min(170, artH * 0.5) else 0
+			if item.kind == "title" and (artH < 180 or artW < 155) then
+				shine = Plate.tile(art, item, 2, 2, artW - 4, artH - 4, app.settings.reduce)
+			else
+				turn = Stage.figure(art, 0, top, artW, artH - top, look, me, start)
+				if plated then
+					shine = Plate.preview(art, me.DisplayName, look, artW, top + 8, app.settings.reduce)
+				end
 			end
 		else
 			local size = math.min(artW, artH) * 0.7
@@ -242,8 +254,13 @@ function Shop.mount(app: any): any
 	local gridY = tabTop + (if wide then 52 else 99)
 	local gridH = h - gridY - 30
 	-- Costumes and back gear get tall cards, so the figures are easy to compare.
-	local figure = app.category == "outfit" or app.category == "gear"
-	local most = math.max(2, math.floor((gridW - 6) / (if figure then (if wide then 116 else 150) else 128)))
+	local figure = app.category == "outfit" or app.category == "gear" or app.category == "aura"
+	local most = math.max(
+		2,
+		math.floor(
+			(gridW - 6) / (if figure then (if wide then 116 else 150) elseif app.category == "title" then 166 else 128)
+		)
+	)
 	local columns = if figure then math.clamp(#rows, 2, most) else most
 	local cardW = math.floor(math.min((gridW - 10) / columns, 210))
 	local lines = math.ceil(#rows / columns)
@@ -264,7 +281,7 @@ function Shop.mount(app: any): any
 		Stage.picture(app, art, item, me.DisplayName, 3, 3, cardW - 27, artH - 6)
 		UI.text(card, item.label, 6, artH + 8, cardW - 19, 22, 15)
 		local text, mark = status(app, row, item)
-		local span = math.min(cardW - 24, Plates.width(text, 14) + (if mark then 40 else 24))
+		local span = math.min(cardW - 24, Plates.width(text, 14) + (if mark then 54 else 32))
 		local chip = UI.box(card, (cardW - 7 - span) / 2, artH + 30, span, 21, if row.own then UI.mint else UI.ink, 11)
 		if mark then
 			UI.mark(chip, mark, 9, 4, 13, if row.own then UI.ink else UI.gold)
@@ -272,10 +289,6 @@ function Shop.mount(app: any): any
 		local left = if mark then 25 else 6
 		UI.text(chip, text, left, 0, span - left - 6, 21, 14, if row.own then UI.ink else UI.white)
 	end
-	local notice = if (Catalog.worn :: any)[app.category]
-		then "꾸미기는 HALF DRAW 안에서만 보여요. 최종 가격은 Roblox 결제 창에서 확인하세요."
-		else "최종 가격은 Roblox 결제 창에서 확인하세요."
-	UI.text(panel, notice, gridX, h - 28, gridW, 22, 13, UI.muted)
 
 	-- Open on the requested item, then on what is worn, then on the first card.
 	local chosen = find(app.pick) or find(app.profile.shop.equipped[app.category]) or rows[1]

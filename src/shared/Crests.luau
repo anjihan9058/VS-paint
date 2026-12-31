@@ -854,5 +854,73 @@ all.legendTitle = {
 	end,
 }
 
+-- Permanent board designs. Each uses the same badge silhouette with its own
+-- stone, feathers and centrepiece so the two leaderboards read differently.
+local function podium(weekly: boolean): Crest
+	local edge = if weekly then "591633" else "18244D"
+	local stone = if weekly then { "FFBC7D", "ED3863", "7A1451" } else { "60F5FF", "2675E2", "3C208A" }
+	local gold = { "FFFBD9", "FFCE48", "BD6417" }
+	return {
+		text = if weekly then { "FFFFFF", "FFF8B0", "FFD168" } else { "FFFFFF", "C4FCFF", "75E7FF" },
+		line = edge,
+		size = 29,
+		room = 191,
+		drop = 3,
+		paint = function(s)
+			for side = -1, 1, 2 do
+				for i = 0, 4 do
+					local tip = 159 - i * 8
+					local lift = -59 + i * 26
+					poly(
+						s,
+						bend({
+							V2(side * 70, -12),
+							V2(side * (tip - 26), lift * 0.63),
+							V2(side * tip, lift),
+							V2(side * (tip - 6), lift + 19),
+							V2(side * 91, 23),
+						}, 3, true),
+						{ fill = if i % 2 == 0 then gold else stone, line = edge, wide = 2.5, bevel = 5 }
+					)
+				end
+				for i = 0, 4 do
+					local x, y = side * (24 + i * 16), 49 - i * i * 0.85
+					oval(s, x, y, 13, 6, { fill = gold, line = edge, wide = 2, bevel = 3 }, -side * (20 + 6 * i))
+				end
+				sparkle(s, side * 122, -46, 20, "FFF6B4")
+				sparkle(s, side * 147, 26, 17, "FFFFFF")
+			end
+			box(s, 0, 3, 228, 68, 28, { fill = gold, line = edge, wide = 3.5, bevel = 6 })
+			box(s, 0, 3, 212, 54, 22, { fill = stone, line = edge, wide = 2, bevel = 6, gloss = 0.25 })
+			for side = -1, 1, 2 do
+				poly(s, star(side * 109, 3, 4, 23, 0.49), { fill = gold, line = edge, wide = 2, bevel = 3 })
+				sparkle(s, side * 109, 0, 13, "FFFFD9")
+			end
+			poly(s, { V2(0, 32), V2(18, 44), V2(0, 67), V2(-18, 44) }, {
+				fill = stone,
+				line = "FFC843",
+				wide = 4,
+				bevel = 6,
+				glow = stone[2],
+				reach = 8,
+			})
+			sparkle(s, -4, 43, 12, "FFFFFF")
+			if weekly then
+				crown(s, 0, -43, 68)
+			else
+				poly(
+					s,
+					star(0, -42, 5, 53, 0.55),
+					{ fill = gold, line = edge, wide = 3, bevel = 6, glow = "FFD36C", reach = 9 }
+				)
+				sparkle(s, 0, -43, 22, "FFFFFF")
+			end
+		end,
+	}
+end
+
+all.champion = podium(true)
+all.hallTitle = podium(false)
+
 Crests.all = table.freeze(all)
 return Crests

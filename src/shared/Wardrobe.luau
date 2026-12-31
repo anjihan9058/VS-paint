@@ -475,6 +475,10 @@ Wardrobe.height = {
 	galaxy = 1.5,
 	dragon = 2.4,
 	crystal = 1.7,
+	galaxyWings = 1.4,
+	dragonWings = 1.5,
+	crystalWings = 1.7,
+	haloAura = 1.9,
 } :: {
 	[string]: number,
 }

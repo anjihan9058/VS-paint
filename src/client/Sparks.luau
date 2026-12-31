@@ -20,19 +20,26 @@ function Sparks.pacer(): () -> ()
 end
 
 -- Turns a finished sheet into a picture that costs no editable memory. Yields.
-function Sparks.picture(sheet: Stencil.Sheet): Content?
+function Sparks.fromPixels(size: Vector2, pixels: buffer): Content?
+	local image: EditableImage? = nil
 	local ok, content = pcall(function(): any
-		local size = V2(sheet.w, sheet.h)
-		local image = AssetService:CreateEditableImage({ Size = size })
-		if not image then
+		local canvas = AssetService:CreateEditableImage({ Size = size })
+		if not canvas then
 			return nil
 		end
-		image:WritePixelsBuffer(Vector2.zero, size, Stencil.pixels(sheet))
-		local _, still = AssetService:CreateDataModelContentAsync(Content.fromObject(image))
-		image:Destroy()
+		image = canvas
+		canvas:WritePixelsBuffer(Vector2.zero, size, pixels)
+		local _, still = AssetService:CreateDataModelContentAsync(Content.fromObject(canvas))
 		return still
 	end)
+	if image then
+		image:Destroy()
+	end
 	return if ok and content and content.SourceType ~= Enum.ContentSourceType.None then content else nil
+end
+
+function Sparks.picture(sheet: Stencil.Sheet): Content?
+	return Sparks.fromPixels(V2(sheet.w, sheet.h), Stencil.pixels(sheet))
 end
 
 local white = { "FFFFFF" }

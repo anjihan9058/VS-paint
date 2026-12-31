@@ -2,7 +2,7 @@
 -- Hangs an illustrated crest behind a showpiece title. The plain pill stays until the crest is painted.
 local Shared = game:GetService("ReplicatedStorage"):WaitForChild("HalfDraw")
 local Crests = require(Shared.Crests)
-local Stencil = require(Shared.Stencil)
+local Encoding = game:GetService("EncodingService")
 local Sparks = require(script.Parent.Sparks)
 local UI = require(script.Parent.UI)
 local Banners = {}
@@ -13,17 +13,31 @@ local painted: { [string]: Content | false } = {}
 local queue: { string } = {}
 local waiting: { [string]: { () -> () } } = {}
 local working = false
--- Sharp enough for phones and light enough to paint while playing.
-local detail = 1.5
+-- The same 1.5x RGBA source as Stencil, baked offline by tools/BakeCrests.mjs.
+-- Read only bundled StringValues, never image data from a remote.
+local resolution = Vector2.new(Crests.width * 1.5, Crests.height * 1.5)
+local function unpackArt(id: string): buffer?
+	local collection = script.Parent:WaitForChild("CrestArt", 5)
+	local encoded = collection and collection:WaitForChild(id, 5)
+	if not encoded or not encoded:IsA("StringValue") then
+		return nil
+	end
+	local raw = buffer.fromstring((encoded.Value:gsub("%s", "")))
+	local packed = Encoding:Base64Decode(raw)
+	local algorithm = Enum.CompressionAlgorithm.Zstd
+	if Encoding:GetDecompressedBufferSize(packed, algorithm) ~= resolution.X * resolution.Y * 4 then
+		return nil
+	end
+	return Encoding:DecompressBuffer(packed, algorithm)
+end
 
 local function work()
 	working = true
-	Sparks.prepare()
+	task.spawn(Sparks.prepare)
 	while #queue > 0 do
 		local id = table.remove(queue, 1) :: string
-		local sheet = Stencil.new(Crests.width, Crests.height, detail, Sparks.pacer())
-		Crests.all[id].paint(sheet)
-		painted[id] = Sparks.picture(sheet) or false
+		local ok, pixels = pcall(unpackArt, id)
+		painted[id] = if ok and pixels then Sparks.fromPixels(resolution, pixels) or false else false
 		local calls = waiting[id] or {}
 		waiting[id] = nil
 		if painted[id] then
@@ -101,20 +115,25 @@ function Banners.draw(
 	ink.Rotation = 90
 	ink.Color = if #keys > 1 then ColorSequence.new(keys) else ColorSequence.new(hex(crest.text[1]))
 	ink.Parent = caption
-	local glint = Sparks.look("glint")
-	if calm or not glint then
+	if calm then
 		return nil
 	end
 	-- Four glints wander over the crest, each to a new spot when it has faded.
-	local stars = {}
-	for i = 1, 4 do
-		local star = image(glint)
-		star.AnchorPoint = Vector2.new(0.5, 0.5)
-		star.Size = UDim2.fromOffset(0, 0)
-		star.ZIndex = 4
-		stars[i] = star
-	end
+	local stars: { ImageLabel } = {}
 	return function(t: number)
+		if #stars == 0 then
+			local glint = Sparks.look("glint")
+			if not glint then
+				return
+			end
+			for i = 1, 4 do
+				local star = image(glint)
+				star.AnchorPoint = Vector2.new(0.5, 0.5)
+				star.Size = UDim2.fromOffset(0, 0)
+				star.ZIndex = 4
+				stars[i] = star
+			end
+		end
 		for i, star in ipairs(stars) do
 			local beat = t * 0.55 + i * 0.25
 			local turn, phase = math.floor(beat), beat % 1
