@@ -4,7 +4,7 @@
 
 ## 현재 상태
 
-2027-01-01 01:53:25 KST · `feat/quiz-stories` · 기준 `0c45ffb` · PR 생성 후 링크 추가 예정
+2027-01-01 01:53:25 KST · `feat/quiz-stories` · 기준 `0c45ffb` · [#16](https://github.com/anjihan9058/VS-paint/pull/16) · 2027-01-01 01:55:10 KST 생성
 
 - [주관식 퀴즈와 채택](QUIZ.md), [그림 40장](images/story-sketches.png), [실제 모바일 경로](QA.md#주관식과-작가-보상)를 먼저 본다. 이전 4지선다 계약은 끝났다. `Quiz`에는 문항 식별자와 문자열을 보내며 `QuizState`는 초성·단계별 힌트와 판정 결과를 보낸다. 원문 입력은 저장하거나 재전송하지 않는다.
 - [제목 판정](../src/server/QuizAnswer.luau)과 [작가 지급](../src/server/QuizCuration.luau)은 서버 전용이다. `SaveArtwork(id, true)`는 사용자가 저장과 출품에 명시적으로 동의했을 때만 쓴다. 관리자는 설정의 퀴즈 심사에서 신고와 대기작을 처리한다. 자동 선별은 내용의 적절성까지 판단하지 못한다.
