@@ -4,7 +4,7 @@
 
 ## 현재 상태
 
-2027-01-01 05:10:20 KST · `claude/project-thread-qqroli` · 기준 `0180677` · [#PRNUM](https://github.com/anjihan9058/VS-paint/pull/PRNUM)
+2027-01-01 05:10:20 KST · `claude/project-thread-qqroli` · 기준 `0180677` · [#26](https://github.com/anjihan9058/VS-paint/pull/26)
 
 - 로비 위쪽 버튼은 `LobbyController`의 `topMenu`에 있다. 펼친 칸의 이름은 `app.drawer`에 남고, 다른 화면을 열거나 대기를 시작하면 비운다. Studio에서 퀴즈와 메뉴를 열고 광장을 눌러 닫히는지, 책상에 앉으면 사라지는지 본다.
 
