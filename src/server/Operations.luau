@@ -212,6 +212,13 @@ local function shop(player: Player, action: any, id: any, value: any)
 		Net.notice(player, "상점 정보를 불러오는 중이에요.")
 		return
 	end
+	if action == "pack" then
+		local message = Commerce.promptPack(player, id)
+		if message ~= "ok" then
+			Net.notice(player, message)
+		end
+		return
+	end
 	local item = Catalog.byId[id]
 	if not item then
 		return

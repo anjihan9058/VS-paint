@@ -51,6 +51,7 @@ function Accounts.send(player: Player)
 	end
 	local ids = if Admin.ready() then Commerce.ids else {}
 	local shop = Economy.snapshot(profile, Catalog, Admin.settings(), Accounts.live(player), ids)
+	shop.packs = if Admin.ready() then Commerce.packs else {}
 	Look.wear(player, shop.equipped, Accounts.live(player))
 	local flag = if Flags.name(profile.flag) then profile.flag else nil
 	player:SetAttribute("Flag", flag)
@@ -140,6 +141,19 @@ Commerce.listen(function(player, confirmed, message, pass)
 	end
 	Accounts.send(player)
 	Net.notice(player, message)
+end)
+
+Commerce.receipts(function(receipt, pack)
+	local ok, fresh = Profile.credit(receipt.PlayerId, receipt.PurchaseId, pack.coins, receipt.CurrencySpent)
+	local player = Players:GetPlayerByUserId(receipt.PlayerId)
+	if player and ok and fresh then
+		log(player, "coin_pack", pack.key)
+		Accounts.send(player)
+		Net.notice(player, "코인 도착!")
+	elseif player and not ok then
+		Net.notice(player, "코인이 늦네요. 나갔다 들어오면 줄게요.")
+	end
+	return ok
 end)
 
 function Accounts.start()

@@ -2,6 +2,14 @@
 
 [작업 지침](../AGENTS.md) · [변경 기록](../CHANGELOG.md) · [검증 명령](../README.md#개발) · [열린 PR](https://github.com/anjihan9058/VS-paint/pulls)
 
+## 꾸미기 가격과 코인 충전
+
+2027-01-01 05:47:36 KST · `claude/project-thread-pvpqza` · [#29](https://github.com/anjihan9058/VS-paint/pull/29)
+
+- 다음은 소유자가 [코인 상품 네 개](ADR/005-commerce.md#코인-상품-만들기)를 만들고 `ServerConfig`의 `CoinPacks`에 ID를 넣는 것이다. 그 전에는 충전 단추가 보이지 않는다.
+- 새 꾸미기는 `Catalog`에 `cost`를 적으면 상점에 바로 연결된다. 기록 상품에 값을 매길 때는 `ProfileRules`의 `earlier`도 고친다.
+- Studio에서 상점 네 탭과 충전 화면, 테스트 결제를 확인한다. Studio 결제는 실제 Robux가 나가지 않는다.
+
 ## 한국어·영어 플레이
 
 2027-01-01 05:55:12 KST · 기준 ec6e18f · [#31](https://github.com/anjihan9058/VS-paint/pull/31) · 생성 2027-01-01 05:55:57 KST

@@ -75,7 +75,7 @@ return function()
 	local Catalog = require("../src/shared/Catalog")
 	for id in pairs(Show.build) do
 		local item = assert(Catalog.byId[id], id)
-		assert(Catalog.worn[item.kind] and not item.cost and not item.pass, id)
+		assert(Catalog.worn[item.kind] and not item.pass, id)
 		-- Games without mesh permission show the plain version, so every design needs one.
 		assert(Blocks.outfits[id] or Blocks.gear[id] or Blocks.auras[id], id)
 		assert(item.kind ~= "outfit" or Blocks.paints[id], id)
