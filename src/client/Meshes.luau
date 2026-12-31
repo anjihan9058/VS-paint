@@ -153,7 +153,10 @@ local function covers(host: string, limb: Wardrobe.Limb): boolean
 	return limb.kind == host
 end
 
-local function hang(id: string, rig: Wardrobe.Rig, holder: Instance, far: boolean?)
+-- Places that belong to the body as a whole. Everything else is cut for each limb.
+local whole = { "head", "above", "torso", "back", "floor" }
+
+local function hang(id: string, rig: Wardrobe.Rig, holder: Instance, far: boolean?, lift: number)
 	local headScale, bodyScale, chest = Wardrobe.frames(rig)
 	local deep = rig.torso.size.Z / 2
 	-- Bodies differ in height, so things on the ground are measured from the feet.
@@ -181,6 +184,8 @@ local function hang(id: string, rig: Wardrobe.Rig, holder: Instance, far: boolea
 	local function hostOf(where: string): (Wardrobe.Limb, CFrame, number)
 		if where == "head" then
 			return rig.head, rig.head.cf, headScale
+		elseif where == "above" then
+			return rig.head, rig.head.cf * CFrame.new(0, lift * headScale, 0), headScale
 		elseif where == "back" then
 			return rig.torso, chest * CFrame.new(0, 0, deep), span
 		end
@@ -191,7 +196,7 @@ local function hang(id: string, rig: Wardrobe.Rig, holder: Instance, far: boolea
 	end
 	for _, item in ipairs(casts[name(id, far)]) do
 		local piece = item.piece
-		if piece.host == "head" or piece.host == "torso" or piece.host == "back" or piece.host == "floor" then
+		if table.find(whole, piece.host) then
 			local limb, frame, s = hostOf(piece.host)
 			local part = item.part:Clone()
 			local middle, size = item.middle, item.size
@@ -278,7 +283,7 @@ function Meshes.wear(rig: Wardrobe.Rig, ids: { string? }, holder: Instance, far:
 	for i = 1, 3 do
 		local id = ids[i]
 		if id and Meshes.sculpted(id, far) then
-			hang(id, rig, holder, far)
+			hang(id, rig, holder, far, Wardrobe.lift(ids[1]))
 		end
 	end
 end
