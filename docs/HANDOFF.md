@@ -4,7 +4,7 @@
 
 ## 현재 상태
 
-2027-01-01 00:18:58 KST · `feat/drawing-quiz` · 기준 `2986c1f` · PR 생성 후 링크 추가 예정
+2027-01-01 00:18:58 KST · `feat/drawing-quiz` · 기준 `2986c1f` · [#14](https://github.com/anjihan9058/VS-paint/pull/14) · 2027-01-01 00:19:59 KST 생성
 
 - [그림 퀴즈](QUIZ.md)와 [모바일 재현 기록](QA.md#그림-퀴즈)을 먼저 본다. 기본 Studio는 메모리 저장이므로 첫 실행에는 봇 문제부터 나온다. 실제 플레이어끼리 저장하고 전원 출품한 작품을 별도 운영자 계정으로 승인한 뒤 제삼자의 광장에서 확인한다.
 - 출제 우선순위는 `QuizCatalog`, 출품과 원본 조회는 `QuizPool`, 점수와 보상은 `QuizRules`, 요청 처리는 `QuizService`에 있다. 보상 수치는 공유 `Config.Quiz`에서 조절한다. 클라이언트는 `QuizController`와 `QuizLayout`을 함께 확인한다.
