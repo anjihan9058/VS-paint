@@ -22,8 +22,7 @@ return function()
 	}) do
 		local width, height = viewport[1], viewport[2]
 		local hud = Lobby.compute(width, height, nil, true)
-		assert(hud.quizW >= 74 and hud.quizX >= 0 and hud.quizX + hud.quizW < hud.menuX)
-		assert(hud.moneyY > hud.menuY + hud.size or hud.moneyX + hud.wallet < hud.quizX)
+		assert(hud.moneyY > hud.menuY + hud.size or hud.moneyX + hud.wallet < hud.menuX)
 		local scale = math.min(1, (height - 20) / Layout.minimum(width, height))
 		local w = math.min(1110, math.floor((width - 22) / scale))
 		local h = math.min(697, math.floor((height - 20) / scale))

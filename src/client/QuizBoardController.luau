@@ -106,7 +106,8 @@ local function sheetInView(): boolean
 	return true
 end
 
-local function guests(): number
+-- People on the quiz floor, for the lobby menu.
+function Board.guests(): number
 	local n = 0
 	for _, p in ipairs(Players:GetPlayers()) do
 		local body = p.Character and p.Character:FindFirstChild("HumanoidRootPart")
@@ -500,11 +501,6 @@ function Board.strip(app: any, layout: any, down: number, menus: { GuiObject }):
 	local holder = UI.box(app.root, 0, 0, app.w, app.h, nil)
 	holder.Name = "QuizStrip"
 	holder.Visible = false
-	local go = layout.together
-	local visit = UI.button(app.root, "", go.x, go.y + down, go.w, go.h, UI.lilac, function()
-		app.send("QuizPlaza", "visit")
-	end)
-	visit.Name = "다 같이 퀴즈"
 	local leave = UI.button(app.root, "일어나기", app.w - 98, layout.menuY, 92, layout.size, UI.white, function()
 		local human = Players.LocalPlayer.Character and Players.LocalPlayer.Character:FindFirstChildOfClass("Humanoid")
 		if human then
@@ -512,11 +508,8 @@ function Board.strip(app: any, layout: any, down: number, menus: { GuiObject }):
 		end
 	end)
 	leave.Visible = false
-	local caption = UI.text(visit, "다 같이 퀴즈", 6, 3, go.w - 12, 20, 16)
-	local people = UI.text(visit, "", 6, 22, go.w - 12, 18, 14, UI.ink2)
-	caption.Name = "Title"
 	local peek: Frame? = nil
-	local checked, counted = 0, -1
+	local checked = 0
 	local seen: any = nil
 	local wasLiked = false
 	local writing = false
@@ -688,17 +681,9 @@ function Board.strip(app: any, layout: any, down: number, menus: { GuiObject }):
 	return function(): boolean
 		local show = onFloor()
 		holder.Visible = show
-		local spot = feet()
-		visit.Visible = not show and spot ~= nil and Place.distance(spot.X, spot.Z) > Place.radius + 14
 		if os.clock() - checked > 0.3 then
 			checked = os.clock()
-			if visit.Visible then
-				local n = guests()
-				if n ~= counted then
-					counted = n
-					people.Text = if n > 0 then n .. "명이 풀고 있어요" else "눌러서 바로 앉기"
-				end
-			elseif peek then
+			if peek then
 				peek.Visible = not writing and not cover()
 			end
 		end

@@ -77,10 +77,13 @@ return function()
 							assert(q.x + q.w <= w - start.jump.w or q.y + q.h <= h - start.jump.h)
 						end
 					end
-					local together, peek = start.together, start.peek
-					assert(together.x >= 0 and together.x + together.w <= w and together.h >= 44)
-					assert(together.y >= start.menuY + start.size and together.y + together.h <= a.y - 13)
-					assert(together.y >= start.moneyY + 36 or together.x >= start.moneyX + start.wallet)
+					local peek = start.peek
+					-- Both drawers open right below their buttons, clear of the start buttons.
+					for _, drawer in ipairs({ start.quizzes, start.more }) do
+						assert(drawer.x >= 0 and drawer.x + drawer.w <= w and drawer.tile >= 44)
+						assert(drawer.y >= start.menuY + start.size and drawer.y + drawer.h <= a.y - 13)
+					end
+					assert(start.quizzes.tile >= 130)
 					assert(peek.x >= 0 and peek.x + peek.w <= w and peek.h >= 55)
 					assert(peek.y >= start.moneyY + 36 or peek.x + peek.w <= start.moneyX)
 					local field = start.answer
