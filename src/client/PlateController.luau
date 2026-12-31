@@ -81,7 +81,9 @@ function Plate.start(app: any, gui: Instance)
 		local board = Instance.new("BillboardGui")
 		board.Name = "NamePlate"
 		board.Adornee = head
-		board.Size = UDim2.fromOffset(wide + 20, space)
+		board.Size = if Banners.knows(worn.Title)
+			then UDim2.fromOffset(wide + 20, space)
+			else UDim2.fromOffset(wide, tall)
 		-- The bottom edge sits on the offset point.
 		board.SizeOffset = Vector2.new(0, 0.5)
 		board.StudsOffsetWorldSpace = Vector3.new(0, head.Size.Y * 0.5 + 0.75 + extra, 0)

@@ -1,0 +1,71 @@
+--!strict
+-- Builds every sculpted showpiece and checks that the engine could accept it.
+local fs = require("@lune/fs")
+local luau = require("@lune/luau")
+local roblox = require("@lune/roblox") :: any
+
+-- These modules use engine types, which Lune only provides through a library.
+local function open(name: string, needs: any): any
+	local source = fs.readFile("src/shared/" .. name .. ".luau")
+	local world: any = {
+		Vector3 = roblox.Vector3,
+		Vector2 = roblox.Vector2,
+		CFrame = roblox.CFrame,
+		Color3 = roblox.Color3,
+	}
+	world.require = function(path: string)
+		return assert(needs[path], "Unexpected module " .. path)
+	end
+	return luau.load(source, { debugName = name, environment = world })()
+end
+
+return function()
+	local Sculpt = open("Sculpt", {})
+	local Show = open("Showpieces", { ["./Sculpt"] = Sculpt })
+	local hosts = { "torso", "head", "back", "floor", "arm", "cuff", "hand", "leg", "shin", "foot" }
+	local materials = { "matte", "glow", "metal", "glass", "gem", "wet" }
+	for _, detail in ipairs({ 1, 0.5 }) do
+		Sculpt.setDetail(detail)
+		for id, build in pairs(Show.build) do
+			local pieces = build()
+			assert(#pieces > 0, id)
+			for _, piece in ipairs(pieces) do
+				local clay = piece.clay
+				assert(table.find(hosts, piece.host) and table.find(materials, piece.material), id)
+				-- Moving pieces need a pivot, or they would turn around nothing.
+				assert(piece.motion == nil or piece.pivot, id)
+				assert(#clay.verts == #clay.tones and #clay.tris > 0 and #clay.tris % 3 == 0, id)
+				-- Limits of one mesh.
+				assert(#clay.verts <= 60000 and #clay.tris / 3 <= 20000, id)
+				for _, corner in ipairs(clay.tris) do
+					assert(clay.verts[corner], id)
+				end
+				for _, spot in ipairs(clay.verts) do
+					assert(spot.X == spot.X and spot.Y == spot.Y and spot.Z == spot.Z and spot.Magnitude < 40, id)
+				end
+			end
+		end
+	end
+	Sculpt.setDetail(1)
+
+	-- Particles and ribbons belong to a design that exists.
+	for _, list in ipairs({ Show.sparks, Show.ribbons }) do
+		for id in pairs(list) do
+			assert(Show.build[id], id)
+		end
+	end
+
+	local Stencil = open("Stencil", {})
+	local Crests = open("Crests", { ["./Stencil"] = Stencil })
+	local count = 0
+	for id, crest in pairs(Crests.all) do
+		local sheet = Stencil.new(Crests.width, Crests.height, 0.5)
+		crest.paint(sheet)
+		local pixels = Stencil.pixels(sheet)
+		assert(buffer.len(pixels) == sheet.w * sheet.h * 4, id)
+		-- Something is painted in the middle, where the letters go.
+		assert(buffer.readu8(pixels, (sheet.h // 2 * sheet.w + sheet.w // 2) * 4 + 3) > 200, id)
+		count += 1
+	end
+	assert(count == 8)
+end
