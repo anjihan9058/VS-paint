@@ -158,7 +158,7 @@ function Collection.works(app: any): any
 		if r.compact
 			then (if app.profile.memory then "Studio 임시 보관" else "그림을 눌러 확대")
 			elseif app.profile.memory then "Studio 테스트 중 · 서버가 종료되면 초기화됩니다."
-			else "그림을 눌러 확대해 보세요. 내 작품은 나만 볼 수 있어요.",
+			else "상세 보기에서 퀴즈에 출품할 수 있어요. 기본은 비공개예요.",
 		if r.compact then r.listX else 8,
 		h - 30,
 		if r.compact then r.listW else w - 16,
@@ -213,9 +213,12 @@ function Collection.settings(app: any)
 		app.open("flags")
 	end)
 	if admin then
-		UI.button(s, "관리자 모드", 6, 281, w - 35, 46, UI.gold, function()
+		UI.button(s, "관리자 모드", 6, 281, (w - 45) / 2, 46, UI.gold, function()
 			app.open("admin")
 		end, "settings")
+		UI.button(s, "퀴즈 심사", 16 + (w - 45) / 2, 281, (w - 45) / 2, 46, UI.lilac, function()
+			app.open("quizReview")
+		end, "quiz")
 	end
 	UI.text(s, "게임 내 차단  ·  " .. #blocked, 9, base - 45, w - 43, 38, 16, UI.muted, true)
 	if #blocked == 0 then

@@ -13,6 +13,7 @@ local Economy = require(script.Parent.Economy)
 local Net = require(script.Parent.Network)
 local Play = require(script.Parent.PlayService)
 local Moderation = require(script.Parent.ModerationService)
+local QuizPool = require(script.Parent.QuizPool)
 local Look = require(script.Parent.LookService)
 local log = require(script.Parent.Analytics)
 
@@ -100,11 +101,15 @@ local function library()
 		if not p or not Play.inLobby(player) or not keyOK(key) or not Rules.find(p, key) then
 			return
 		end
+		local submitted = Rules.find(p, key).quizConsent ~= nil
 		local ok, msg = Profile.update(player.UserId, function(current)
 			return Rules.delete(current, key)
 		end)
 		if ok then
 			Accounts.send(player)
+		end
+		if ok and submitted then
+			task.spawn(QuizPool.withdraw, key)
 		end
 		Net.notice(player, if ok then "작품함에서 삭제했어요." else msg, if ok then "deleted" else nil)
 	end)
@@ -125,6 +130,9 @@ local function library()
 			m.flagged[slot] = true
 		end
 		local ok, msg = Moderation.submit(art, player.UserId, slot, reason)
+		if art.quizConsent then
+			task.spawn(QuizPool.withdraw, key)
+		end
 		if ok then
 			log(player, "report")
 		end

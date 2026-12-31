@@ -4,6 +4,16 @@
 
 ## 현재 상태
 
+2027-01-01 00:18:58 KST · `feat/drawing-quiz` · 기준 `2986c1f` · PR 생성 후 링크 추가 예정
+
+- [그림 퀴즈](QUIZ.md)와 [모바일 재현 기록](QA.md#그림-퀴즈)을 먼저 본다. 기본 Studio는 메모리 저장이므로 첫 실행에는 봇 문제부터 나온다. 실제 플레이어끼리 저장하고 전원 출품한 작품을 별도 운영자 계정으로 승인한 뒤 제삼자의 광장에서 확인한다.
+- 출제 우선순위는 `QuizCatalog`, 출품과 원본 조회는 `QuizPool`, 점수와 보상은 `QuizRules`, 요청 처리는 `QuizService`에 있다. 보상 수치는 공유 `Config.Quiz`에서 조절한다. 클라이언트는 `QuizController`와 `QuizLayout`을 함께 확인한다.
+- 별도 테스트 경험에서 2인·4인 동의, 타 서버 철회 후 재출제 방지, 일일 한도와 저장 실패 후 재시도를 확인한다. 실기기와 운영 저장소는 미검증이다. 배포용 빌드는 기본 Rojo 프로젝트만 사용한다. Roblox 게시는 하지 않았다.
+
+## 이전 영상 작업
+
+[#13](https://github.com/anjihan9058/VS-paint/pull/13) 머지 완료 · `2986c1f` · 2026-12-31 23:43:08 KST
+
 2026-12-31 23:40:42 KST · `media/global-gameplay` · 기준 `ce9c77d` · [#13](https://github.com/anjihan9058/VS-paint/pull/13) · 2026-12-31 23:41:42 KST 생성
 
 - [40초 가로 영상과 표지](discovery/README.md)에서 상세 페이지용 파일과 한국어 세로 광고를 구분한다. [재생 검사](../tools/RenderReel.luau)는 Studio와 같은 획으로 네 주제의 합성 결과를 검사한다. 원본은 `dist/global`에 생성되며 배포 장소에는 들어가지 않는다.

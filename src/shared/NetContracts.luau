@@ -2,6 +2,8 @@
 -- RemoteEvent direction and per-player sustained inbound calls/second. Zero is server-only.
 return table.freeze({
 	Hello = 0.5,
+	Quiz = 3,
+	QuizState = 0,
 	QueueJoin = 1,
 	QueueLeave = 2,
 	ExitMatch = 2,

@@ -7,7 +7,8 @@ function Layout.compute(w: number, h: number, free: { left: number, right: numbe
 	local size = if small then 44 else 50
 	local gap = if small then 6 else 9
 	local pad = if small then 8 else 14
-	local menu = size * 4 + gap * 3
+	local quiz = if small then math.min(90, w - pad * 2 - (size + gap) * 4) else 116
+	local menu = size * 4 + gap * 4 + quiz
 	local wallet = if small then 126 else 166
 	local raised = free and free.height >= size + 6 and math.min(w, free.right) - free.left >= menu + pad * 2
 	local right = math.floor(if raised and free then math.min(w, free.right) else w) - pad
@@ -38,7 +39,9 @@ function Layout.compute(w: number, h: number, free: { left: number, right: numbe
 		return { x = x, y = bottom - 52, w = width, h = 52 }
 	end
 	return {
-		menuX = right - menu,
+		quizX = right - menu,
+		quizW = quiz,
+		menuX = right - menu + quiz + gap,
 		menuY = top,
 		size = size,
 		gap = gap,

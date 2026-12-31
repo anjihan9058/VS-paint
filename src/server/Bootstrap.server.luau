@@ -6,6 +6,7 @@ local Admin = require(script.Parent.AdminService)
 local Accounts = require(script.Parent.Accounts)
 local Play = require(script.Parent.PlayService)
 local Operations = require(script.Parent.Operations)
+local Quiz = require(script.Parent.QuizService)
 
 -- The experience has no player-authored text. Disable delivery as well as the default client UI.
 local function silence(instance: Instance)
@@ -23,6 +24,7 @@ end
 Play.start(Accounts.adapters)
 Accounts.start()
 Operations.start()
+Quiz.start()
 Network.open()
 local function attach(player: Player)
 	Play.track(player)

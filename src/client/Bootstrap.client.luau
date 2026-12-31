@@ -13,6 +13,7 @@ local Config = require(Shared:WaitForChild("Config"))
 local events = ReplicatedStorage:WaitForChild("HalfDrawEvents")
 local UI = require(script.Parent.UI)
 local Lobby = require(script.Parent.LobbyController)
+local Quiz = require(script.Parent.QuizController)
 local Session = require(script.Parent.DrawingSession)
 local Drawing = require(script.Parent.DrawingController)
 local Result = require(script.Parent.ResultController)
@@ -127,7 +128,9 @@ function app.confirm(title: string, action: () -> ())
 	-- The cover bleeds past the safe area, so centre on the cover itself.
 	local x, y = (cover.Size.X.Offset - w) / 2, (cover.Size.Y.Offset - 158) / 2
 	local panel = UI.card(cover, x, y, w, 158, UI.paper, 22)
-	UI.text(panel, title, 14, 14, w - 28, 62, 21)
+	local prompt = UI.text(panel, title, 14, 14, w - 28, 62, 21)
+	prompt.TextWrapped = true
+	UI.fit(prompt, 18)
 	UI.button(panel, "취소", 16, 90, w / 2 - 22, 50, UI.white, function()
 		cover:Destroy()
 	end)
@@ -174,6 +177,8 @@ function app.render()
 		view = Lobby.intermission(app)
 	elseif phase == "Reveal" or app.page == "art" then
 		view = Result.mount(app)
+	elseif app.page == "quiz" or app.page == "quizReview" then
+		view = Quiz.mount(app)
 	elseif app.page == "hall" then
 		view = Hall.mount(app)
 	elseif app.page == "shop" then
@@ -198,7 +203,15 @@ function app.open(page: string, about: any)
 	if app.state.state ~= "Lobby" or not app.profile then
 		return
 	end
-	if page == "shop" then
+	if app.page == "quiz" or app.page == "quizReview" then
+		Quiz.leave(app)
+	end
+	if page == "quizReview" and not app.profile.admin then
+		return
+	end
+	if page == "quiz" or page == "quizReview" then
+		Quiz.enter(app, page == "quizReview")
+	elseif page == "shop" then
 		local item = type(about) == "string" and Catalog.byId[about]
 		if item then
 			app.category, app.pick = item.kind, item.id
@@ -242,9 +255,19 @@ function app.close()
 	app.open("lobby")
 end
 
+event("QuizState").OnClientEvent:Connect(function(packet)
+	Quiz.receive(app, packet)
+end)
+
 event("Profile").OnClientEvent:Connect(function(packet)
 	app.profile = packet
-	if app.state.state == "Lobby" and app.page ~= "art" and app.page ~= "admin" then
+	if
+		app.state.state == "Lobby"
+		and (
+			(app.page == "art" and app.art and not app.art.review and not app.report)
+			or (app.page ~= "art" and app.page ~= "admin")
+		)
+	then
 		app.render()
 	end
 end)
@@ -264,6 +287,8 @@ event("Notice").OnClientEvent:Connect(function(text, code)
 	if code == "saved" and app.state.state == "Reveal" then
 		app.saved[app.state.id] = true
 		app.render()
+	elseif code == "quizConsent" and app.state.state == "Reveal" and not app.report then
+		app.render()
 	elseif code == "deleted" and app.page == "art" then
 		app.open("works")
 	elseif code == "reviewed" and app.page == "art" then
@@ -271,6 +296,9 @@ event("Notice").OnClientEvent:Connect(function(text, code)
 	end
 end)
 event("MatchState").OnClientEvent:Connect(function(packet)
+	if app.page == "quiz" or app.page == "quizReview" then
+		Quiz.leave(app)
+	end
 	local wasMissing = app.state.missing
 	app.state = packet
 	app.page = "lobby"
