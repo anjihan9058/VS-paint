@@ -65,4 +65,34 @@ return function()
 	assert(Rules.credit(buyer, "a", 500, 49, 1) and not Rules.credit(buyer, "a", 500, 49, 2))
 	assert(Rules.credit(buyer, "b", 500, 49, 3) and buyer.coins == 1000 and #buyer.receipts == 2)
 	assert(Rules.valid(buyer))
+
+	-- Operators' things: nobody else can see, buy, be granted or keep them, whatever the shop settings say.
+	local staff = 0
+	for _, item in ipairs(Catalog.items) do
+		if item.staff then
+			staff += 1
+			local id = item.id
+			local fan = Rules.make()
+			fan.coins = 99999
+			fan.stats.completed, fan.stats.likes = 9999, 9999
+			local forced = { prices = { [id] = 1 }, listed = { [id] = true } }
+			local everything = { champion = true, hall = true, artist = true, fine = true, paint = true }
+			assert(not Economy.listing(item, forced), id)
+			assert(Economy.buy(fan, item, everything, forced, 1) ~= "ok" and fan.coins == 99999, id)
+			assert(Economy.grant(fan, item, true) ~= "ok" and not fan.grants[id], id)
+			-- Even a profile that was tampered with shows nothing.
+			fan.grants[id], fan.unlockedCosmetics[id], fan.equipped[item.kind] = true, true, id
+			assert(not Economy.owns(fan, item, everything), id)
+			assert(Economy.equip(fan, item, everything, true) ~= "ok", id)
+			local seen = Economy.snapshot(fan, Catalog, forced, everything, {})
+			assert(seen.equipped[item.kind] == nil, id)
+			for _, row in ipairs(seen.items) do
+				assert(row.id ~= id)
+			end
+			-- An operator wears it without any purchase, and loses it with the role.
+			assert(Economy.equip(fan, item, { staff = true }, true) == "ok", id)
+			assert(Economy.snapshot(fan, Catalog, forced, { staff = true }, {}).equipped[item.kind] == id)
+		end
+	end
+	assert(staff == 2)
 end

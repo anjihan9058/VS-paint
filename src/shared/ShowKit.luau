@@ -2,7 +2,7 @@
 -- Shapes that every sculpted costume shares. Positions follow the notes in Showpieces.
 local Sculpt = require(if script then script.Parent.Sculpt else "./Sculpt")
 local Kit = {}
-local V, C = Vector3.new, CFrame.new
+local V, C, V2 = Vector3.new, CFrame.new, Vector2.new
 local sin, cos, rad, pi = math.sin, math.cos, math.rad, math.pi
 local mix = Sculpt.mix
 
@@ -163,6 +163,93 @@ end
 
 function Kit.twinkle(clay: any, at: CFrame, wide: number, tone: string?)
 	Sculpt.puff(clay, at, Sculpt.star(4, wide, 0.22), wide * 0.2, tone or "BFF6FF", "FFFFFF")
+end
+
+local ink = "2B2140"
+
+-- A tube of one width.
+function Kit.flat(wide: number): (number, number) -> number
+	return function()
+		return wide
+	end
+end
+
+-- A cartoon eye that looks along -Z of `at`. `look` moves the pupil.
+function Kit.eye(set: any, at: CFrame, wide: number, look: Vector2?)
+	local to = look or V2(0, 0)
+	Sculpt.ball(set.wet, at, V(wide, wide * 1.12, wide * 0.62), "FFFFFF", 14)
+	Sculpt.ball(
+		set.wet,
+		at * C(to.X * wide, to.Y * wide, -wide * 0.24),
+		V(wide * 0.5, wide * 0.62, wide * 0.24),
+		ink,
+		10
+	)
+	Sculpt.ball(
+		set.glow,
+		at * C((to.X + 0.09) * wide, (to.Y + 0.14) * wide, -wide * 0.345),
+		V(0.17, 0.19, 0.08) * wide,
+		"FFFFFF",
+		6
+	)
+end
+
+-- Like Sculpt.puff, but domed like a sweet instead of pointed, so light runs over it smoothly.
+function Kit.plump(clay: any, at: CFrame, outline: { Vector2 }, thick: number, low: string, high: string)
+	local n = #outline
+	local middle = V2(0, 0)
+	for _, p in ipairs(outline) do
+		middle += p / n
+	end
+	for side = -1, 1, 2 do
+		Sculpt.sheet(clay, n, 3, 0.01, function(u, v)
+			local p = outline[math.floor(u * n + 0.5) % n + 1]
+			local q = middle:Lerp(p, 1 - v * 0.98)
+			return at * V(q.X, q.Y, side * thick / 2 * sin(v * pi / 2) ^ 0.7)
+		end, { low, high, high })
+	end
+end
+
+-- A painter's beret that sits on `at`.
+function Kit.beret(set: any, at: CFrame, wide: number, dark: string, light: string)
+	Sculpt.lathe(set.matte, at, {
+		{ -0.06 * wide, 0.28 * wide },
+		{ 0, 0.42 * wide },
+		{ 0.08 * wide, 0.52 * wide },
+		{ 0.18 * wide, 0.5 * wide },
+		{ 0.27 * wide, 0.34 * wide },
+		{ 0.31 * wide, 0.01 },
+	}, 18, { dark, light, light })
+	Sculpt.tube(
+		set.matte,
+		{ at * V(0, 0.28 * wide, 0), at * V(0.02 * wide, 0.37 * wide, 0), at * V(0.08 * wide, 0.44 * wide, 0) },
+		Kit.flat(0.035 * wide),
+		6,
+		dark
+	)
+end
+
+-- A brush along +Y of `at`: handle, ferrule and a loaded tip.
+function Kit.brush(set: any, at: CFrame, long: number, wide: number, wood: { string }, paint: string)
+	Sculpt.lathe(set.wet, at, {
+		{ 0, wide * 0.1 },
+		{ long * 0.12, wide * 0.3 },
+		{ long * 0.4, wide * 0.2 },
+		{ long * 0.64, wide * 0.3 },
+	}, 9, wood)
+	Sculpt.lathe(set.metal, at, {
+		{ long * 0.63, wide * 0.32 },
+		{ long * 0.66, wide * 0.38 },
+		{ long * 0.69, wide * 0.33 },
+		{ long * 0.76, wide * 0.42 },
+	}, 10, { "D98A1F", "FFE9A0", "FFC845" })
+	Sculpt.lathe(set.glow, at, {
+		{ long * 0.75, wide * 0.38 },
+		{ long * 0.83, wide * 0.56 },
+		{ long * 0.9, wide * 0.44 },
+		{ long * 0.96, wide * 0.18 },
+		{ long, 0.01 },
+	}, 10, { paint, paint, paint, "FFFFFF" })
 end
 
 return Kit

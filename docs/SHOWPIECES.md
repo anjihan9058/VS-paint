@@ -58,6 +58,48 @@
 | 칭호 | 팔이 모자란 화가 | `octopusTitle` | 4인 12회 완성 |
 | 칭호 | 천재 아니면 바보 | `geniusTitle` | 4인 최고의 조각 5회 |
 
+## 드래곤과 새 꾸미기 21종, 운영자 전용 2종
+
+의상, 화구와 오라는 코인으로 사고 칭호는 기록으로 얻는다.
+
+| 드래곤 | 다른 의상과 효과 |
+| --- | --- |
+| ![얼음, 번개, 용왕 의상과 날개, 수호 용](images/dragons.jpg) | ![상어, 상자 로봇, 크레용 로켓, 아기 드래곤과 오라 3종](images/dragon-friends.jpg) |
+
+| 칭호 | 운영자 전용 |
+| --- | --- |
+| ![새 칭호 8종과 운영자 칭호](images/dragon-titles.jpg) | ![운영자 제복 앞뒤](images/operator.jpg) |
+
+위 그림은 게임 코드로 만든 모양을 브라우저에서 그린 미리보기다. Studio 화면은 아직 없다.
+
+| 종류 | 이름 | 저장 키 | 얻는 방법 |
+| --- | --- | --- | --- |
+| 의상 | 얼음 드래곤 | `frostDragon` | 2,800코인 |
+| 의상 | 번개 드래곤 | `stormDragon` | 2,800코인 |
+| 의상 | 용왕님 | `kingDragon` | 3,500코인 |
+| 의상 | 상어한테 먹히는 중 | `shark` | 1,800코인 |
+| 의상 | 택배 상자 로봇 | `boxRobot` | 1,500코인 |
+| 화구 | 얼음 용 날개 | `frostWings` | 2,800코인 |
+| 화구 | 번개 용 날개 | `stormWings` | 3,500코인 |
+| 화구 | 수호 용 | `dragonCoil` | 3,500코인 |
+| 화구 | 업힌 아기 드래곤 | `babyDragon` | 2,200코인 |
+| 화구 | 크레용 로켓 | `crayonRocket` | 1,800코인 |
+| 오라 | 빙빙 도는 황금 용 | `dragonRing` | 2,500코인 |
+| 오라 | 드래곤 알 부화 중 | `eggAura` | 1,500코인 |
+| 오라 | 번개 폭풍 | `stormAura` | 1,800코인 |
+| 칭호 | 드래곤 조련사 | `tamerTitle` | 50회 완성 |
+| 칭호 | 용왕님 납신다 | `kingTitle` | 4인 40회 완성 |
+| 칭호 | 번개 손 | `boltTitle` | 친구와 도전 10회 성공 |
+| 칭호 | 상어보다 빠름 | `sharkTitle` | 친구와 도전 14회 성공 |
+| 칭호 | 숙제 대신 그림 | `homeworkTitle` | 9회 완성 |
+| 칭호 | 급식 1등 | `lunchTitle` | 16회 완성 |
+| 칭호 | 방귀 대장 아님 | `fartTitle` | 추천 8개 받기 |
+| 칭호 | 5분만 더 | `fiveTitle` | 24회 완성 |
+| 의상 | 운영자 제복 | `operator` | 운영자 전용 |
+| 칭호 | 운영자 | `operatorTitle` | 운영자 전용 |
+
+운영자 전용 물건은 `Catalog`에 `staff = true`로 표시한다. 서버가 [관리자 확인](../src/server/AdminAccess.luau)을 통과한 계정에만 `staff` 권리를 준다. 구매, 지급, 진열과 가격 설정은 서버가 거절하고, 다른 사람의 상점 목록에는 나오지 않는다. 관리자 목록은 바꾸지 않았다.
+
 ## 전당에서 보상 확인하기
 
 | 이번 주 순위와 보상 | 칭호를 누르면 열리는 상점 |
@@ -72,7 +114,7 @@
 
 - [Catalog](../src/shared/Catalog.luau)에서 종류와 조건을 정하고 서버의 [Economy](../src/server/Economy.luau)에서 보유와 착용을 판정한다. [LookService](../src/server/LookService.luau)는 `Outfit`, `Gear`, `Aura`, `Title` 등의 속성을 전달한다. 새 Remote는 없다.
 - [Showpieces](../src/shared/Showpieces.luau)와 [Meshes](../src/client/Meshes.luau)가 의상과 효과를 만들고 [Stage](../src/client/Stage.luau)가 상점과 구경하기 화면을 그린다. 준비 중이거나 메시를 만들 수 없으면 [ShowBlocks](../src/shared/ShowBlocks.luau)의 단순한 모양이 보인다.
-- 웃긴 의상과 효과는 [Funpieces](../src/shared/Funpieces.luau), 웃긴 칭호는 [FunCrests](../src/shared/FunCrests.luau)에 있다. 두 파일이 함께 쓰는 기본 도형은 [ShowKit](../src/shared/ShowKit.luau)에 있다. 머리 위에 뜨는 비구름은 `above` 위치에 달려 높은 모자를 쓰면 함께 올라간다.
+- 웃긴 의상과 효과는 [Funpieces](../src/shared/Funpieces.luau), 웃긴 칭호는 [FunCrests](../src/shared/FunCrests.luau)에 있다. 드래곤은 [Dragons](../src/shared/Dragons.luau), 상어·로봇·로켓·운영자 제복은 [Kidpieces](../src/shared/Kidpieces.luau), 그 칭호는 [KidCrests](../src/shared/KidCrests.luau)에 있다. 이 파일들이 함께 쓰는 기본 도형은 [ShowKit](../src/shared/ShowKit.luau)에 있다. 머리 위에 뜨는 비구름은 `above` 위치에 달려 높은 모자를 쓰면 함께 올라간다.
 - [Crests](../src/shared/Crests.luau)와 [Stencil](../src/shared/Stencil.luau)이 칭호 그림 원본이다. [Banners](../src/client/Banners.luau)가 해당 칭호를 처음 볼 때만 그림을 풀어 표시하고 재사용한다. 글자는 별도로 그린다. 그림을 쓸 수 없을 때는 기존 색상 이름표를 유지한다. 동작 줄이기를 켜면 칭호의 반짝임을 멈춘다.
 - 그림을 바꿨다면 Lune과 Node.js 22.15 이상을 설치하고 저장소 루트에서 아래 명령을 실행한다. 평소 Rojo 빌드는 저장된 그림을 그대로 쓴다. `CrestArt`의 텍스트 파일은 생성물이므로 직접 수정하지 않는다.
 

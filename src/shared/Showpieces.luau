@@ -7,6 +7,8 @@
 local Sculpt = require(if script then script.Parent.Sculpt else "./Sculpt")
 local Kit = require(if script then script.Parent.ShowKit else "./ShowKit")
 local Fun = require(if script then script.Parent.Funpieces else "./Funpieces")
+local Dragons = require(if script then script.Parent.Dragons else "./Dragons")
+local Kid = require(if script then script.Parent.Kidpieces else "./Kidpieces")
 local Show = {}
 local V, C = Vector3.new, CFrame.new
 local sin, cos, rad, pi = math.sin, math.cos, math.rad, math.pi
@@ -1444,11 +1446,13 @@ Show.build = {
 	haloAura = haloAura,
 } :: { [string]: () -> { Piece } }
 
--- The funny ones live in their own file.
-for id, build in pairs(Fun.build) do
-	Show.build[id] = build
-	Show.sparks[id] = Fun.sparks[id]
-	Show.ribbons[id] = Fun.ribbons[id]
+-- The funny ones, the later dragons and the operators' coat live in their own files.
+for _, more in ipairs({ Fun, Dragons, Kid } :: { any }) do
+	for id, build in pairs(more.build) do
+		Show.build[id] = build
+		Show.sparks[id] = more.sparks[id]
+		Show.ribbons[id] = more.ribbons[id]
+	end
 end
 
 return Show

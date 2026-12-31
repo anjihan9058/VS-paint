@@ -25,7 +25,14 @@ return function()
 	local Sculpt = open("Sculpt", {})
 	local Kit = open("ShowKit", { ["./Sculpt"] = Sculpt })
 	local Fun = open("Funpieces", { ["./Sculpt"] = Sculpt, ["./ShowKit"] = Kit })
-	local Show = open("Showpieces", { ["./Sculpt"] = Sculpt, ["./ShowKit"] = Kit, ["./Funpieces"] = Fun })
+	local parts = { ["./Sculpt"] = Sculpt, ["./ShowKit"] = Kit }
+	local Show = open("Showpieces", {
+		["./Sculpt"] = Sculpt,
+		["./ShowKit"] = Kit,
+		["./Funpieces"] = Fun,
+		["./Dragons"] = open("Dragons", parts),
+		["./Kidpieces"] = open("Kidpieces", parts),
+	})
 	local hosts = { "torso", "head", "above", "back", "floor", "arm", "cuff", "hand", "leg", "shin", "foot" }
 	local materials = { "matte", "glow", "metal", "glass", "gem", "wet" }
 	for _, detail in ipairs({ 1, 0.5 }) do
@@ -60,7 +67,10 @@ return function()
 	end
 
 	local Stencil = open("Stencil", {})
-	local Crests = open("Crests", { ["./Stencil"] = Stencil, ["./FunCrests"] = open("FunCrests", {}) })
+	local Crests = open(
+		"Crests",
+		{ ["./Stencil"] = Stencil, ["./FunCrests"] = open("FunCrests", {}), ["./KidCrests"] = open("KidCrests", {}) }
+	)
 	local Blocks = open("ShowBlocks", {})
 	local Catalog = require("../src/shared/Catalog")
 	for id in pairs(Show.build) do
@@ -103,5 +113,5 @@ return function()
 		assert(buffer.readu8(pixels, (sheet.h // 2 * sheet.w + sheet.w // 2) * 4 + 3) > 200, id)
 		count += 1
 	end
-	assert(count == 18)
+	assert(count == 27)
 end

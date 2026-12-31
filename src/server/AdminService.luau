@@ -46,6 +46,8 @@ function Admin.configure(player: Player, action: string, id: string, value: any,
 	local item = Catalog.byId[id]
 	if not item or item.kind == "tools" then
 		return false, "등록되지 않은 아이템이에요."
+	elseif item.staff then
+		return false, "운영자 전용 아이템은 진열하지 않아요."
 	end
 	if action == "price" then
 		if not item.cost or not Validate.integer(value, 1, 99999) then
@@ -123,6 +125,9 @@ function Admin.grant(player: Player, target: number, id: string, on: boolean): (
 	end
 	if type(on) ~= "boolean" or item.kind == "tools" then
 		return false, "칭호와 스킨에만 사용할 수 있어요."
+	end
+	if item.staff then
+		return false, "운영자 전용 아이템은 지급할 수 없어요."
 	end
 	local event = { actor = player.UserId, at = os.time(), action = if on then "grant" else "revoke", item = id }
 	return Profile.update(target, function(p)

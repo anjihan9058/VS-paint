@@ -18,6 +18,19 @@ local earlier: { [string]: { any } } = {
 	candyWings = { "likes", 40 },
 	duckParade = { "completed", 15 },
 	doodleAura = { "completed", 30 },
+	boxRobot = { "completed", 18 },
+	crayonRocket = { "completed", 22 },
+	shark = { "completed", 25 },
+	eggAura = { "completed", 35 },
+	babyDragon = { "completed", 40 },
+	stormAura = { "challenges", 18 },
+	stormDragon = { "challenges", 20 },
+	stormWings = { "challenges", 30 },
+	kingDragon = { "squad", 20 },
+	dragonCoil = { "squad", 30 },
+	frostDragon = { "likes", 50 },
+	frostWings = { "likes", 60 },
+	dragonRing = { "likes", 80 },
 }
 local receiptLimit = 100
 
