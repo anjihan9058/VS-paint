@@ -316,6 +316,7 @@ local function avatar(i: number)
 	label.BackgroundTransparency = 1
 	label.FontFace = Build.font
 	label.Text = model.Name
+	label:AddTag("HalfDrawLocalized")
 	label.TextColor3 = Color3.fromHex("FFFFFF")
 	label.TextSize = 19
 	local edge = Instance.new("UIStroke")

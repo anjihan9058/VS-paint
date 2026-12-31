@@ -363,6 +363,7 @@ function Build.label(p: BasePart, face: Enum.NormalId, value: string, hex: strin
 	text.FontFace = Build.font
 	text.TextColor3 = Color3.fromHex(hex)
 	text.Text = value
+	text:AddTag("HalfDrawLocalized")
 	text.TextScaled = true
 	text.Parent = surface
 	return text
@@ -395,6 +396,7 @@ function Build.prompt(p: BasePart, action: string, reach: number, fire: (Player)
 	local prompt = Instance.new("ProximityPrompt")
 	prompt.ObjectText = "HALF DRAW"
 	prompt.ActionText = action
+	prompt:AddTag("HalfDrawLocalized")
 	prompt.MaxActivationDistance = reach
 	prompt.RequiresLineOfSight = false
 	prompt.HoldDuration = 0.1

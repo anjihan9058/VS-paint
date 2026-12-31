@@ -2,6 +2,14 @@
 
 [작업 지침](../AGENTS.md) · [변경 기록](../CHANGELOG.md) · [검증 명령](../README.md#개발) · [열린 PR](https://github.com/anjihan9058/VS-paint/pulls)
 
+## 9개 언어 플레이
+
+2027-01-01 06:41:08 KST · 기준 d07b5d6 · [#33](https://github.com/anjihan9058/VS-paint/pull/33) · 생성 2027-01-01 06:41:53 KST
+
+- 한국어·영어에 포르투갈어(브라질), 스페인어, 프랑스어, 독일어, 인도네시아어, 일본어, 태국어를 추가했다. 언어마다 661개 제목과 퀴즈를 연결하고 8개 번역표에 화면·간판·꾸미기·운영 안내 등 1,054개 키를 담았다. #29 코인 상점과 #32 퀴즈 쇼 문구도 반영했다.
+- StyLua, Selene 경고·오류 0건, Lune 36개 모음(언어별 정답·힌트와 광장 모의 테스트 포함), Rojo 빌드, git diff --check 통과. 릴·상황극 렌더, 아이콘 7개와 칭호 27개 검사 완료.
+- 기계번역 후 일부 직접 수정. 원어민 감수, Studio·실기기·실제 혼합 언어 서버 미검증. Creator Dashboard, 결제 설정 변경과 Roblox 게시 없음. [언어 운영](LOCALIZATION.md)의 모바일·간판·공동 퀴즈 절차부터 확인한다. 아래 한영 작업은 이전 기록이다.
+
 ## 꾸미기 가격과 코인 충전
 
 2027-01-01 05:47:36 KST · `claude/project-thread-pvpqza` · [#29](https://github.com/anjihan9058/VS-paint/pull/29)

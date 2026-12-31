@@ -9,7 +9,7 @@ local GuiService = game:GetService("GuiService")
 local TextChatService = game:GetService("TextChatService")
 local player = Players.LocalPlayer
 local Shared = ReplicatedStorage:WaitForChild("HalfDraw")
-local Catalog = require(Shared:WaitForChild("Catalog"))
+local Catalog = require(script.Parent.LocalCatalog)
 local Config = require(Shared:WaitForChild("Config"))
 local events = ReplicatedStorage:WaitForChild("HalfDrawEvents")
 local UI = require(script.Parent.UI)
@@ -103,7 +103,7 @@ function app.send(name: string, ...: any)
 end
 
 function app.toast(text: string)
-	text = T(text)
+	text = require(script.Parent.Locale).message(text)
 	noticeNumber += 1
 	local id = noticeNumber
 	local width = math.min(480, root.AbsoluteSize.X - 16)

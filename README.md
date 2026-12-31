@@ -1,6 +1,6 @@
 # HALF DRAW · VS-paint
 
-[한국어·영어 플레이, 퀴즈 채점 및 번역 추가 방법](docs/LOCALIZATION.md)
+[9개 언어 플레이, 퀴즈 채점 및 번역 추가 방법](docs/LOCALIZATION.md)
 
 [이번에 한 일(사진)](docs/UPDATES.md) · [에이전트 작업 지침](AGENTS.md) · [현재 상태와 다음 작업](docs/HANDOFF.md) · [시간별 변경 기록](CHANGELOG.md) · [검토와 머지](#검토와-머지)
 

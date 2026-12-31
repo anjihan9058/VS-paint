@@ -2,7 +2,7 @@
 local T = require(script.Parent.Locale).text
 -- The shop: a turntable with the chosen item, category tabs and a grid of cards.
 local Players = game:GetService("Players")
-local Catalog = require(game:GetService("ReplicatedStorage"):WaitForChild("HalfDraw").Catalog)
+local Catalog = require(script.Parent.LocalCatalog)
 local UI = require(script.Parent.UI)
 local Art = require(script.Parent.PassArt)
 local Coins = require(script.Parent.CoinController)
@@ -33,7 +33,7 @@ local function status(app: any, row: any, item: any): (string, string?)
 	elseif row.passId then
 		return "Robux", nil
 	end
-	return if item.pass then T("준비 중") else "기념품", nil
+	return if item.pass then T("준비 중") else T("기념품"), nil
 end
 
 local function saving(short: number): string

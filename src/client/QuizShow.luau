@@ -616,7 +616,7 @@ function Show.react(app: any, parent: Instance?, id: number, name: string, index
 	local tray = app.quizTray
 	if tray and tray.Parent then
 		tray:ClearAllChildren()
-		local who = if id == Players.LocalPlayer.UserId then T("나") else T(name)
+		local who = if id == Players.LocalPlayer.UserId then T("나") elseif id < 0 then T(name) else name
 		local w = math.min(tray.Size.X.Offset, UI.lineWidth(who, 16) + 56)
 		local pill = UI.box(tray, tray.Size.X.Offset - w, 0, w, 32, UI.white, 16)
 		UI.outline(pill, 2.5)

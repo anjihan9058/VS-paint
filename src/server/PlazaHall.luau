@@ -369,7 +369,9 @@ local function podium()
 				return text
 			end
 			table.insert(plates[i], line(0.04, 0.54, "FFFFFF"))
-			table.insert(tallies[i], line(0.6, 0.36, place.hex))
+			local tally = line(0.6, 0.36, place.hex)
+			tally:AddTag("HalfDrawLocalized")
+			table.insert(tallies[i], tally)
 		end
 		local light = Instance.new("SpotLight")
 		light.Color = Color3.fromHex("FFF1D0")
