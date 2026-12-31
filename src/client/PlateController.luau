@@ -5,18 +5,22 @@ local RunService = game:GetService("RunService")
 local Shared = game:GetService("ReplicatedStorage"):WaitForChild("HalfDraw")
 local Catalog = require(Shared.Catalog)
 local Wardrobe = require(Shared.Wardrobe)
+local Banners = require(script.Parent.Banners)
 local Flags = require(Shared.Flags)
 local Plates = require(script.Parent.Plates)
 local UI = require(script.Parent.UI)
 local Plate = {}
 
 local wide, tall = 330, 124
+-- Crests are taller than pills, so the board leaves room above.
+local space = 230
 local watched = { "Title", "Plate", "Rank", "Outfit", "Gear", "Flag" }
 
 type Sign = { board: BillboardGui, scale: UIScale, head: BasePart, tick: ((number) -> ())? }
 
--- Fills a 330 x 124 frame from the bottom up. Shop previews reuse it.
-function Plate.paint(root: Instance, name: string, worn: any, calm: boolean?): ((number) -> ())?
+-- Fills a 330 x 124 frame from the bottom up. Shop previews reuse it. Crests and the rank badge
+-- above them reach over its top edge. `again` runs when a crest is ready to replace its pill.
+function Plate.paint(root: Instance, name: string, worn: any, calm: boolean?, again: (() -> ())?): ((number) -> ())?
 	local badge = worn.Plate and Catalog.byId[worn.Plate]
 	local title = worn.Title and Catalog.byId[worn.Title]
 	local size = 21
@@ -39,11 +43,14 @@ function Plate.paint(root: Instance, name: string, worn: any, calm: boolean?): (
 		UI.text(root, flag, left + 8, tall - 33, 32, 30, 22, UI.white).Name = "Flag"
 	end
 	local tick = nil
-	if title then
+	local crested = title and Banners.knows(title.id) and Banners.ready(title.id, again or function() end)
+	if title and crested then
+		tick = Banners.draw(root, title.id, title.label, wide / 2, tall - 106, 1, calm)
+	elseif title then
 		tick = Plates.draw(root, title, wide / 2, tall - 57, wide - 40, 36, calm)
 	end
 	if worn.Rank then
-		local top = tall - (if title then 118 else 74)
+		local top = tall - (if crested then 222 elseif title then 118 else 74)
 		local best = worn.Rank == "champion"
 		local back = UI.box(root, wide / 2 - 19, top, 38, 38, UI.ink, 19)
 		UI.outline(back, 2.5, UI.gold)
@@ -63,7 +70,8 @@ function Plate.start(app: any, gui: Instance)
 		end
 	end
 
-	local function build(player: Player)
+	local build: (Player) -> ()
+	function build(player: Player)
 		drop(player)
 		local character = player.Character
 		local head = character and character:FindFirstChild("Head")
@@ -83,7 +91,9 @@ function Plate.start(app: any, gui: Instance)
 		local board = Instance.new("BillboardGui")
 		board.Name = "NamePlate"
 		board.Adornee = head
-		board.Size = UDim2.fromOffset(wide, tall)
+		board.Size = if Banners.knows(worn.Title)
+			then UDim2.fromOffset(wide + 20, space)
+			else UDim2.fromOffset(wide, tall)
 		-- The bottom edge sits on the offset point.
 		board.SizeOffset = Vector2.new(0, 0.5)
 		board.StudsOffsetWorldSpace = Vector3.new(0, head.Size.Y * 0.5 + 0.75 + extra, 0)
@@ -95,7 +105,11 @@ function Plate.start(app: any, gui: Instance)
 		root.Position = UDim2.fromScale(0.5, 1)
 		local scale = Instance.new("UIScale")
 		scale.Parent = root
-		local tick = Plate.paint(root, player.DisplayName, worn, app.settings.reduce)
+		local tick = Plate.paint(root, player.DisplayName, worn, app.settings.reduce, function()
+			if signs[player] and signs[player].board == board then
+				build(player)
+			end
+		end)
 		board.Parent = gui
 		signs[player] = { board = board, scale = scale, head = head, tick = tick }
 	end

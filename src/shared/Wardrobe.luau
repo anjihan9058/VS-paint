@@ -2,6 +2,7 @@
 -- Costumes and back gear built from plain parts, so nothing waits for an upload review.
 -- One builder dresses live characters (welded), showcase figures (anchored) and shop previews.
 -- Offsets are written for a classic body: the front is -Z, and heads are 1.2 studs tall.
+local Show = require(if script then script.Parent.ShowBlocks else "./ShowBlocks")
 local Wardrobe = {}
 local V = Vector3.new
 local C = CFrame.new
@@ -452,13 +453,56 @@ function Wardrobe.paint(outfit: string?, kind: string, side: number): string?
 end
 
 -- What has to go so that the costume reads well: "hat", or "all" for suits that cover the avatar.
-Wardrobe.hides = { apron = "hat", master = "hat", cubist = "all", halfcat = "all" } :: { [string]: string }
+Wardrobe.hides = {
+	apron = "hat",
+	master = "hat",
+	cubist = "all",
+	halfcat = "all",
+	dragon = "all",
+	galaxy = "hat",
+	crystal = "all",
+} :: { [string]: string }
 -- The wearer turns into a golden statue, hair and all.
 Wardrobe.statue = { master = true } :: { [string]: boolean }
 -- Extra studs above the head, so a name plate clears ears, hats and halos.
-Wardrobe.height = { apron = 0.5, cubist = 0.5, halfcat = 0.7, master = 0.9, easelPack = 0.4, pencilWings = 0.6 } :: {
+Wardrobe.height = {
+	apron = 0.5,
+	cubist = 0.5,
+	halfcat = 0.7,
+	master = 0.9,
+	easelPack = 0.4,
+	pencilWings = 0.6,
+	galaxy = 1.5,
+	dragon = 2.4,
+	crystal = 1.7,
+} :: {
 	[string]: number,
 }
+
+-- Plain stand-ins for the sculpted showpieces, used where a game may not create meshes.
+local auras: { [string]: (any) -> () } = Show.auras
+local function cuffs(rig: Rig, hex: string, material: Enum.Material, holder: Instance)
+	for _, limb in ipairs(rig.limbs) do
+		if limb.kind == "arm" or limb.kind == "leg" then
+			local around = kit(limb.cf, limb.part, 1, holder)
+			local size = V(limb.size.X + 0.08, 0.14 * limb.size.X, limb.size.Z + 0.08)
+			around.block("Cuff", size, C(0, -0.32 * limb.size.Y, 0), hex, material)
+		end
+	end
+end
+for id, build in pairs(Show.outfits) do
+	outfits[id] = function(head, torso, rig, holder)
+		build(head, torso, rig, function(_, hex: string, material: Enum.Material)
+			cuffs(rig, hex, material, holder)
+		end)
+	end
+	paints[id] = function(kind)
+		return Show.paints[id][kind]
+	end
+end
+for id, build in pairs(Show.gear) do
+	gear[id] = build
+end
 
 -- Entry points --------------------------------------------------------------------------------------
 
@@ -517,14 +561,19 @@ function Wardrobe.read(body: Instance): Rig?
 	return { head = limbOf(head, "head", 0), torso = limbOf(torso, "torso", 0), limbs = limbs }
 end
 
-function Wardrobe.dress(rig: Rig, outfit: string?, pack: string?, holder: Instance)
+-- Scale of the head and body, and the middle of the chest.
+function Wardrobe.frames(rig: Rig): (number, number, CFrame)
 	-- Classic R6 heads report 2 x 1 x 1 but are drawn as a 1.25 cube.
 	local wide, tall = rig.head.size.X, rig.head.size.Y
 	local headScale = math.clamp(if wide > tall * 1.6 then tall * 1.06 else math.max(wide, tall) / 1.2, 0.6, 3)
 	local bodyScale = math.clamp(rig.torso.size.X / 2, 0.6, 3)
 	-- R6 torsos reach lower than the upper torso of an R15 body, so their centre is lower too.
 	local lift = if rig.torso.size.Y > rig.torso.size.X * 0.95 then 0.2 * bodyScale else 0
-	local chest = rig.torso.cf * C(0, lift, 0)
+	return headScale, bodyScale, rig.torso.cf * C(0, lift, 0)
+end
+
+function Wardrobe.dress(rig: Rig, outfit: string?, pack: string?, holder: Instance, aura: string?)
+	local headScale, bodyScale, chest = Wardrobe.frames(rig)
 	if outfit and outfits[outfit] then
 		local head = kit(rig.head.cf, rig.head.part, headScale, holder)
 		outfits[outfit](head, kit(chest, rig.torso.part, bodyScale, holder), rig, holder)
@@ -533,10 +582,13 @@ function Wardrobe.dress(rig: Rig, outfit: string?, pack: string?, holder: Instan
 		local deep = rig.torso.size.Z / 2 + (if outfit == "halfcat" or outfit == "cubist" then 0.06 else 0)
 		gear[pack](kit(chest * C(0, 0, deep), rig.torso.part, bodyScale, holder))
 	end
+	if aura and auras[aura] then
+		auras[aura](kit(chest, rig.torso.part, bodyScale, holder))
+	end
 end
 
 function Wardrobe.has(id: string?): boolean
-	return id ~= nil and (outfits[id] ~= nil or gear[id] ~= nil)
+	return id ~= nil and (outfits[id] ~= nil or gear[id] ~= nil or auras[id] ~= nil)
 end
 
 -- A plain figure for showcases and shop previews. `base` is the ground below its feet, facing -Z.
@@ -576,7 +628,7 @@ function Wardrobe.mannequin(base: CFrame, scale: number, outfit: string?, holder
 	limb("Hip", "hip", 0, V(1.96, 0.42, 0.98), C(0, 2.14, 0), cloth)
 	local torso = limb("Torso", "torso", 0, V(2, 1.64, 1), C(0, 3.14, 0), "FFF1D6")
 	local head = limb("Head", "head", 0, V(1.2, 1.2, 1.2), C(0, 4.6, 0), skin)
-	if not (outfit and outfits[outfit] and Wardrobe.hides[outfit] == "all" and outfit ~= "halfcat") then
+	if not (outfit and outfits[outfit] and Wardrobe.hides[outfit] == "all" and outfit == "cubist") then
 		for side = -1, 1, 2 do
 			limb("Eye", "face", 0, V(0.15, 0.27, 0.05), C(side * 0.21, 4.7, -0.61), ink)
 			limb("Smile", "face", 0, V(0.17, 0.07, 0.05), C(side * 0.15, 4.4, -0.61) * angles(0, 0, side * 24), ink)

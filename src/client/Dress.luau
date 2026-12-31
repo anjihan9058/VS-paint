@@ -2,6 +2,7 @@
 -- Puts a costume on a character model on this client and returns the function that takes it off.
 local Shared = game:GetService("ReplicatedStorage"):WaitForChild("HalfDraw")
 local Wardrobe = require(Shared.Wardrobe)
+local Meshes = require(script.Parent.Meshes)
 local Dress = {}
 
 -- Older accessories only say where they attach.
@@ -26,7 +27,8 @@ local function spotOf(accessory: Accessory): string
 	return kind
 end
 
-function Dress.put(body: Model, outfit: string?, pack: string?): () -> ()
+-- `far` picks the lighter meshes for people in the distance.
+function Dress.put(body: Model, outfit: string?, pack: string?, aura: string?, far: boolean?): () -> ()
 	local undo: { () -> () } = {}
 	-- Remembers what the avatar looked like. Anything the server changes later stays as the server set it.
 	local function set(object: any, property: string, value: any)
@@ -79,12 +81,17 @@ function Dress.put(body: Model, outfit: string?, pack: string?): () -> ()
 		end
 	end
 
+	-- A sculpted costume replaces the whole body below the head.
+	local covered = Meshes.sculpted(outfit, far)
 	local hides = outfit and Wardrobe.hides[outfit]
 	local sleeves, trousers = Wardrobe.paint(outfit, "arm", 1), Wardrobe.paint(outfit, "leg", 1)
 	for _, child in ipairs(body:GetChildren()) do
 		if child:IsA("BasePart") then
 			local kind, side = Wardrobe.kind(child.Name)
-			local hex = kind and Wardrobe.paint(outfit, kind, side)
+			if covered and kind and kind ~= "head" then
+				set(child, "Transparency", 1)
+			end
+			local hex = kind and not covered and Wardrobe.paint(outfit, kind, side)
 			if hex then
 				tint(child, hex)
 			end
@@ -113,10 +120,14 @@ function Dress.put(body: Model, outfit: string?, pack: string?): () -> ()
 	end
 
 	local rig = Wardrobe.read(body)
-	if rig and (Wardrobe.has(outfit) or Wardrobe.has(pack)) then
+	if rig and (Wardrobe.has(outfit) or Wardrobe.has(pack) or Wardrobe.has(aura)) then
 		local folder = Instance.new("Model")
 		folder.Name = "HalfDrawCostume"
-		Wardrobe.dress(rig, outfit, pack, folder)
+		local function plain(id: string?): string?
+			return if Meshes.sculpted(id, far) then nil else id
+		end
+		Wardrobe.dress(rig, plain(outfit), plain(pack), folder, plain(aura))
+		Meshes.wear(rig, { outfit, pack, aura } :: any, folder, far)
 		folder.Parent = body
 		table.insert(undo, function()
 			folder:Destroy()

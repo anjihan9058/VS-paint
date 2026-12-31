@@ -7,10 +7,11 @@ local RunService = game:GetService("RunService")
 local Shared = game:GetService("ReplicatedStorage"):WaitForChild("HalfDraw")
 local Wardrobe = require(Shared.Wardrobe)
 local Dress = require(script.Parent.Dress)
+local Meshes = require(script.Parent.Meshes)
 local Costume = {}
 
-type Hinge = { weld: Weld, home: CFrame, motion: string, side: number }
-type Look = { undo: () -> (), character: Model, hinges: { Hinge } }
+type Hinge = { weld: any, home: CFrame, motion: string, side: number }
+type Look = { undo: () -> (), character: Model, hinges: { Hinge }, far: boolean, showy: boolean }
 
 local looks: { [Player]: Look } = {}
 -- Showcase figures only need their moving pieces.
@@ -26,6 +27,20 @@ local motions: { [string]: (number, number) -> CFrame } = {
 	end,
 	spin = function(t)
 		return CFrame.new(0, math.sin(t * 1.6) * 0.08, 0) * CFrame.Angles(0, t * 0.9, 0)
+	end,
+	orbit = function(t, side)
+		return CFrame.new(0, math.sin(t * 1.3) * 0.12, 0) * CFrame.Angles(0, t * side * 1.1, 0)
+	end,
+	roll = function(t)
+		return CFrame.Angles(0, 0, t * 0.6)
+	end,
+	hover = function(t, side)
+		local beat = math.sin(t * 2.4)
+		return CFrame.new(0, math.sin(t * 1.9) * 0.16, 0)
+			* CFrame.Angles(0, side * (0.1 + beat * 0.24), side * beat * 0.07)
+	end,
+	sway = function(t)
+		return CFrame.Angles(-0.05 + math.sin(t * 1.7) * 0.07, 0, math.sin(t * 1.1) * 0.03)
 	end,
 }
 
@@ -55,9 +70,9 @@ end
 local function hingesOf(folder: Instance?): { Hinge }
 	local hinges = {}
 	for _, pin in ipairs(if folder then folder:GetChildren() else {}) do
-		local weld = pin:FindFirstChildOfClass("Weld")
+		local weld = pin:FindFirstChildOfClass("Motor6D") or pin:FindFirstChildOfClass("Weld")
 		local motion = pin:GetAttribute("Motion")
-		if weld and motion and pin.Name == "Hinge" then
+		if weld and motion then
 			table.insert(hinges, {
 				weld = weld,
 				home = weld.C0,
@@ -77,16 +92,78 @@ local function take(player: Player)
 	end
 end
 
+-- Full detail for the few people nearby, lighter meshes for everybody else.
+local small = game:GetService("UserInputService").TouchEnabled
+local closeBy, crowd = if small then 40 else 60, if small then 3 else 6
+local distant: { [Player]: boolean } = {}
+local waitingFor: { [Player]: boolean } = {}
+
 local function put(player: Player)
-	take(player)
 	local character = player.Character
-	local outfit, pack = player:GetAttribute("Outfit") :: any, player:GetAttribute("Gear") :: any
-	if not character or not (Wardrobe.has(outfit) or Wardrobe.has(pack)) then
+	local worn: any = {}
+	for i, name in ipairs({ "Outfit", "Gear", "Aura" }) do
+		local id = player:GetAttribute(name)
+		worn[i] = if type(id) == "string" and Wardrobe.has(id) then id else nil
+	end
+	if not character or not (worn[1] or worn[2] or worn[3]) then
+		take(player)
 		return
 	end
-	local undo = Dress.put(character, outfit, pack)
+	local far = distant[player] == true
+	for i = 1, 3 do
+		if not Meshes.ready(worn[i], far) then
+			-- Keep the old look until the new one has been built.
+			if not waitingFor[player] then
+				waitingFor[player] = true
+				task.spawn(function()
+					for k = 1, 3 do
+						if worn[k] then
+							Meshes.prepare(worn[k], far)
+						end
+					end
+					waitingFor[player] = nil
+					if player.Parent == Players then
+						put(player)
+					end
+				end)
+			end
+			return
+		end
+	end
+	take(player)
+	local undo = Dress.put(character, worn[1], worn[2], worn[3], far)
+	local showy = false
+	for i = 1, 3 do
+		showy = showy or Meshes.sculpted(worn[i], far)
+	end
 	local hinges = hingesOf(character:FindFirstChild("HalfDrawCostume"))
-	looks[player] = { undo = undo, character = character, hinges = hinges }
+	looks[player] = { undo = undo, character = character, hinges = hinges, far = far, showy = showy }
+end
+
+-- Sorts wearers by distance and swaps the ones that crossed the line.
+local function sort(eye: Vector3)
+	local list = {}
+	for player, look in pairs(looks) do
+		if look.showy and look.character.Parent then
+			table.insert(
+				list,
+				{ player = player, look = look, away = (look.character:GetPivot().Position - eye).Magnitude }
+			)
+		end
+	end
+	table.sort(list, function(a, b)
+		return a.away < b.away
+	end)
+	for i, item in ipairs(list) do
+		-- A little slack keeps people on the line from flickering.
+		local edge = if item.look.far then closeBy - 8 else closeBy + 8
+		local far = item.player ~= Players.LocalPlayer
+			and (item.away > edge or i > crowd + (if item.look.far then 0 else 1))
+		if far ~= item.look.far then
+			distant[item.player] = far
+			put(item.player)
+		end
+	end
 end
 
 -- Runs `action` on the avatar without its costume, for example to copy it.
@@ -126,7 +203,7 @@ function Costume.start(app: any)
 				later(player, 0.1)
 			end
 		end
-		for _, name in ipairs({ "Outfit", "Gear" }) do
+		for _, name in ipairs({ "Outfit", "Gear", "Aura" }) do
 			player:GetAttributeChangedSignal(name):Connect(function()
 				later(player, 0)
 				if player.Character and not app.settings.reduce then
@@ -142,6 +219,7 @@ function Costume.start(app: any)
 	Players.PlayerAdded:Connect(watch)
 	Players.PlayerRemoving:Connect(function(player)
 		looks[player] = nil
+		distant[player] = nil
 	end)
 	for _, player in ipairs(Players:GetPlayers()) do
 		task.spawn(watch, player)
@@ -163,7 +241,7 @@ function Costume.start(app: any)
 		place(figure)
 	end
 
-	local clock, due = 0, 0
+	local clock, due, sorted = 0, 0, 0
 	local function swing(body: Instance, hinges: { Hinge }, eye: Vector3)
 		if #hinges == 0 or not body.Parent or not body:IsA("PVInstance") then
 			return
@@ -172,13 +250,23 @@ function Costume.start(app: any)
 			for _, hinge in ipairs(hinges) do
 				local move = motions[hinge.motion]
 				if move then
-					hinge.weld.C0 = hinge.home * move(clock, hinge.side)
+					local now = move(clock, hinge.side)
+					if hinge.weld:IsA("Motor6D") then
+						hinge.weld.Transform = now
+					else
+						hinge.weld.C0 = hinge.home * now
+					end
 				end
 			end
 		end
 	end
 	RunService.Heartbeat:Connect(function(dt)
 		clock += dt
+		sorted += dt
+		if sorted > 1 then
+			sorted = 0
+			sort(workspace.CurrentCamera.CFrame.Position)
+		end
 		due += dt
 		if due < 1 / 30 or app.settings.reduce then
 			return
