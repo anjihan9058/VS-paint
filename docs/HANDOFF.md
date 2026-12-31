@@ -4,7 +4,7 @@
 
 ## 현재 상태
 
-2026-12-31 22:06:47 KST · `feat/dance-reveal` · 기준 `ac4f6e3` · **PR 링크는 생성 후 추가**
+2026-12-31 22:06:47 KST · `feat/dance-reveal` · 기준 `ac4f6e3` · [#12](https://github.com/anjihan9058/VS-paint/pull/12) · 2026-12-31 22:18:07 KST 생성
 
 - [세로 광고](discovery/half-draw-dance-ko.mp4)와 [재촬영 절차](discovery/README.md), [무료 꾸미기 17종](SHOWPIECES.md), [작품함과 전당 화면](QA.md#꾸미기와-내-작품)을 확인한다. 광고에 쓴 123번은 2인 전용이다. 150개 주제의 기존 순서와 이름은 유지하고 새 항목은 뒤에 추가한다.
 - [검사 명령](../README.md#개발)으로 빌드한다. 칭호 원본을 수정할 때만 `node tools/BakeCrests.mjs`로 10개 파일을 새로 만들고 `--check`로 대조한다. Studio 편집본과 Rojo 산출물의 스크립트 94개가 로컬 코드와 일치했다. 별도 QA 스크립트와 촬영 스크립트는 게임에 넣지 않는다.
