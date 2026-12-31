@@ -25,8 +25,26 @@ local function floor()
 	-- Joins the floor to the foot of the hall, so no lawn shows in between.
 	Build.part("Floor", V(106, 2, 22), C(0, -1.06, -49), "A9DAF8", true)
 	-- The lighter middle has a wavy outline, like paint poured from a tin.
-	for i, spot in ipairs({ { 0, -14, 116 }, { -20, -20, 100 }, { 21, -7, 98 }, { 16, -30, 88 } }) do
+	local pools = { { 0, -14, 116 }, { -20, -20, 100 }, { 21, -7, 98 }, { 16, -30, 88 } }
+	for i, spot in ipairs(pools) do
 		disc("FloorMiddle", base * C(spot[1], -0.95 + i * 0.001, spot[2]), spot[3], 2, "FFEFD4", true)
+	end
+	-- Big cylinders are drawn with straight sides, so smaller ones along the outline round it off.
+	local waves = 34
+	for i = 1, waves do
+		local a = i * 2 * math.pi / waves
+		local dx, dz = math.sin(a), math.cos(a)
+		local far = 0
+		for _, spot in ipairs(pools) do
+			-- Where a line from the middle of the floor leaves this circle.
+			local x, z = -spot[1], -14 - spot[2]
+			local b = x * dx + z * dz
+			far = math.max(far, -b + math.sqrt(b * b - (x * x + z * z) + (spot[3] / 2) ^ 2))
+		end
+		local wide = 14 + (i * 5 % 4) * 2.4
+		local reach = far - wide * 0.34
+		local spot = base * C(dx * reach, 0.0005 + i * 0.0001, -14 + dz * reach)
+		disc("FloorMiddle", spot, wide, 0.1, "FFEFD4")
 	end
 	-- Faint dabs, so the floor does not read as one flat sheet.
 	for i = 1, 40 do
@@ -39,7 +57,6 @@ local function floor()
 	for i, spot in ipairs({
 		{ -13, 80, 5 },
 		{ 12, 82, 7 },
-		{ -24, 70, 6 },
 		{ -4, 90, 8 },
 		{ 20, 95, 5 },
 		{ -20, 97, 7 },
@@ -58,6 +75,9 @@ local function floor()
 	-- Rounded steps around the floor, orange on the left and blue on the right like the halves of a drawing. Low
 	-- enough to walk over from either side. They leave room for the hall, the fountain and the stage.
 	local steps, round = 80, 0.85
+	local function open(degree: number): boolean
+		return degree > 140 and degree < 220 or math.abs(degree - 53) < 8 or math.abs(degree - 307) < 9.5
+	end
 	for _, tier in ipairs({
 		{ reach = radius - 2.6, width = 3.6, top = 0.75, left = "FFC3A6", right = "BFE2FF" },
 		{ reach = radius + 1.4, width = 4.8, top = 1.6, left = "FF8558", right = "4FA5F7" },
@@ -67,8 +87,7 @@ local function floor()
 		local span = 2 * (tier.reach + tier.width / 2) * math.tan(math.pi / steps) + 0.04
 		for i = 0, steps - 1 do
 			local degree = (i + 0.5) * 360 / steps
-			local gap = degree > 140 and degree < 220 or math.abs(degree - 53) < 8 or math.abs(degree - 307) < 9.5
-			if not gap then
+			if not open(degree) then
 				local hex = if i < steps / 2 then tier.right else tier.left
 				local spot = base * CFrame.Angles(0, rad(degree), 0)
 				local edge = if tier.top > 0.5 then round / 2 else 0
@@ -78,6 +97,13 @@ local function floor()
 				if edge > 0 then
 					local rim = spot * C(0, tier.top - edge, tier.reach - tier.width / 2 + edge)
 					disc("KerbEdge", rim * CFrame.Angles(0, 0, math.pi / 2), round, span, hex).CastShadow = false
+				end
+				-- A round end where the kerb stops.
+				for _, side in ipairs({ -1, 1 }) do
+					if open(degree + side * 360 / steps) then
+						local tip = spot * C(side * span / 2, (tier.top - 1.1) / 2 - 0.01, tier.reach)
+						disc("KerbEnd", tip, tier.width, tier.top + 1.1, hex, true)
+					end
 				end
 			end
 		end
