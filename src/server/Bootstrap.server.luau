@@ -8,7 +8,7 @@ local Play = require(script.Parent.PlayService)
 local Operations = require(script.Parent.Operations)
 local Quiz = require(script.Parent.QuizService)
 
--- The experience has no player-authored text. Disable delivery as well as the default client UI.
+-- Private guesses are never relayed. Keep chat delivery and the default client chat disabled.
 local function silence(instance: Instance)
 	if instance:IsA("TextChannel") then
 		instance.ShouldDeliverCallback = function()

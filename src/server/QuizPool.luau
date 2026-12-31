@@ -8,11 +8,12 @@ local Profile = require(script.Parent.ProfileService)
 local Rules = require(script.Parent.ProfileRules)
 local Review = require(script.Parent.ModerationService)
 local Catalog = require(script.Parent.QuizCatalog)
+local Curation = require(script.Parent.QuizCuration)
 local Pool = {}
 local index = "quiz/references-v1"
 local failure = "퀴즈 목록에 연결할 수 없어요. 잠시 후 다시 시도해 주세요."
 
-local function edit(callback: (any) -> boolean): boolean
+local function edit(callback: (any) -> boolean): (boolean, any)
 	local stamp = os.time()
 	local ok, value = Store.update(index, function(old)
 		local list = old or {}
@@ -22,7 +23,7 @@ local function edit(callback: (any) -> boolean): boolean
 		end
 		return list
 	end, nil)
-	return ok and value ~= nil
+	return ok and value ~= nil, value
 end
 
 local function owners(ids: { number }): any
@@ -45,24 +46,63 @@ local function owners(ids: { number }): any
 end
 
 function Pool.withdraw(id: string)
-	return edit(function(rows)
-		local _, pos = Catalog.find(rows, id)
-		if pos then
-			table.remove(rows, pos)
-		end
-		return pos ~= nil
+	local ok = edit(function(rows)
+		return Catalog.withdraw(rows, id)
 	end)
+	return ok
+end
+
+-- Can also credit an offline author. A failed write can be recovered from the approved
+-- reference on the next join, even if the approving server is no longer running.
+function Pool.credit(id: number, row: any): boolean
+	local ok = Profile.update(id, function(p)
+		return Curation.grant(p, id, row)
+	end)
+	return ok
+end
+
+function Pool.collect(id: number): number
+	local profile = Profile.get(id)
+	if not profile then
+		return 0
+	end
+	local rows = nil
+	local paid = 0
+	for _, art in ipairs(profile.works) do
+		if not art.quizConsent or art.quizBonus then
+			continue
+		end
+		if not rows then
+			local ok, list = Store.read(index)
+			if not ok or not list then
+				break
+			end
+			rows = list
+		end
+		local row = Catalog.find(rows, art.id)
+		if row and row.status == "approved" and row.at + 30 * 86400 > os.time() and Pool.credit(id, row) then
+			paid += 1
+		end
+	end
+	return paid
 end
 
 -- Consent never travels from one saved copy to the other participants' copies.
-function Pool.share(player: Player, id: string, enable: boolean): string
+function Pool.share(player: Player, id: string, enable: boolean): (string, any?)
 	local p = Profile.get(player.UserId)
 	local art = p and Rules.find(p, id)
 	if not art or not table.find(art.participants, player.UserId) then
-		return "저장한 내 작품만 출품할 수 있어요."
+		return "저장한 내 작품만 출품할 수 있어요.", nil
+	end
+	local quality = "inspect"
+	if enable then
+		quality = Curation.screen(art, Codec.decode(art.pixels))
+		if quality == "invalid" or quality == "empty" then
+			return "빈칸이나 단색 조각이 있어요. 모두 그림을 그린 작품을 골라 주세요.", nil
+		end
 	end
 	if enable and not Review.allowed(id) then
-		return "검토 중이거나 공개할 수 없는 그림이에요."
+		return "검토 중이거나 공개할 수 없는 그림이에요.", nil
 	end
 	local version = HttpService:GenerateGUID(false)
 	local ok, msg, saved = Profile.update(player.UserId, function(current)
@@ -78,27 +118,33 @@ function Pool.share(player: Player, id: string, enable: boolean): string
 		return "ok"
 	end)
 	if not ok then
-		return msg
+		return msg, nil
 	end
 	if not enable then
 		Pool.withdraw(id)
-		return "동의를 취소했어요. 새 문제에 나오지 않아요."
+		return "동의를 취소했어요. 새 문제에 나오지 않아요.", nil
 	end
 	local profiles = owners(art.participants)
 	if not profiles then
-		return "동의를 저장했어요. 팀원 확인은 다시 시도해 주세요."
+		return "동의를 저장했어요. 팀원 확인은 다시 시도해 주세요.", nil
 	end
 	profiles[player.UserId] = saved
 	local entry = Catalog.entry(art, profiles, version, os.time())
 	if not entry then
-		return "동의 완료! 팀원 모두 저장하고 동의하면 심사에 올라가요."
+		return "동의 완료! 팀원 모두 저장하고 동의하면 심사에 올라가요.", nil
 	end
-	local added = edit(function(rows)
-		return Catalog.queue(rows, entry)
+	Curation.classify(entry, profiles, quality)
+	local added, rows = edit(function(list)
+		return Catalog.queue(list, entry)
 	end)
-	return if added
-		then "출품 동의 완료! 승인 후 익명으로 출제돼요."
-		else "심사 목록이 가득 찼거나 연결할 수 없어요. 나중에 다시 신청해 주세요."
+	if not added then
+		return "심사 목록에 등록하지 못했어요. 반려 여부와 목록 상태를 확인해 주세요.", nil
+	end
+	local savedRow = Catalog.find(rows, id)
+	if savedRow and savedRow.status == "approved" then
+		return "퀴즈 채택! 다른 플레이어에게 익명으로 출제돼요.", savedRow
+	end
+	return "출품 완료! 운영자 확인을 기다리고 있어요.", nil
 end
 
 function Pool.candidates(player: Player, roll: (number) -> number, recent: { number }): { any }
@@ -170,41 +216,61 @@ function Pool.inbox(player: Player): (any, string?)
 	if not ok then
 		return nil, failure
 	end
-	for _, row in ipairs(rows or {}) do
-		if row.status ~= "approved" then
-			local art = inspect(row, player)
-			if art then
-				return art, nil
+	for _, status in ipairs({ "flagged", "pending" }) do
+		for _, row in ipairs(rows or {}) do
+			if row.status == status then
+				local art = inspect(row, player)
+				if art then
+					return art, nil
+				end
 			end
 		end
 	end
 	return nil, "현재 심사할 작품이 없어요."
 end
 
-function Pool.judge(player: Player, row: any, accept: boolean): string
+function Pool.judge(player: Player, row: any, accept: boolean): (string, any?)
 	if accept and not inspect(row, player) then
-		return "작품 동의나 공개 상태가 바뀌었어요."
+		return "작품 동의나 공개 상태가 바뀌었어요.", nil
 	end
-	local ok = edit(function(rows)
-		return Catalog.judge(rows, row.id, row.ticket, player.UserId, accept)
+	local now = os.time()
+	local ok, rows = edit(function(list)
+		return Catalog.judge(list, row.id, row.ticket, player.UserId, accept, now)
 	end)
 	if not ok then
-		return "이미 처리됐거나 목록을 불러올 수 없어요."
+		return "이미 처리됐거나 목록을 불러올 수 없어요.", nil
 	end
-	return if accept then "퀴즈 출품을 승인했어요." else "퀴즈 목록에서 제외했어요."
+	if not accept then
+		if row.status == "flagged" then
+			for _, id in ipairs(row.owners) do
+				task.spawn(function()
+					Profile.update(id, function(p)
+						p.quizHoldUntil = now + 30 * 86400
+						p.quizReviewedUntil = nil
+						return "ok"
+					end)
+				end)
+			end
+		end
+		return "퀴즈 목록에서 제외했어요.", nil
+	end
+	local approved = Catalog.find(rows, row.id)
+	return "퀴즈 출품을 승인했어요.", approved
 end
 
 function Pool.flag(row: any): boolean
 	local fresh = HttpService:GenerateGUID(false)
-	return edit(function(rows)
+	local ok = edit(function(rows)
 		local entry = Catalog.find(rows, row.id)
 		if not entry or entry.ticket ~= row.ticket or entry.status ~= "approved" then
 			return false
 		end
 		entry.status = "flagged"
 		entry.ticket = fresh
+		entry.automatic = nil
 		return true
 	end)
+	return ok
 end
 
 return table.freeze(Pool)

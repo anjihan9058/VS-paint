@@ -8,6 +8,7 @@ local Store = require(script.Parent.Storage)
 local Server = require(script.Parent.ServerConfig)
 local Rules = require(script.Parent.ProfileRules)
 local QuizRules = require(script.Parent.QuizRules)
+local QuizPool = require(script.Parent.QuizPool)
 local Profile = require(script.Parent.ProfileService)
 local Admin = require(script.Parent.AdminService)
 local Economy = require(script.Parent.Economy)
@@ -85,6 +86,12 @@ function Accounts.load(player: Player)
 		Accounts.refreshRights(player)
 		Accounts.send(player)
 		Honor.greet(player)
+		task.defer(function()
+			if QuizPool.collect(player.UserId) > 0 and player.Parent == Players then
+				Accounts.send(player)
+				Net.notice(player, "받지 못한 퀴즈 채택 코인을 지갑에 넣었어요.")
+			end
+		end)
 	else
 		Net.notice(player, "프로필을 읽지 못했어요. 잠시 후 다시 연결할게요.", "retry")
 	end

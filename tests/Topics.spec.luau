@@ -13,8 +13,10 @@ return function()
 	for topic, name in ipairs(Topics) do
 		assert(not names[name], "Repeated theme " .. name)
 		names[name] = true
-		-- Longer names shrink below a readable size in the phone toolbox.
-		assert((utf8.len(name) or 99) <= 11, "Theme name is too long " .. name)
+		assert((utf8.len(name) or 99) <= (if topic >= Rules.firstStory then 36 else 11))
+		if topic >= Rules.firstStory then
+			assert(Rules.seconds(topic) == 60)
+		end
 		assert(Rules.fits(topic, 2) or Rules.fits(topic, 4))
 		assert(Rules.seconds(topic) == if Rules.level(topic) == "easy" then 25 else 60)
 	end
@@ -28,6 +30,7 @@ return function()
 		local recent = {}
 		local ids = if mode == 2 then { 1, 2 } else { 1, 2, 3, 4 }
 		local funny, hard, last = { easy = 0, hard = 0 }, 0, {}
+		local stories = 0
 		for round = 1, 10000 do
 			local pool = Rules.pool(mode, random)
 			assert(#pool > Config.RecentTopics, "A small pool would repeat themes")
@@ -35,15 +38,33 @@ return function()
 			assert(Rules.fits(topic, mode))
 			assert(not last[topic] or round - last[topic] > Config.RecentTopics, "Theme came back too soon")
 			last[topic] = round
+			if topic >= Rules.firstStory then
+				stories += 1
+			end
 			local level = Rules.level(topic)
 			funny[level] += if topic >= Rules.firstFunny then 1 else 0
 			hard += if Rules.level(topic) == "hard" then 1 else 0
 		end
-		assert(hard > 4700 and hard < 5300)
-		assert(math.abs(funny.easy / (10000 - hard) - 0.40) < 0.025)
-		assert(math.abs(funny.hard / hard - 0.95) < 0.015)
+		assert(hard > 6200 and hard < 6800 and stories > 3850 and stories < 4400)
+		assert(math.abs(funny.easy / (10000 - hard) - 0.80) < 0.025)
+		assert(math.abs(funny.hard / hard - 0.97) < 0.015)
 		for topic = 1, #Topics do
 			assert((last[topic] ~= nil) == Rules.fits(topic, mode), "Theme never came up " .. Topics[topic])
+		end
+	end
+
+	assert(Rules.storyDue({ 1, 2 }, { [2] = { 2, 54 } }))
+	assert(not Rules.storyDue({ 1, 2 }, { [1] = { 1 }, [2] = { 151, 2 } }))
+	for _, mode in ipairs({ 2, 4 }) do
+		local recent = {}
+		local ids = if mode == 2 then { 1, 2 } else { 1, 2, 3, 4 }
+		local gap = 0
+		for _ = 1, 350 do
+			local due = Rules.storyDue(ids, recent)
+			local pool = Rules.pool(mode, random, due)
+			local picked = Match.topic(ids, recent, pool, random)
+			gap = if picked >= Rules.firstStory then 0 else gap + 1
+			assert(gap <= 2 and (not due or Rules.seconds(picked) == 60))
 		end
 	end
 

@@ -305,14 +305,16 @@ end
 
 local function shareButton(app: any, parent: Instance, art: any, x: number, y: number, width: number)
 	local shared = false
+	local paid = false
 	for _, item in ipairs(app.profile.works) do
 		if item.id == art.id then
 			shared = item.shared == true
+			paid = item.quizBonus ~= nil
 		end
 	end
 	UI.button(
 		parent,
-		if shared then "출품 취소" else "퀴즈 출품",
+		if shared then "출품 취소" elseif paid then "다시 출품" else "퀴즈 출품 +" .. Config.Quiz.ArtistCoins,
 		x,
 		y,
 		width,
@@ -321,7 +323,9 @@ local function shareButton(app: any, parent: Instance, art: any, x: number, y: n
 		function()
 			local message = if shared
 				then "동의를 취소하고 퀴즈에서 뺄까요?"
-				else "참여자 전원이 동의하고 심사를 통과하면 다른 사람에게 그림이 익명으로 공개돼요. 동의할까요?"
+				else "전원 동의 후 채택되면 익명으로 출제돼요. " .. (if paid
+					then "이미 지급된 작품이에요."
+					else "그린 사람마다 한 번씩 +" .. Config.Quiz.ArtistCoins .. "코인!") .. " 동의할까요?"
 			app.confirm(message, function()
 				app.send("Quiz", "share", art.id, not shared)
 			end)
@@ -368,7 +372,10 @@ function Result.mount(app: any): any
 		UI.box(root, -100, dy - 11, w + 200, h - dy + 120, UI.paper)
 		UI.box(root, -100, dy - 11, w + 200, 3, UI.ink)
 	end
-	UI.text(root, label .. "  ·  " .. Topics[art.topicId], titleX + 4, titleY, titleW - 78, 40, 25, nil, true)
+	UI.wrap(
+		UI.text(root, label .. "  ·  " .. Topics[art.topicId], titleX + 4, titleY, titleW - 78, 40, 25, nil, true),
+		25
+	)
 	local timer = UI.text(root, "", titleX + titleW - 72, titleY, 68, 40, 20, UI.red)
 	renderImage(app, root, art, sheetX, sheetY, size, height, timer)
 	local baseY = if wide then dy + 42 else dy
@@ -437,31 +444,55 @@ function Result.mount(app: any): any
 			)
 		end
 	else
+		local saved = live and app.saved[art.id] and not app.hidden[art.id]
+		local direct = live and not saved and not app.hidden[art.id]
+		local reportW = if art.bots then 0 elseif direct then math.floor(detailW * 0.25) else half
+		local actionsW = if art.bots then detailW - 2 else detailW - reportW - 12
 		if live then
-			local canSubmit = app.saved[art.id] and not app.hidden[art.id]
-			local width = if art.bots then detailW - 2 else half
-			if canSubmit then
-				shareButton(app, panel, art, 4, y, width)
-			else
-				local hidden = app.hidden[art.id]
+			if saved then
+				shareButton(app, panel, art, 4, y, actionsW)
+			elseif direct then
+				local saveW = math.floor(actionsW * (if art.bots then 0.44 else 0.37))
+				local submitW = actionsW - saveW - 9
 				UI.button(
 					panel,
-					if hidden
-						then "저장 불가"
-						elseif half < 150 and not art.bots then "저장"
-						else "내 작품에 저장",
+					if saveW < 135 then "저장" else "내 작품에 저장",
 					4,
 					y,
-					width,
+					saveW,
 					46,
-					if hidden then UI.faint else UI.gold,
+					UI.white,
 					function()
-						if not hidden then
-							app.send("SaveArtwork", art.id)
-						end
+						app.send("SaveArtwork", art.id)
 					end,
-					"works"
+					if saveW >= 94 then "works" else nil
 				)
+				UI.button(
+					panel,
+					if submitW < 137
+						then "퀴즈 출품 +" .. Config.Quiz.ArtistCoins
+						else "저장하고 출품 +" .. Config.Quiz.ArtistCoins,
+					13 + saveW,
+					y,
+					submitW,
+					46,
+					UI.gold,
+					function()
+						app.confirm(
+							"저장하고 퀴즈에 출품할까요? 전원 동의 후 채택되면 익명으로 공개되고 각자 "
+								.. Config.Quiz.ArtistCoins
+								.. "코인을 받아요.",
+							function()
+								if app.state.state == "Reveal" and app.state.id == art.id then
+									app.send("SaveArtwork", art.id, true)
+								end
+							end
+						)
+					end,
+					if submitW >= 152 then "quiz" else nil
+				)
+			else
+				UI.button(panel, "저장 불가", 4, y, actionsW, 46, UI.faint, function() end)
 			end
 		else
 			UI.button(panel, "삭제", 4, y, half, 46, UI.white, function()
@@ -470,12 +501,21 @@ function Result.mount(app: any): any
 				end)
 			end, "close")
 		end
-		-- Bot rounds contain nobody else's drawing, so there is nobody to report.
 		if not art.bots then
-			UI.button(panel, "신고 · 차단", half + 11, y, half, 46, UI.white, function()
-				app.report = {}
-				app.render()
-			end, "report")
+			UI.button(
+				panel,
+				if reportW >= 104 then "신고 · 차단" else "신고",
+				detailW - reportW + 1,
+				y,
+				reportW,
+				46,
+				UI.white,
+				function()
+					app.report = {}
+					app.render()
+				end,
+				if reportW >= 100 then "report" else nil
+			)
 		end
 	end
 	local buttons = UI.box(root, dx - 3, footer, detailW + 10, 50, nil)

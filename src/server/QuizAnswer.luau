@@ -1,0 +1,68 @@
+--!strict
+-- Only fixed prompt text leaves the server. Never store or echo a guess.
+local Answer = {}
+local initials = string.split("ㄱ ㄲ ㄴ ㄷ ㄸ ㄹ ㅁ ㅂ ㅃ ㅅ ㅆ ㅇ ㅈ ㅉ ㅊ ㅋ ㅌ ㅍ ㅎ", " ")
+local function space(c: number): boolean
+	return c == 32 or (c >= 9 and c <= 13) or c == 160 or c == 0x3000 or (c >= 0x2000 and c <= 0x200b)
+end
+
+local function clean(text: string): { number }
+	local codes = {}
+	for _, c in utf8.codes(string.lower(text)) do
+		if not space(c) and c ~= 33 and c ~= 44 and c ~= 46 and c ~= 63 and c ~= 0x3002 then
+			table.insert(codes, c)
+		end
+	end
+	return codes
+end
+
+function Answer.valid(value: any): boolean
+	return type(value) == "string" and #value <= 240 and utf8.len(value) ~= nil
+end
+
+function Answer.length(text: string): number
+	return #clean(text)
+end
+
+-- Require the whole title in order. Allow a small number of mistyped Hangul syllables,
+-- never a dropped word, a number swap or a list of keywords.
+function Answer.matches(expected: string, value: any): boolean
+	if not Answer.valid(value) then
+		return false
+	end
+	local target, typed = clean(expected), clean(value)
+	if #target == 0 or #target ~= #typed then
+		return false
+	end
+	local allowance = math.min(2, math.floor(#target / 10))
+	for i, code in ipairs(target) do
+		if code ~= typed[i] then
+			if allowance == 0 or code < 0xac00 or code > 0xd7a3 or typed[i] < 0xac00 or typed[i] > 0xd7a3 then
+				return false
+			end
+			allowance -= 1
+		end
+	end
+	return true
+end
+
+-- Reveal initials, then a few syllables, keeping at least one blank in every phrase.
+function Answer.hint(title: string, stage: number): string
+	local parts = {}
+	local pos = 0
+	for _, c in utf8.codes(title) do
+		if space(c) then
+			table.insert(parts, " ")
+		else
+			pos += 1
+			local initial = if c >= 0xac00 and c <= 0xd7a3
+				then initials[math.floor((c - 0xac00) / 588) + 1]
+				else utf8.char(c)
+			local reveal = stage >= 2 and pos % 3 ~= 1 or stage == 1 and pos % 3 == 2
+			table.insert(parts, if reveal then utf8.char(c) else initial)
+		end
+	end
+	return table.concat(parts)
+end
+
+return table.freeze(Answer)

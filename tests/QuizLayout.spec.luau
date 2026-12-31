@@ -38,8 +38,15 @@ return function()
 				assert(r.sourceY + 42 <= r.y and r.frameY + r.ph + 12 <= r.sourceY)
 			end
 			assert(math.abs(r.pw - r.ph * aspect) <= 1)
+			assert(
+				#r.buttons == 2
+					and r.fieldH >= 44
+					and r.hintH >= 36
+					and r.fieldY >= r.y + r.before + r.hintH
+					and r.fieldY + r.fieldH < r.buttons[1].y
+			)
 			for _, b in ipairs(r.buttons) do
-				assert(b.w >= 105 and b.h >= 44 and b.x >= 8 and b.y >= 64)
+				assert(b.w >= 84 and b.h >= 44 and b.x >= 8 and b.y >= 64)
 				assert(b.x + b.w <= w - 8 and b.y + b.h <= h - 14)
 				assert(b.x >= r.frameX + r.pw + 6 or b.y >= r.sourceY + 42)
 			end

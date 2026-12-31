@@ -6,8 +6,10 @@ return table.freeze({
 	Prepare = 3,
 	-- Drawing seconds by theme difficulty, for two and four players alike. See TopicRules.
 	Draw = table.freeze({ easy = 25, hard = 60 }),
-	-- Leave short rounds mostly for simple objects. Use scenes for nearly every long round.
-	FunnyPercent = table.freeze({ easy = 40, hard = 95 }),
+	-- Keep short prompts playful. Long rounds mostly use full story scenes.
+	HardPercent = 65,
+	StoryPercent = 65,
+	FunnyPercent = table.freeze({ easy = 80, hard = 97 }),
 	Finalizing = 0.35,
 	Reveal = 15,
 	-- Seconds in the queue before bots take the seats nobody claimed. The very first round starts sooner.
@@ -18,7 +20,16 @@ return table.freeze({
 	MaxSaved = 20,
 	BlockLimit = 100,
 	Reward = 10,
-	Quiz = table.freeze({ Count = 5, Seconds = 15, Coins = 3, Perfect = 5, Daily = 60 }),
+	Quiz = table.freeze({
+		Count = 5,
+		Seconds = 15,
+		PhraseSeconds = 25,
+		StorySeconds = 60,
+		Coins = 3,
+		Perfect = 5,
+		Daily = 60,
+		ArtistCoins = 5,
+	}),
 	ChallengeBonus = 5,
 	LikeCoins = 3,
 	LikesPerPair = 3,
