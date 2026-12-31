@@ -254,7 +254,7 @@ local function guess(show: any, p: Player, value: any)
 	own.tries = (own.tries or 0) + 1
 	local near = Answer.near(Topics[show.topic], value)
 	-- Whole sentences are long to type on a phone, so there a nearly right one is right.
-	if show.topic >= Theme.firstStory and near >= P.StoryNear then
+	if Theme.isStory(show.topic) and near >= P.StoryNear then
 		near = 100
 	end
 	own.near = math.max(own.near or 0, near)

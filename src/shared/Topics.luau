@@ -1,4 +1,5 @@
 --!strict
+local Quick = if script then require(script.Parent.QuickTopics) else require("./QuickTopics")
 -- Stable numeric IDs. Append new themes, never reorder archived indices.
 local Pairs = if script then require(script.Parent.ScenePairs) else require("./ScenePairs")
 local topics = {
@@ -196,5 +197,9 @@ local topics = {
 }
 for _, scene in ipairs(Pairs) do
 	table.insert(topics, scene.title)
+end
+assert(#topics + 1 == Quick.first)
+for _, item in ipairs(Quick.items) do
+	table.insert(topics, item.title)
 end
 return table.freeze(topics)
