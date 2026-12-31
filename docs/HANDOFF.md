@@ -4,6 +4,14 @@
 
 ## 현재 상태
 
+2027-01-01 03:08:42 KST · `claude/project-thread-dabbds` · 기준 `2e77518`과 #19
+
+- 노트북 Studio에서 오늘 만든 기능을 처음 돌리고 찾은 버그를 고쳤다. 내용과 측정값은 [변경 기록](../CHANGELOG.md)에 있다.
+- 다음은 실제 휴대폰이다. 퀴즈 답 칸을 눌러 자판을 띄우고, 광장에서 프레임을 본다. 느리면 추천 순위판 두 개(`HallController`)부터 줄인다.
+- 글자 크기는 `UI.fit`이 단어 단위로 계산한다. 여러 줄 글자를 새로 만들 때는 `UI.wrap`을 쓴다.
+
+## 휴대폰용 퀴즈 광장
+
 2027-01-01 02:29:18 KST · `claude/project-thread-3e5h3w` · 기준 `2e77518` · [#19](https://github.com/anjihan9058/VS-paint/pull/19)
 
 - 휴대폰에서 [퀴즈 광장](QUIZ.md#퀴즈-광장)의 그림과 글씨를 키웠다. Studio에서 아직 실행하지 않았다. 실제 휴대폰 가로·세로로 답 칸을 눌러 그림과 입력칸이 자판 바로 위에 보이는지 먼저 본다. 위치는 `LobbyLayout.typing`, 자판이 위치를 알려 주지 않을 때의 짐작값은 `QuizBoardController`의 `edge`에 있다.
