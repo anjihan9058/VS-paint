@@ -1,5 +1,12 @@
 # HALF DRAW 변경 기록
 
+## 2027-01-01 05:47:36 KST · 꾸미기 가격과 코인 충전
+
+- **PR** [#29](https://github.com/anjihan9058/VS-paint/pull/29)
+- **변경** 꾸미기를 모두 게임 코인으로 사고, Robux로는 코인만 사게 했다. 기록으로 얻던 11종과 패스로 준비하던 10종에 코인 가격을 붙였다. 옛 조건을 이미 채운 사람은 그대로 갖는다. 기록 칭호와 순위 상품은 계속 무료다. 상점에 코인 충전 화면을 만들었다. 상품 ID가 0이고 판매가 꺼져 있어서 지금은 플레이어에게 보이지 않는다. [가격표와 만들 상품 네 개](docs/ADR/005-commerce.md). 주요 파일은 `Catalog`, `MonetizationService`, `ProfileRules`, `CoinController`다.
+- **검증** StyLua, Lune 35개 모음, Rojo 빌드와 `git diff --check`가 통과했다. 새 `CoinPacks.spec`은 같은 영수증이 다시 올 때, 저장이 실패하거나 응답만 끊길 때도 코인이 한 번만 들어가는지 확인한다. 844×370과 390×760 화면은 가짜 Roblox 객체로 화면 코드를 실행해 배치를 봤다. Selene은 Roblox 정의를 내려받지 못해 실행하지 못했다.
+- **남음** 소유자가 개발자 상품을 만들어 ID를 넣어야 한다. Studio, 실기기와 실제 결제는 확인하지 않았다. 가격은 한 판 2분 추정에 맞춘 값이다. Roblox 게시는 하지 않았다.
+
 ## 2027-01-01 05:40:29 KST · 명예의 전당 넓히기와 시상대를 광장 한가운데로
 
 - **PR** [#28](https://github.com/anjihan9058/VS-paint/pull/28)
