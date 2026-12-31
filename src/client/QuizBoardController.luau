@@ -228,7 +228,17 @@ local function draw(app: any)
 		local tint = if line.place then medals[line.place] or UI.mint else UI.faint
 		local badge = UI.box(slot, 8, 8, 56, tall - 16, tint, 12)
 		UI.text(badge, if line.place then tostring(line.place) else "-", 0, 0, 56, tall - 16, 40)
-		UI.text(slot, if mine then T("나") else line.name, 74, 0, side - 192, tall, 36, nil, true)
+		UI.text(
+			slot,
+			if mine then T("나") elseif line.id < 0 then T(line.name) else line.name,
+			74,
+			0,
+			side - 192,
+			tall,
+			36,
+			nil,
+			true
+		)
 		local score = if line.place then T("정답!") elseif line.near then line.near .. "%" else "-"
 		local tone = if line.place then Color3.fromHex("007A63") else UI.ink2
 		UI.text(slot, score, side - 116, 0, 108, tall, 36, tone)
@@ -288,7 +298,7 @@ local function float(app: any, live: boolean)
 				label(line.id, false)
 			end
 			b.gui.Adornee = part
-			local value = if line.id < 0 then line.name .. " " .. standing(line) else standing(line)
+			local value = if line.id < 0 then T(line.name) .. " " .. standing(line) else standing(line)
 			if b.shown ~= value then
 				b.shown = value
 				b.text.Text = value
@@ -526,7 +536,10 @@ local function standings(parent: Instance, q: any): (number, number, number) -> 
 			local line = q.scores[i]
 			row.box.Visible = fits and line ~= nil
 			if line and shown ~= q.scores then
-				row.name.Text = if line.id == Players.LocalPlayer.UserId then T("나") else line.name
+				row.name.Text = if line.id == Players.LocalPlayer.UserId
+					then T("나")
+					elseif line.id < 0 then T(line.name)
+					else line.name
 				row.score.Text = standing(line)
 				row.box.BackgroundColor3 = if line.place
 					then medals[line.place] or UI.mint
@@ -850,7 +863,11 @@ function Board.strip(app: any, layout: any, down: number, menus: { GuiObject }):
 					.. q.near
 					.. "%"
 				else T("다음 문제에 도전해 보세요")
-			local other = if q.place ~= 1 and first and first.place then T("1등은 ") .. first.name else ""
+			local other = if q.place ~= 1
+					and first
+					and first.place
+				then T("1등은 ") .. (if first.id < 0 then T(first.name) else first.name)
+				else ""
 			-- From a desk the answer is in big letters on the board already.
 			say(if filming then own else T("정답은 ") .. Topics[q.answer])
 			tip.Text = if filming

@@ -9,7 +9,7 @@ local mix = Sculpt.mix
 
 type Piece = Kit.Piece
 
-local rainbow, turn, aim, studio = Kit.rainbow, Kit.turn, Kit.aim, Kit.studio
+local turn, aim, studio = Kit.turn, Kit.aim, Kit.studio
 local ring, cone, drop, limb, star = Kit.ring, Kit.cone, Kit.drop, Kit.limb, Kit.star
 local eye, flat, taper = Kit.eye, Kit.flat, Kit.taper
 

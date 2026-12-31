@@ -74,7 +74,7 @@ local function report(app: any, art: any)
 		local half = w / 2
 		reasons[i] = UI.button(
 			list,
-			label,
+			T(label),
 			4 + (i - 1) % 2 * half,
 			y + math.floor((i - 1) / 2) * 51,
 			half - 7,
@@ -245,7 +245,7 @@ local function credit(
 	if flag then
 		UI.text(chip, flag, left + span + 1, 4, 24, 23, 17).Name = "Flag"
 	end
-	UI.text(chip, Math.region(art.mode, slot).label, left, 25, room, h - 29, 13, UI.ink2, true)
+	UI.text(chip, T(Math.region(art.mode, slot).label), left, 25, room, h - 29, 13, UI.ink2, true)
 	if not votes then
 		return nil
 	end
@@ -367,7 +367,7 @@ function Result.mount(app: any): any
 		else marginTop + math.max(0, (available - height) / 2)
 	local dx = if wide then groupX + size + 46 else (w - detailW) / 2
 	local dy = if wide then math.max(8, (h - detailH - 52) / 2) else sheetY + height + 26
-	local label = if live then T("완성!") elseif art.review then "신고 검토" else T("내 작품")
+	local label = if live then T("완성!") elseif art.review then T("신고 검토") else T("내 작품")
 	local titleX = if wide then dx else 14
 	local titleY = if wide then dy else 5
 	local titleW = if wide then detailW else w - 28
@@ -435,7 +435,7 @@ function Result.mount(app: any): any
 	end
 	local half = detailW / 2 - 6
 	if art.review then
-		for i, text in ipairs({ "영구 숨김", "신고 기각" }) do
+		for i, text in ipairs({ T("영구 숨김"), T("신고 기각") }) do
 			UI.button(
 				panel,
 				text,
@@ -445,7 +445,7 @@ function Result.mount(app: any): any
 				46,
 				if i == 1 then UI.coral else UI.white,
 				function()
-					app.confirm(text .. " 처리할까요?", function()
+					app.confirm(text .. T(" 처리할까요?"), function()
 						app.send("Admin", "review", art.id, i == 1)
 					end)
 				end

@@ -5,7 +5,7 @@ local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
 local UI = require(script.Parent.UI)
 local Config = require(game:GetService("ReplicatedStorage"):WaitForChild("HalfDraw").Config)
-local Catalog = require(game:GetService("ReplicatedStorage"):WaitForChild("HalfDraw").Catalog)
+local Catalog = require(script.Parent.LocalCatalog)
 local Plate = require(script.Parent.PlateController)
 local Hall = {}
 

@@ -174,8 +174,8 @@ function Collection.works(app: any): any
 	UI.text(
 		panel,
 		if r.compact
-			then (if app.profile.memory then "Studio 임시 보관" else T("그림을 눌러 확대"))
-			elseif app.profile.memory then "Studio 테스트 중 · 서버가 종료되면 초기화됩니다."
+			then (if app.profile.memory then T("Studio 임시 보관") else T("그림을 눌러 확대"))
+			elseif app.profile.memory then T("Studio 테스트 중 · 서버가 종료되면 초기화됩니다.")
 			else T("상세 보기에서 퀴즈에 출품할 수 있어요. 기본은 비공개예요."),
 		if r.compact then r.listX else 8,
 		h - 30,
@@ -291,7 +291,7 @@ function Collection.flags(app: any)
 	end
 	add(1, "", T("안 달기"))
 	for i, country in ipairs(Flags.countries) do
-		add(i + 1, country.code, country.name)
+		add(i + 1, country.code, T(country.name))
 	end
 end
 

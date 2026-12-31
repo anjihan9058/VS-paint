@@ -12,7 +12,7 @@ local Quiz = {}
 local languages: { [any]: string } = setmetatable({}, { __mode = "k" }) :: any
 function Quiz.registerLanguage(player: any, code: any)
 	if languages[player] == nil then
-		languages[player] = if code == "en" then "en" else "ko"
+		languages[player] = if Language.supports(code) then code else "ko"
 	end
 end
 function Quiz.language(player: any): string

@@ -162,7 +162,7 @@ local function judge(app: any, panel: Frame, r: any, q: any)
 	local top = y + math.floor((h - 164) / 2)
 	label(
 		panel,
-		if q.flagged then "신고 접수 · 재심사" else "참여자 모두 동의함",
+		if q.flagged then T("신고 접수 · 재심사") else T("참여자 모두 동의함"),
 		x,
 		top,
 		w,
@@ -171,8 +171,8 @@ local function judge(app: any, panel: Frame, r: any, q: any)
 		if q.flagged then UI.red else UI.muted
 	)
 	UI.wrap(label(panel, Topics[q.topic], x, top + 31, w, 47, 25), 25).AutoLocalize = false
-	UI.text(panel, "주제와 내용이 적절한지 확인해 주세요", x, top + 81, w, 24, 15, UI.ink2)
-	for i, caption in ipairs({ "제외", "승인" }) do
+	UI.text(panel, T("주제와 내용이 적절한지 확인해 주세요"), x, top + 81, w, 24, 15, UI.ink2)
+	for i, caption in ipairs({ T("제외"), T("승인") }) do
 		local bw = (w - 12) / 2
 		UI.button(
 			panel,
@@ -183,7 +183,7 @@ local function judge(app: any, panel: Frame, r: any, q: any)
 			48,
 			if i == 1 then UI.coral else UI.mint,
 			function()
-				app.confirm("이 작품을 " .. caption .. "할까요?", function()
+				app.confirm(T("이 작품을 ") .. caption .. T("할까요?"), function()
 					if app.quiz == q then
 						send(app, "judge", q.token, i == 2)
 					end
@@ -325,9 +325,7 @@ local function question(app: any, panel: Frame, r: any, q: any)
 			return
 		end
 		q.draft = value
-		local clean = string.gsub(value, "[%s!,%.%?]", "")
-		clean = string.gsub(clean, "　", "")
-		local n = utf8.len(clean) or 0
+		local n = if utf8.len(value) then require(Shared.QuizText).length(value) else 0
 		count.Text = n .. "/" .. q.length
 		count.TextColor3 = if n > q.length then UI.red elseif n == q.length then Color3.fromHex("007A63") else UI.muted
 	end

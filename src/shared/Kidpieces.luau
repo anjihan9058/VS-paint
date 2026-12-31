@@ -9,7 +9,7 @@ local sin, cos, rad, pi = math.sin, math.cos, math.rad, math.pi
 type Piece = Kit.Piece
 
 local turn, aim, studio, ring, cone = Kit.turn, Kit.aim, Kit.studio, Kit.ring, Kit.cone
-local limb, star, flat, taper, eye, plump = Kit.limb, Kit.star, Kit.flat, Kit.taper, Kit.eye, Kit.plump
+local limb, star, flat, eye, plump = Kit.limb, Kit.star, Kit.flat, Kit.eye, Kit.plump
 local ink = "2B2140"
 
 -- A box with sharp edges. The top is lighter than the sides, and the bottom is darker.
@@ -76,11 +76,11 @@ local function sharkOutfit(): { Piece }
 	Sculpt.tube(
 		head.wet,
 		Sculpt.curve({ V(0, 0.98, 0.5), V(0, 1.22, -0.5), V(0, 1.3, -1.35), V(0, 1.22, -2.05) }, 12),
-		function(t, a)
+		function(t, _a)
 			return 1.12 * (1 - t ^ 2.2) ^ 0.62 + 0.03
 		end,
 		18,
-		function(t, a)
+		function(_t, a)
 			local up = 0.5 + 0.5 * sin(a * pi * 2)
 			return side_:Lerp(top, up * 0.9)
 		end,

@@ -6,15 +6,10 @@ local function space(c: number): boolean
 	return c == 32 or (c >= 9 and c <= 13) or c == 160 or c == 0x3000 or (c >= 0x2000 and c <= 0x200b)
 end
 
-local function clean(text: string): { number }
-	local codes = {}
-	for _, c in utf8.codes(string.lower(text)) do
-		if not space(c) and c ~= 33 and c ~= 44 and c ~= 46 and c ~= 63 and c ~= 0x3002 then
-			table.insert(codes, c)
-		end
-	end
-	return codes
-end
+local Text = if script
+	then require(game:GetService("ReplicatedStorage"):WaitForChild("HalfDraw").QuizText)
+	else require("../shared/QuizText")
+local clean = Text.clean
 
 function Answer.valid(value: any): boolean
 	return type(value) == "string" and #value <= 240 and utf8.len(value) ~= nil
@@ -91,15 +86,35 @@ end
 
 -- Reveal initials, then a few syllables, keeping at least one blank in every phrase.
 function Answer.hint(title: string, stage: number): string
-	if not string.find(title, "[\128-\255]") then
-		local n = 0
-		return (
-			string.gsub(title, "%w", function(letter)
-				n += 1
-				local reveal = n % 4 == 1 or (stage >= 1 and n % 4 == 3) or (stage >= 2 and n % 4 == 0)
-				return if reveal then letter else "_"
-			end)
-		)
+	local korean = false
+	for _, cp in utf8.codes(title) do
+		if cp >= 0xac00 and cp <= 0xd7a3 then
+			korean = true
+			break
+		end
+	end
+	if not korean then
+		-- Only Hangul gets initial consonants. Hide Thai marks with their base letter.
+		local out = {}
+		local i = 0
+		local reveal = false
+		for _, cp in utf8.codes(title) do
+			if space(cp) then
+				table.insert(out, " ")
+			elseif cp == 0xe31 or (cp >= 0xe34 and cp <= 0xe3a) or (cp >= 0xe47 and cp <= 0xe4e) then
+				if reveal then
+					table.insert(out, utf8.char(cp))
+				end
+			else
+				i += 1
+				reveal = i % 4 == 1 or (stage >= 1 and i % 4 == 3) or (stage >= 2 and i % 4 == 0)
+				if i == 1 and utf8.len(title) == 1 then
+					reveal = false
+				end
+				table.insert(out, if reveal then utf8.char(cp) else "_")
+			end
+		end
+		return if i <= 1 then "_" else table.concat(out)
 	end
 	local parts = {}
 	local pos = 0

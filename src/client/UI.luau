@@ -151,6 +151,7 @@ function UI.text(
 	local label = Instance.new("TextLabel")
 	label.Name = "Caption"
 	label.BackgroundTransparency = 1
+	label.AutoLocalize = false
 	label.Text = value
 	label.TextColor3 = color or UI.ink
 	label.TextXAlignment = if left then Enum.TextXAlignment.Left else Enum.TextXAlignment.Center
