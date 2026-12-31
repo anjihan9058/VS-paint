@@ -1,6 +1,6 @@
 --!strict
 -- Plays sample drawings on the plaza canvases. Pictures are generated locally from the bot sketches,
--- so no player's artwork is ever shown in public.
+-- so no player's artwork is shown here. Only the quiz board shows approved work, see QuizBoardController.
 local CollectionService = game:GetService("CollectionService")
 local TweenService = game:GetService("TweenService")
 local Shared = game:GetService("ReplicatedStorage"):WaitForChild("HalfDraw")

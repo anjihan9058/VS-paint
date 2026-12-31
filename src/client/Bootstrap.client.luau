@@ -30,6 +30,7 @@ local Plate = require(script.Parent.PlateController)
 local Trail = require(script.Parent.TrailController)
 local Peek = require(script.Parent.PeekController)
 local Guide = require(script.Parent.GuideController)
+local QuizBoard = require(script.Parent.QuizBoardController)
 local Arrival = require(script.Parent.ArrivalController)
 
 for _, name in ipairs({
@@ -259,6 +260,10 @@ event("QuizState").OnClientEvent:Connect(function(packet)
 	Quiz.receive(app, packet)
 end)
 
+event("QuizBoard").OnClientEvent:Connect(function(packet)
+	QuizBoard.receive(app, packet)
+end)
+
 event("Profile").OnClientEvent:Connect(function(packet)
 	app.profile = packet
 	if
@@ -443,6 +448,7 @@ Plate.start(app, player:WaitForChild("PlayerGui"))
 Trail.start(app)
 Peek.start(app)
 Guide.start(app, player:WaitForChild("PlayerGui"))
+QuizBoard.start(app, player:WaitForChild("PlayerGui"))
 task.spawn(Arrival.start, app)
 task.spawn(function()
 	repeat

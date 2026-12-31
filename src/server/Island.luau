@@ -1,6 +1,7 @@
 --!strict
 -- Sculpts the island: beach, lawn, stepped hills, footpaths and the sea. Runs once when a server starts.
 local Build = require(script.Parent.Build)
+local Quiz = require(game:GetService("ReplicatedStorage"):WaitForChild("HalfDraw").QuizPlaza)
 local Island = {}
 local V = Vector3.new
 local C = CFrame.new
@@ -40,7 +41,8 @@ local pads = {
 	{ 80, -50, 10 },
 	{ 70, 80, 9 },
 	{ -70, 80, 10 },
-	{ -108, 50, 10 },
+	{ -168, 17, 10 },
+	{ Quiz.x, Quiz.z, Quiz.radius + 1 },
 	{ 109, 47, 12 },
 	{ -52, 124, 13 },
 	{ 51, 118, 11 },
@@ -133,14 +135,15 @@ function Island.height(x: number, z: number): (number, number)
 	local level = (rise + shift) / step
 	local cliff = (math.floor(level) + smooth(0.32, 0.72, level % 1)) * step - shift
 	h += (rise * 0.45 + math.max(0, cliff) * 0.55) * land
-	-- Keep the ground level around the plaza, the terrace and the footpaths.
+	-- Keep the ground level around the plaza, the terrace, the quiz and the footpaths.
 	local plaza = smooth(138, 164, math.sqrt(x * x + z * z))
 	local terrace = math.max(smooth(72, 100, math.abs(x)), smooth(112, 138, -z), smooth(-50, -30, z))
-	h = -0.6 + (h + 0.6) * math.min(plaza, terrace)
+	local quiz = smooth(Quiz.radius + 5, Quiz.radius + 27, Quiz.distance(x, z))
+	h = -0.6 + (h + 0.6) * math.min(plaza, terrace, quiz)
 	if h > -0.6 then
 		h = -0.6 + (h + 0.6) * smooth(5, 14, Island.path(x, z))
 	end
-	return h, 1 - math.min(plaza, terrace)
+	return h, 1 - math.min(plaza, terrace, quiz)
 end
 
 local function skin(x: number, z: number, h: number): Enum.Material

@@ -77,6 +77,17 @@ return function()
 							assert(q.x + q.w <= w - start.jump.w or q.y + q.h <= h - start.jump.h)
 						end
 					end
+					local together, peek = start.together, start.peek
+					assert(together.x >= 0 and together.x + together.w <= w and together.h >= 44)
+					assert(together.y >= start.menuY + start.size and together.y + together.h <= a.y - 13)
+					assert(together.y >= start.moneyY + 36 or together.x >= start.moneyX + start.wallet)
+					assert(peek.x >= 0 and peek.x + peek.w <= w and peek.h >= 55)
+					assert(peek.y >= start.moneyY + 36 or peek.x + peek.w <= start.moneyX)
+					local field, typing = start.answer, start.typing
+					assert(peek.y + peek.h <= field.y and field.x >= 0 and field.x + field.w <= w)
+					assert(field.w >= math.min(330, w - 28) and field.y + field.h <= h)
+					assert(typing.x >= 0 and typing.x + field.w <= w and typing.art.h >= 80)
+					assert(typing.art.x + typing.art.w + 5 <= typing.x or typing.art.y >= typing.y + field.h + 5)
 					if start.jump then
 						assert(b.x + b.w <= w - start.jump.w or b.y + b.h <= h - start.jump.h)
 					end

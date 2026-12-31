@@ -8,6 +8,7 @@ local Town = require(script.Parent.PlazaTown)
 local Art = require(script.Parent.PlazaArt)
 local Coast = require(script.Parent.PlazaCoast)
 local Showcase = require(script.Parent.PlazaShowcase)
+local QuizCorner = require(script.Parent.PlazaQuiz)
 local Plaza = {}
 local V = Vector3.new
 local C = CFrame.new
@@ -291,6 +292,7 @@ function Plaza.build(join: (Player, number) -> (), menu: (Player, string, string
 	Showcase.build(at(70, 80, -98), function(player, id)
 		menu(player, "try", id)
 	end)
+	QuizCorner.build()
 	Art.build()
 	Coast.build()
 	spawnPoint()

@@ -3,6 +3,8 @@ local HttpService = game:GetService("HttpService")
 local Shared = game:GetService("ReplicatedStorage"):WaitForChild("HalfDraw")
 local Topics = require(Shared.Topics)
 local Codec = require(Shared.ArtworkCodec)
+local Artist = require(Shared.BotArtist)
+local Math = require(Shared.CanvasMath)
 local Store = require(script.Parent.Storage)
 local Profile = require(script.Parent.ProfileService)
 local Rules = require(script.Parent.ProfileRules)
@@ -156,16 +158,15 @@ function Pool.candidates(player: Player, roll: (number) -> number, recent: { num
 	return Catalog.list(rows, player.UserId, p, os.time(), roll, recent)
 end
 
-local function inspect(row: any, player: Player): any
-	local p = Profile.get(player.UserId)
-	if not p or not Topics[row.topic] or not Catalog.available(row, player.UserId, p, os.time()) then
+local function load(row: any, viewers: { [number]: any }): any
+	if not Topics[row.topic] then
 		return nil
 	end
 	local profiles = owners(row.owners)
 	if not profiles then
 		return nil
 	end
-	local art = Catalog.resolve(row, player.UserId, p, profiles, os.time())
+	local art = Catalog.reveal(row, viewers, profiles, os.time())
 	if not art or not Review.allowed(row.id) then
 		return nil
 	end
@@ -182,7 +183,56 @@ local function inspect(row: any, player: Player): any
 		topic = row.topic,
 		source = if row.full then "people" else "mixed",
 		row = row,
+		profiles = profiles,
 	}
+end
+
+local function inspect(row: any, player: Player): any
+	local p = Profile.get(player.UserId)
+	if not p or not Catalog.available(row, player.UserId, p, os.time()) then
+		return nil
+	end
+	return load(row, { [player.UserId] = p })
+end
+
+-- A drawing for when there is no entry to show: two halves that do not quite meet, like a real round.
+function Pool.bot(topic: number, random: Random): any
+	local function nextNumber(): number
+		return random:NextNumber()
+	end
+	local pieces = { Artist.quizTile(topic, 1, nextNumber), Artist.quizTile(topic, 2, nextNumber) }
+	return { pixels = Math.compose(2, pieces), topic = topic, mode = 2, source = "bot" }
+end
+
+-- One picture for everybody at the plaza board. Tries a few entries, then leaves the question to a bot.
+function Pool.shared(viewers: { [number]: any }, roll: (number) -> number, recent: { number }): any
+	local ok, rows = Store.read(index)
+	if not ok or not rows then
+		return nil
+	end
+	for i, row in ipairs(Catalog.crowd(rows, viewers, os.time(), roll, recent)) do
+		if i > 3 then
+			break
+		end
+		local art = load(row, viewers)
+		if art then
+			return art
+		end
+	end
+	return nil
+end
+
+-- Counts plaza recommendations on the entry, so well-liked drawings can be picked out later.
+function Pool.like(row: any, count: number): boolean
+	local ok = edit(function(rows)
+		local entry = Catalog.find(rows, row.id)
+		if not entry or entry.ticket ~= row.ticket then
+			return false
+		end
+		entry.likes = (entry.likes or 0) + count
+		return true
+	end)
+	return ok
 end
 
 function Pool.next(player: Player, round: any): any
