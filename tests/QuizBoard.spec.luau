@@ -331,6 +331,31 @@ end
 
 return function()
 	assert(Net.QuizPlaza > 0 and Net.QuizBoard == 0)
+	-- Upright phones and tablets: the whole sheet is on screen, at rest and pushed up by the keyboard.
+	local View = luau.load(luau.compile(fs.readFile("src/shared/QuizPlaza.luau")), {
+		environment = {
+			Vector3 = {
+				new = function(x: number, y: number, z: number)
+					return { X = x, Y = y, Z = z }
+				end,
+			},
+		},
+	})() :: any
+	for _, aspect in ipairs({ 390 / 844, 360 / 640, 768 / 1024 }) do
+		for _, middle in ipairs({ 0.3, 0.38 }) do
+			local at, look, view = View.upright(aspect, middle)
+			local half = math.tan(math.rad(view / 2))
+			local far = math.sqrt((look.X - at.X) ^ 2 + (look.Z - at.Z) ^ 2)
+			local pitch = math.atan2(look.Y - at.Y, far)
+			local b = Place.board
+			for _, rise in ipairs({ -1, 1 }) do
+				local up = b.y + rise * b.h / 2 - at.Y
+				local depth = far * math.cos(pitch) + up * math.sin(pitch)
+				local high = (up * math.cos(pitch) - far * math.sin(pitch)) / depth / half
+				assert(b.w / 2 / depth / half / aspect <= 1 and math.abs(high) < 1, "sheet leaves an upright screen")
+			end
+		end
+	end
 	geometry()
 	likeness()
 	money()

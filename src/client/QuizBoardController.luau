@@ -31,6 +31,8 @@ local beam: BasePart? = nil
 local filming = false
 -- While filming: how much of the screen is free beside the board, in pixels.
 local margin = 0
+-- On an upright screen: where the keyboard and answer row start, in pixels of the safe area, while somebody types.
+local ceiling: number? = nil
 
 local function feet(): Vector3?
 	local character = Players.LocalPlayer.Character
@@ -490,7 +492,6 @@ end
 
 -- Two short lines and the buttons that fit the moment. Returns whether it is showing.
 function Board.strip(app: any, layout: any, down: number, menus: { GuiObject }): () -> boolean
-	local r = layout.queue
 	local holder = UI.box(app.root, 0, 0, app.w, app.h, nil)
 	holder.Name = "QuizStrip"
 	holder.Visible = false
@@ -519,6 +520,8 @@ function Board.strip(app: any, layout: any, down: number, menus: { GuiObject }):
 	local ranks: ((number, number, number) -> ())? = nil
 	local bars: { (number) -> () } = {}
 	local place: () -> () = function() end
+	local cover: () -> boolean = sheetInView
+	local filmed = false
 	-- Typing on the glass covers the lower half. Until the keyboard says where it starts, take a little over half.
 	local function edge(): number
 		local whole = app.h + layout.rise
@@ -607,10 +610,21 @@ function Board.strip(app: any, layout: any, down: number, menus: { GuiObject }):
 			ranks = standings(holder, q)
 		end
 		local typed: string? = nil
+		-- The board spans an upright screen, which is as large as two halves get. A square still shows larger by itself.
+		local function covered(): boolean
+			if filming and layout.tall then
+				return wide or not asking
+			end
+			return sheetInView()
+		end
+		cover = covered
 		place = function()
 			local fit = if writing and open then Layout.typing(app.w, layout.tall, layout.rise, edge(), wide) else nil
+			local onBoard = filming and layout.tall and wide
+			local row = if fit then (if onBoard then edge() - a.h - 8 else fit.bar.y) else a.y
+			ceiling = if fit and onBoard then row else nil
 			local w = if fit then fit.bar.w else a.w
-			dock.Position = UDim2.fromOffset(if fit then fit.bar.x else a.x, if fit then fit.bar.y else a.y)
+			dock.Position = UDim2.fromOffset(if fit then fit.bar.x else a.x, row)
 			-- The card and its shadow are the only two pieces that span the row.
 			for _, piece in ipairs(dock:GetChildren()) do
 				if piece:IsA("Frame") then
@@ -624,7 +638,7 @@ function Board.strip(app: any, layout: any, down: number, menus: { GuiObject }):
 			if flag then
 				flag.Visible = not writing
 			end
-			if fit and q.pixels then
+			if fit and q.pixels and not onBoard then
 				-- Drawn once for each height of the keyboard.
 				local key = fit.art.w .. "/" .. fit.art.h
 				if typed ~= key then
@@ -639,10 +653,10 @@ function Board.strip(app: any, layout: any, down: number, menus: { GuiObject }):
 				end
 			end
 			if small then
-				small.Visible = fit ~= nil
+				small.Visible = fit ~= nil and not onBoard
 			end
 			if peek then
-				peek.Visible = not writing and not sheetInView()
+				peek.Visible = not writing and not covered()
 			end
 		end
 		place()
@@ -680,7 +694,7 @@ function Board.strip(app: any, layout: any, down: number, menus: { GuiObject }):
 					people.Text = if n > 0 then n .. "명이 풀고 있어요" else "눌러서 바로 앉기"
 				end
 			elseif peek then
-				peek.Visible = not writing and not sheetInView()
+				peek.Visible = not writing and not cover()
 			end
 		end
 		-- From a desk the board has the whole width of the screen, so the menus step aside.
@@ -696,6 +710,10 @@ function Board.strip(app: any, layout: any, down: number, menus: { GuiObject }):
 		if seen == nil or seen ~= (q or false) or liked ~= wasLiked then
 			seen, wasLiked = q or false, liked
 			build(q)
+		end
+		if filmed ~= filming then
+			filmed = filming
+			place()
 		end
 		if refresh then
 			refresh()
@@ -751,7 +769,7 @@ function Board.strip(app: any, layout: any, down: number, menus: { GuiObject }):
 	end
 end
 
--- Seated at a desk on a wide screen, the camera frames the board, like a seat in a quiz show.
+-- Seated at a desk, the camera frames the board, like a seat in a quiz show.
 -- Standing up gives the usual camera back.
 local function film(app: any, step: number)
 	local camera = workspace.CurrentCamera
@@ -760,18 +778,14 @@ local function film(app: any, step: number)
 	local seat = human and human.SeatPart
 	local q = app.quizBoard
 	local idle = app.state.state == "Lobby" and app.page == "lobby"
-	local want = idle
-		and seat ~= nil
-		and seat.Name == "QuizSeat"
-		and q ~= nil
-		and q.phase ~= "idle"
-		and app.w > app.h * 1.2
+	local want = idle and seat ~= nil and seat.Name == "QuizSeat" and q ~= nil and q.phase ~= "idle"
 	if not camera then
 		return
 	end
 	if not want then
 		if filming then
 			filming = false
+			camera.FieldOfView = 70
 			-- With a page open the page has the camera, and gives it back itself.
 			local plaza = app.state.state == "Lobby" or app.state.state == "Queued"
 			if plaza and app.page == "lobby" and camera.CameraType == Enum.CameraType.Scriptable then
@@ -795,6 +809,20 @@ local function film(app: any, step: number)
 	-- The board fills the height above the answer row. When the answer is out, first a look at who got it,
 	-- then back to the board for the ranking.
 	local screen = camera.ViewportSize
+	if screen.X < screen.Y then
+		-- Upright: the board across the top half with the desks under it, higher while the keyboard is up.
+		local inset = screen.Y - app.h
+		local tall = screen.X * (Place.board.h + 5) / (Place.board.w + 4)
+		local middle = math.min(screen.Y * 0.38, (ceiling or math.huge) + inset - 6 - tall / 2)
+		middle = math.max(middle, inset + 4 + tall / 2)
+		local at, look, view = Place.upright(screen.X / screen.Y, middle / screen.Y)
+		local goal = CFrame.lookAt(at, look)
+		margin = 0
+		camera.FieldOfView = view
+		camera.CFrame = if fresh or app.settings.reduce then goal else camera.CFrame:Lerp(goal, 1 - math.exp(-7 * step))
+		return
+	end
+	camera.FieldOfView = 70
 	local left = q.deadline - workspace:GetServerTimeNow()
 	local party = q.phase == "result" and left > q.duration - 2.6 and not app.settings.reduce
 	local at, look, share = Place.camera(screen.X / screen.Y, 2 / screen.Y, 74 / screen.Y, party)

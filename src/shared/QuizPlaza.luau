@@ -78,4 +78,23 @@ function Place.camera(aspect: number, top: number, foot: number, wide: boolean?)
 	return Vector3.new(x, y, z), Vector3.new(fx, y + math.tan(tilt) * far, fz), (b.w + 3.4) / (2 * half * far * aspect)
 end
 
+-- Upright screens: the board across the whole width, its middle at `middle` from the top (0 to 1), desks below it.
+-- From the front of the floor, so the view opens up instead of moving out among the trees. The last value is that
+-- field of view, in degrees.
+function Place.upright(aspect: number, middle: number): (Vector3, Vector3, number)
+	local b = Place.board
+	local far, y = 58, 13.5
+	local half, tilt = 0, 0
+	local near = far
+	for _ = 1, 4 do
+		half = (b.w + 1) / (2 * near * aspect)
+		tilt = math.atan2(b.y - y, far) - math.atan((1 - 2 * middle) * half)
+		-- Looking down brings the top edge closer. That edge has to fit as well.
+		near = math.min(far, far * math.cos(tilt) + (b.y + b.h / 2 - y) * math.sin(tilt))
+	end
+	local x, z = Place.out(0, b.z + far)
+	local fx, fz = Place.out(0, b.z)
+	return Vector3.new(x, y, z), Vector3.new(fx, y + math.tan(tilt) * far, fz), math.deg(2 * math.atan(half))
+end
+
 return table.freeze(Place)

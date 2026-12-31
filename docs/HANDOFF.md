@@ -7,7 +7,7 @@
 2027-01-01 02:29:18 KST · `claude/project-thread-3e5h3w` · 기준 `2e77518` · [#19](https://github.com/anjihan9058/VS-paint/pull/19)
 
 - 휴대폰에서 [퀴즈 광장](QUIZ.md#퀴즈-광장)의 그림과 글씨를 키웠다. Studio에서 아직 실행하지 않았다. 실제 휴대폰 가로·세로로 답 칸을 눌러 그림과 입력칸이 자판 바로 위에 보이는지 먼저 본다. 위치는 `LobbyLayout.typing`, 자판이 위치를 알려 주지 않을 때의 짐작값은 `QuizBoardController`의 `edge`에 있다.
-- 앉았을 때의 거리는 `QuizPlaza.camera`가 화면 비율로 계산한다. 종이 크기 `board`를 바꾸면 함께 맞춰진다.
+- 앉았을 때의 거리는 가로는 `QuizPlaza.camera`, 세로는 시야각까지 바꾸는 `QuizPlaza.upright`가 화면 비율로 계산한다. 종이 크기 `board`를 바꾸면 함께 맞춰진다. 일어난 뒤 시야각이 70으로 돌아오는지도 본다.
 
 ## 전당과 내 작품 전시장
 
