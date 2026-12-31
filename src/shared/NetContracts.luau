@@ -4,8 +4,8 @@ return table.freeze({
 	Hello = 0.5,
 	Quiz = 3, -- answer(questionId, rawGuess), skip(questionId), share(workId, consent)
 	QuizState = 0, -- question and hints only carry clues. Results use the fixed topic ID.
-	QuizPlaza = 2, -- visit(), guess(token, rawGuess), like(token), report(token)
-	QuizBoard = 0, -- clues and scores in percent. Nobody's typed text goes to anybody else.
+	QuizPlaza = 2, -- visit(), guess(token, rawGuess), like(token), report(token), react(index)
+	QuizBoard = 0, -- clues, scores in percent, points and reactions. Nobody's typed text goes to anybody else.
 	Exhibit = 2, -- like(workId), report(workId)
 	ExhibitState = 0, -- what hangs in the hall for this player
 	ExhibitArt = 0, -- workId, encoded picture; one at a time

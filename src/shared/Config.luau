@@ -40,7 +40,20 @@ return table.freeze({
 		First = 5,
 		Fill = 4,
 		Hurry = 6,
-		Result = 8,
+		-- The show after each question: answers held up, the winners on the stage, then the ranking.
+		-- With nobody right there is no stage.
+		Reveal = 3.4,
+		Stage = 3.2,
+		Result = 12,
+		Missed = 9,
+		-- Points only rank people until they leave. First, second, third, later, and close without being right.
+		Points = table.freeze({ 100, 70, 50 }),
+		Later = 30,
+		Close = 10,
+		CloseNear = 75,
+		-- How often, out of a hundred, somebody filling a seat gets it too once a person has been first.
+		Follow = 35,
+		React = 1,
 		Gap = 0.6,
 		Tries = 40,
 		Like = 3,

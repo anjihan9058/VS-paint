@@ -3,7 +3,6 @@
 -- and flags and crayons around them. Everything tall stands at the rim, clear of the view of the sheet.
 local Shared = game:GetService("ReplicatedStorage"):WaitForChild("HalfDraw")
 local Place = require(Shared.QuizPlaza)
-local Artist = require(Shared.BotArtist)
 local Build = require(script.Parent.Build)
 local Props = require(script.Parent.PlazaProps)
 local Quiz = {}
@@ -104,9 +103,7 @@ end
 local function desk(base: CFrame, i: number)
 	local spot, hex = Place.desks[i], Place.colors[i]
 	local here = base * C(spot.x, 0, spot.z)
-	-- Turned a little towards the middle of the board.
-	local turn = math.atan2(-spot.x * 0.55, spot.z - Place.board.z)
-	here *= CFrame.Angles(0, -turn, 0)
+	here *= CFrame.Angles(0, -rad(Place.turn(i)), 0)
 	Props.blot(here * CFrame.Angles(0, i * 1.3, 0), hex, 10)
 	disc("QuizStool", here * C(0, 1.75, 0), 2.7, 0.5, hex, true)
 	disc("QuizStoolLeg", here * C(0, 0.8, 0), 0.9, 1.6, ink, true)
@@ -248,10 +245,10 @@ local styles: { any } = {
 }
 
 -- A blocky avatar on the stool, as tall as a player's, drawing at the desk. They wait where nobody sits.
--- The name over the head says it is a bot, so that nobody takes it for a player.
+-- They have a name over the head like everybody else. The resting board tells how empty desks get filled.
 local function avatar(i: number)
 	local model = Instance.new("Model")
-	model.Name = Artist.names[i]
+	model.Name = Place.friends[i]
 	local at, look = C(0, 0, 0), styles[i]
 	local plaza = Build.root
 	Build.root = model
@@ -268,10 +265,19 @@ local function avatar(i: number)
 		local arm = at
 			* C(side * 1.46, 2.5, -0.1)
 			* CFrame.Angles(rad(if side > 0 then -11 else -18), rad(side * 12), 0)
+		local known = {}
+		for _, p in ipairs(model:GetDescendants()) do
+			known[p] = true
+		end
 		part("Arm", V(0.94, 0.94, 1.9), arm * C(0, 0, -0.6), look.sleeve)
 		part("Hand", V(0.92, 0.92, 0.5), arm * C(0, 0, -1.8), look.skin)
 		if side > 0 then
 			Build.pencil(arm * C(-0.1, 0.8, -1.7) * CFrame.Angles(rad(200), 0, 0), tints[i], 0.2, 1.5)
+		end
+		for _, p in ipairs(model:GetDescendants()) do
+			if not known[p] then
+				p:SetAttribute("Limb", if side > 0 then "Right" else "Left")
+			end
 		end
 		blob("Eye", at * C(side * 0.23, 3.7, -0.585), V(0.17, 0.3, 0.1), ink)
 		blob("Cheek", at * C(side * 0.38, 3.48, -0.5), V(0.2, 0.12, 0.08), "FF9E8E")
@@ -283,6 +289,10 @@ local function avatar(i: number)
 	for _, p in ipairs(model:GetDescendants()) do
 		if p:IsA("BasePart") then
 			p.CanCollide = false
+			-- Each screen turns the head and moves the arms. The hair and the hat go with the head.
+			if p:GetAttribute("Limb") == nil and at:PointToObjectSpace(p.Position).Y > 3.05 then
+				p:SetAttribute("Limb", "Head")
+			end
 		end
 	end
 	local sign = Instance.new("BillboardGui")
@@ -394,7 +404,7 @@ function Quiz.build()
 	for i in ipairs(Place.desks) do
 		desk(base, i)
 	end
-	for i in ipairs(Artist.names) do
+	for i in ipairs(Place.friends) do
 		avatar(i)
 	end
 	Quiz.arrange({ 1, 2, 5 })
