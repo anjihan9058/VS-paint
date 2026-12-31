@@ -119,7 +119,13 @@ end
 function Rules.catalog(p: any): { any }
 	local items = {}
 	for _, art in ipairs(p.works) do
-		table.insert(items, { id = art.id, topicId = art.topicId, created = art.created, mode = art.mode })
+		table.insert(items, {
+			id = art.id,
+			topicId = art.topicId,
+			created = art.created,
+			mode = art.mode,
+			shared = art.quizConsent ~= nil,
+		})
 	end
 	return items
 end

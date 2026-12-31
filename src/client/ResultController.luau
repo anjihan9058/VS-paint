@@ -303,6 +303,33 @@ local function leader(totals: { number }, mode: number): number?
 	return if mode == 4 then slot else nil
 end
 
+local function shareButton(app: any, parent: Instance, art: any, x: number, y: number, width: number)
+	local shared = false
+	for _, item in ipairs(app.profile.works) do
+		if item.id == art.id then
+			shared = item.shared == true
+		end
+	end
+	UI.button(
+		parent,
+		if shared then "출품 취소" else "퀴즈 출품",
+		x,
+		y,
+		width,
+		46,
+		if shared then UI.warm else UI.lilac,
+		function()
+			local message = if shared
+				then "동의를 취소하고 퀴즈에서 뺄까요?"
+				else "참여자 전원이 동의하고 심사를 통과하면 다른 사람에게 그림이 익명으로 공개돼요. 동의할까요?"
+			app.confirm(message, function()
+				app.send("Quiz", "share", art.id, not shared)
+			end)
+		end,
+		"quiz"
+	)
+end
+
 function Result.mount(app: any): any
 	local w, h = app.w, app.h
 	local live = app.state.state == "Reveal"
@@ -411,25 +438,31 @@ function Result.mount(app: any): any
 		end
 	else
 		if live then
-			local saved = app.saved[art.id] or app.hidden[art.id]
-			UI.button(
-				panel,
-				if saved
-					then "저장" .. (if app.saved[art.id] then " 완료" else " 불가")
-					elseif half < 150 and not art.bots then "저장"
-					else "내 작품에 저장",
-				4,
-				y,
-				if art.bots then detailW - 2 else half,
-				46,
-				if saved then UI.faint else UI.gold,
-				function()
-					if not saved then
-						app.send("SaveArtwork", art.id)
-					end
-				end,
-				"works"
-			)
+			local canSubmit = app.saved[art.id] and not app.hidden[art.id]
+			local width = if art.bots then detailW - 2 else half
+			if canSubmit then
+				shareButton(app, panel, art, 4, y, width)
+			else
+				local hidden = app.hidden[art.id]
+				UI.button(
+					panel,
+					if hidden
+						then "저장 불가"
+						elseif half < 150 and not art.bots then "저장"
+						else "내 작품에 저장",
+					4,
+					y,
+					width,
+					46,
+					if hidden then UI.faint else UI.gold,
+					function()
+						if not hidden then
+							app.send("SaveArtwork", art.id)
+						end
+					end,
+					"works"
+				)
+			end
 		else
 			UI.button(panel, "삭제", 4, y, half, 46, UI.white, function()
 				app.confirm("이 작품을 삭제할까요?", function()
@@ -455,7 +488,10 @@ function Result.mount(app: any): any
 			app.send("ExitMatch", art.id, false)
 		end, "home")
 	else
-		UI.button(buttons, "목록으로", 4, y, detailW - 2, 46, UI.mint, function()
+		if not art.review then
+			shareButton(app, buttons, art, half + 11, y, half)
+		end
+		UI.button(buttons, "목록으로", 4, y, if art.review then detailW - 2 else half, 46, UI.mint, function()
 			app.open(if art.review then "admin" else "works")
 		end, "undo")
 	end

@@ -18,6 +18,7 @@ return table.freeze({
 	MaxSaved = 20,
 	BlockLimit = 100,
 	Reward = 10,
+	Quiz = table.freeze({ Count = 5, Seconds = 15, Coins = 3, Perfect = 5, Daily = 60 }),
 	ChallengeBonus = 5,
 	LikeCoins = 3,
 	LikesPerPair = 3,

@@ -347,7 +347,14 @@ function UI.modal(
 	UI.box(panel, 0, 32, w, 25, accent or UI.gold)
 	UI.box(panel, 0, 57, w, 3, UI.ink)
 	local crest = UI.box(panel, 12, 10, 37, 37, UI.ink, 13)
-	local icon = ({ shop = "shop", hall = "trophy", works = "works", settings = "settings" })[app.page] or "star"
+	local icon = ({
+		shop = "shop",
+		hall = "trophy",
+		works = "works",
+		settings = "settings",
+		quiz = "quiz",
+		quizReview = "quiz",
+	})[app.page] or "star"
 	UI.mark(crest, icon, 8, 8, 21, UI.white)
 	UI.text(panel, title, 58, 4, if app.page == "hall" and w >= 440 then w - 312 else w - 124, 50, 24, nil, true)
 	UI.button(panel, "", w - 53, 6, 44, 44, UI.white, close, "close")

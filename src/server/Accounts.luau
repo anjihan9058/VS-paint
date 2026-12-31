@@ -7,6 +7,7 @@ local Flags = require(Shared.Flags)
 local Store = require(script.Parent.Storage)
 local Server = require(script.Parent.ServerConfig)
 local Rules = require(script.Parent.ProfileRules)
+local QuizRules = require(script.Parent.QuizRules)
 local Profile = require(script.Parent.ProfileService)
 local Admin = require(script.Parent.AdminService)
 local Economy = require(script.Parent.Economy)
@@ -57,6 +58,7 @@ function Accounts.send(player: Player)
 		memory = Store.isMemory(),
 		first = Rules.first(profile),
 		coins = profile.coins,
+		quizToday = QuizRules.today(profile, QuizRules.day(os.time())),
 		stats = profile.stats,
 		weekly = HonorRules.weekly(profile, os.time()),
 		weekId = HonorRules.week(os.time()),

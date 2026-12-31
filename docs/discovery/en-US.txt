@@ -8,5 +8,6 @@ Same prompt, secret sketches. Draw your part without seeing anyone else’s. Whe
 ✏️ Try the color wheel, shapes and three layers.
 🤖 Playing solo? Bots fill the empty spots.
 💛 Save your favorite drawings and vote for a teammate’s piece.
+🎯 Guess five drawings to earn coins! Player art comes first, with bot drawings to fill the gaps.
 
 Think you can get both eyes to line up?

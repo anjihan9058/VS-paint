@@ -85,6 +85,13 @@ end
 
 local function lobbyHud(app: any): any
 	local r = LobbyLayout.compute(app.w, app.h, app.free, Input.TouchEnabled)
+	UI.button(app.root, "그림 퀴즈", r.quizX, r.menuY, r.quizW, r.size, UI.lilac, function()
+		if not app.profile or not app.profile.playOpen then
+			app.toast("프로필과 플레이 상태를 확인해 주세요.")
+			return
+		end
+		app.open("quiz")
+	end, "quiz")
 	for i, item in
 		ipairs({
 			{ "상점", "shop", UI.gold, "shop" },
