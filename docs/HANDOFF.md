@@ -4,6 +4,13 @@
 
 ## 현재 상태
 
+2026-12-31 23:40:42 KST · `media/global-gameplay` · 기준 `ce9c77d` · PR 생성 후 링크 추가 예정
+
+- [40초 가로 영상과 표지](discovery/README.md)에서 상세 페이지용 파일과 한국어 세로 광고를 구분한다. [재생 검사](../tools/RenderReel.luau)는 Studio와 같은 획으로 네 주제의 합성 결과를 검사한다. 원본은 `dist/global`에 생성되며 배포 장소에는 들어가지 않는다.
+- 녹화는 Studio 로컬 가로, 공개 화면의 참여자 영역은 제외했다. 연출된 시점과 실제 다인 플레이를 구분한다. Roblox 게시·동영상 업로드는 하지 않았다. 다음 작업에서 [공식 가이드](https://create.roblox.com/docs/production/publishing/thumbnails#videos)와 적용 대상을 다시 확인한다.
+
+## 직전 게임 변경
+
 2026-12-31 22:06:47 KST · `feat/dance-reveal` · 기준 `ac4f6e3` · [#12](https://github.com/anjihan9058/VS-paint/pull/12) · 2026-12-31 22:18:07 KST 생성
 
 - [세로 광고](discovery/half-draw-dance-ko.mp4)와 [재촬영 절차](discovery/README.md), [무료 꾸미기 17종](SHOWPIECES.md), [작품함과 전당 화면](QA.md#꾸미기와-내-작품)을 확인한다. 광고에 쓴 123번은 2인 전용이다. 150개 주제의 기존 순서와 이름은 유지하고 새 항목은 뒤에 추가한다.

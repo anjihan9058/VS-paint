@@ -1,20 +1,6 @@
 --!strict
 -- Studio Client command for recording the two perspectives of one staged round.
 -- Outside the Rojo tree. No remote calls, rewards, account data or stored art.
-local run = game:GetService("RunService")
-assert(run:IsStudio() and run:IsClient(), "Run in a local Studio Play client")
-local me = game:GetService("Players").LocalPlayer
-local gui = me:WaitForChild("PlayerGui")
-local client = me.PlayerScripts:WaitForChild("HalfDraw")
-local shared = game:GetService("ReplicatedStorage"):WaitForChild("HalfDraw")
-local Session = require(client.DrawingSession)
-local Drawing = require(client.DrawingController)
-local Result = require(client.ResultController)
-local Ink = require(shared.Ink)
-local Math = require(shared.CanvasMath)
-local Topics = require(shared.Topics)
-local topic = assert(table.find(Topics, "숟가락과 포크의 춤"))
-
 -- Palette index, brush width (zero = bucket), then paper coordinates in pairs.
 local strokes = {
 	-- Spoon
@@ -117,6 +103,24 @@ local strokes = {
 		{ 8, 0, 8, 40 },
 	},
 }
+
+-- Lune's preview renderer uses exactly the same inputs as Studio.
+if not game then
+	return strokes
+end
+local run = game:GetService("RunService")
+assert(run:IsStudio() and run:IsClient(), "Run in a local Studio Play client")
+local me = game:GetService("Players").LocalPlayer
+local gui = me:WaitForChild("PlayerGui")
+local client = me.PlayerScripts:WaitForChild("HalfDraw")
+local shared = game:GetService("ReplicatedStorage"):WaitForChild("HalfDraw")
+local Session = require(client.DrawingSession)
+local Drawing = require(client.DrawingController)
+local Result = require(client.ResultController)
+local Ink = require(shared.Ink)
+local Math = require(shared.CanvasMath)
+local Topics = require(shared.Topics)
+local topic = assert(table.find(Topics, "숟가락과 포크의 춤"))
 
 local previous = gui:FindFirstChild("DanceTake")
 if previous then
