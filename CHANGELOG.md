@@ -2,7 +2,7 @@
 
 ## 2027-01-01 06:41:08 KST · 그림과 퀴즈 9개 언어 지원
 
-- **PR** NINE_PR
+- **PR** [#33](https://github.com/anjihan9058/VS-paint/pull/33) · 생성 2027-01-01 06:41:53 KST
 - **변경** 한국어·영어에 포르투갈어(브라질), 스페인어, 프랑스어, 독일어, 인도네시아어, 일본어, 태국어를 추가했다. 언어마다 661개 제목과 퀴즈를 연결하고 8개 번역표에 화면·간판·꾸미기·운영 안내 등 1,054개 키를 담았다. #29 코인 상점과 #32 퀴즈 쇼 문구도 반영했다. Language, QuizText, Locale, LocalCatalog, WorldLanguage와 각 언어 파일을 갱신했다. Dragons와 Kidpieces의 미사용 변수 경고도 정리했다.
 - **검증** StyLua, Selene 경고·오류 0건, Lune 36개 모음(언어별 정답·힌트와 광장 모의 테스트 포함), Rojo 빌드, git diff --check 통과. 릴·상황극 렌더, 아이콘 7개와 칭호 27개 검사 완료.
 - **남음** 기계번역 후 일부 직접 수정. 원어민 감수, Studio·실기기·실제 혼합 언어 서버 미검증. Creator Dashboard, 결제 설정 변경과 Roblox 게시 없음.
