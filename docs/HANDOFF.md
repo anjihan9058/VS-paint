@@ -2,6 +2,15 @@
 
 [작업 지침](../AGENTS.md) · [변경 기록](../CHANGELOG.md) · [검증 명령](../README.md#개발) · [열린 PR](https://github.com/anjihan9058/VS-paint/pulls)
 
+## 한국어·영어 플레이
+
+2027-01-01 05:55:12 KST · 기준 ec6e18f · [#31](https://github.com/anjihan9058/VS-paint/pull/31) · 생성 2027-01-01 05:55:57 KST
+
+- 주제 661개에 고정 영문 제목을 연결하고 주요 플레이 화면과 안내 문구를 번역했다. 첫 Hello가 세션 언어를 정하고 그림 퀴즈와 광장에서는 참가자별 언어로 힌트·길이·답을 처리한다. 한국어 외에는 영어를 사용한다.
+- StyLua, Selene, Lune 35개 모음(영어 전 제목 및 한영 광장 모의 테스트 포함), Rojo, git diff --check 통과. 릴과 상황극 렌더, 아이콘 7개 생성, 칭호 18개 검사 완료.
+- Studio 및 실기기, 실제 혼합 언어 서버, 원어민 감수 미확인. 일부 간판·아이템명·동적 알림·운영자 문구는 한국어다. Creator Dashboard 설정 변경과 Roblox 게시 없음.
+- [언어 운영](LOCALIZATION.md)의 두 계정 확인 절차를 따른다. 새 주제는 TopicsEn에도 같은 ID로 추가한다. 새 언어는 입력 정규화와 힌트까지 함께 개발한다.
+
 ## 25초 주제 업데이트
 
 2027-01-01 05:09:03 KST · [#25](https://github.com/anjihan9058/VS-paint/pull/25) · 생성 2027-01-01 05:09:41 KST

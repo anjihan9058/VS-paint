@@ -6,7 +6,21 @@ local Theme = if shared then require(shared.TopicRules) else require("../shared/
 local Config = if shared then require(shared.Config) else require("../shared/Config")
 local Answer = if script then require(script.Parent.QuizAnswer) else require("./QuizAnswer")
 local Q = Config.Quiz
+local Language = if shared then require(shared.Language) else require("../shared/Language")
 local Quiz = {}
+-- The client can select only a shipped language, never a title or a correct answer.
+local languages: { [any]: string } = setmetatable({}, { __mode = "k" }) :: any
+function Quiz.registerLanguage(player: any, code: any)
+	if languages[player] == nil then
+		languages[player] = if code == "en" then "en" else "ko"
+	end
+end
+function Quiz.language(player: any): string
+	return languages[player] or "ko"
+end
+function Quiz.title(player: any, topic: number): string
+	return Language.topics(languages[player])[topic]
+end
 
 function Quiz.new(id: string, recent: { number }): any
 	return {
@@ -51,9 +65,10 @@ function Quiz.seconds(topic: number): number
 		else Q.Seconds
 end
 
-function Quiz.ask(round: any, topic: number, source: string, token: string, now: number)
+function Quiz.ask(round: any, topic: number, source: string, token: string, now: number, player: any?)
 	assert(round.index < Q.Count and not round.used[topic] and Topics[topic])
-	local length = Answer.length(Topics[topic])
+	local title = Quiz.title(player, topic)
+	local length = Answer.length(title)
 	local duration = Quiz.seconds(topic)
 	if topic < Theme.firstFunny then
 		round.simple = true
@@ -65,6 +80,7 @@ function Quiz.ask(round: any, topic: number, source: string, token: string, now:
 		table.remove(round.recent, 1)
 	end
 	round.current = {
+		title = title,
 		topic = topic,
 		token = token,
 		source = source,
@@ -86,7 +102,7 @@ function Quiz.pick(round: any, token: any, guess: any, now: number, skip: boolea
 	q.picked = true
 	q.timedOut = expired
 	q.skipped = not expired and skip == true
-	q.correct = not expired and not skip and Answer.matches(Topics[q.topic], guess)
+	q.correct = not expired and not skip and Answer.matches(q.title, guess)
 	if q.correct then
 		round.score += 1
 		round.streak += 1
@@ -106,7 +122,7 @@ function Quiz.view(round: any): any
 		token = q.token,
 		length = q.length,
 		duration = q.duration,
-		hint = if not q.picked then Answer.hint(Topics[q.topic], 0) else nil,
+		hint = if not q.picked then Answer.hint(q.title, 0) else nil,
 		deadline = q.deadline,
 		source = q.source,
 		score = round.score,

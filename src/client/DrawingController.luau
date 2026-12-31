@@ -1,9 +1,10 @@
 --!strict
+local T = require(script.Parent.Locale).text
 local Shared = game:GetService("ReplicatedStorage"):WaitForChild("HalfDraw")
 local Challenge = require(Shared.Challenge)
 local Layout = require(Shared.DrawingLayout)
 local TopicRules = require(Shared.TopicRules)
-local Topics = require(Shared.Topics)
+local Topics = require(script.Parent.Locale).topics
 local UI = require(script.Parent.UI)
 local P = require(script.Parent.PaintUI)
 local Tools = require(script.Parent.PaintTools)
@@ -25,7 +26,7 @@ function Drawing.mount(app: any): any
 	end
 	P.tile(root, "Leave", layout.home, "home", nil, UI.ink, function()
 		doc.finish()
-		app.confirm("로비로 돌아갈까요? 내 그림은 사라져요.", function()
+		app.confirm(T("로비로 돌아갈까요? 내 그림은 사라져요."), function()
 			app.send("ExitMatch", packet.id, false)
 		end)
 	end)
@@ -35,7 +36,7 @@ function Drawing.mount(app: any): any
 		app.toast(
 			Topics[packet.topicId]
 				.. " · "
-				.. goal.hint
+				.. T(goal.hint)
 				.. " · "
 				.. Challenge.progress(packet.challenge, doc.board.pixels, packet.region, packet.mode)
 				.. "/"
@@ -47,6 +48,7 @@ function Drawing.mount(app: any): any
 	local title =
 		UI.text(hint, Topics[packet.topicId], 1, 0, topic.w - 2, topic.h - sub, math.clamp(topic.h * 0.5, 14, 26))
 	title.Name = "Topic"
+	title.AutoLocalize = false
 	UI.wrap(title, 26)
 	local counter = UI.text(hint, "", 1, topic.h - sub, topic.w - 2, sub, math.min(15, sub - 1), P.blue)
 	counter.Visible = not layout.compact and not story
@@ -79,7 +81,7 @@ function Drawing.mount(app: any): any
 		bar.Size = UDim2.fromScale(share, 1)
 		if seconds ~= lastSecond then
 			lastSecond = seconds
-			clock.Text = tostring(seconds) .. "초"
+			clock.Text = tostring(seconds) .. T("초")
 			timer.BackgroundColor3 = if seconds <= 10 then UI.red else UI.ink
 			bar.BackgroundColor3 = if seconds <= 10 then UI.coral elseif share < 0.5 then UI.gold else UI.mint
 			if seconds <= 10 and seconds > 0 then
@@ -95,22 +97,22 @@ function Drawing.mount(app: any): any
 			changed = false
 			progressAt = now + 0.2
 			local count = Challenge.progress(packet.challenge, doc.board.pixels, packet.region, packet.mode)
-			counter.Text = goal.title .. "  " .. count .. "/" .. goal.target
+			counter.Text = T(goal.title) .. "  " .. count .. "/" .. goal.target
 			counter.TextColor3 = if count == goal.target then Color3.fromHex("05775B") else P.blue
 		end
 		panel()
 		tools()
 		done.BackgroundColor3 = if doc.ready then UI.gold else UI.mint
 		if doc.request ~= nil then
-			doneText.Text = "동기화 중"
+			doneText.Text = T("동기화 중")
 		elseif doc.ready then
-			doneText.Text = "완료 취소"
+			doneText.Text = T("완료 취소")
 		else
 			local others = app.state.readyCount or 0
 			doneText.Text = if app.state.missing or packet.bots
-				then "결과 보기"
-				elseif others > 0 then string.format("완료 %d/%d", others, app.state.remaining)
-				else "완료"
+				then T("결과 보기")
+				elseif others > 0 then string.format(T("완료 %d/%d"), others, app.state.remaining)
+				else T("완료")
 		end
 	end
 	tick()

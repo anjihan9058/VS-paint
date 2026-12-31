@@ -1,11 +1,12 @@
 --!strict
+local T = require(script.Parent.Locale).text
 -- The shared quiz as one player sees it: the big sheet, how close everybody is, and the answer field.
 local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local Input = game:GetService("UserInputService")
 local Shared = game:GetService("ReplicatedStorage"):WaitForChild("HalfDraw")
-local Topics = require(Shared.Topics)
+local Topics = require(script.Parent.Locale).topics
 local Config = require(Shared.Config)
 local Place = require(Shared.QuizPlaza)
 local Layout = require(Shared.LobbyLayout)
@@ -78,7 +79,10 @@ local function heat(near: number): Color3
 end
 
 local function standing(line: any): string
-	return if line.place then line.place .. "등" elseif line.near then line.near .. "%" else "…"
+	return if line.place
+		then (if require(script.Parent.Locale).code == "ko" then line.place .. "등" else "#" .. line.place)
+		elseif line.near then line.near .. "%"
+		else "…"
 end
 
 -- The picture at its true proportions, as large as the room allows.
@@ -106,7 +110,7 @@ local function paint(app: any, parent: Instance, q: any, x: number, y: number, w
 			end
 		end
 	else
-		UI.text(canvas, "볼 수 없는 그림이에요", 10, ph / 2 - 40, pw - 20, 80, 44, UI.muted)
+		UI.text(canvas, T("볼 수 없는 그림이에요"), 10, ph / 2 - 40, pw - 20, 80, 44, UI.muted)
 	end
 end
 
@@ -153,7 +157,7 @@ local function draw(app: any)
 		UI.mark(sheet, "quiz", w / 2 - 95, h * 0.13, 190, UI.lilac)
 		UI.text(
 			sheet,
-			if pulled then "다음 그림을 준비하고 있어요" else "이 그림의 제목은 뭘까요?",
+			if pulled then T("다음 그림을 준비하고 있어요") else T("이 그림의 제목은 뭘까요?"),
 			20,
 			h * 0.52,
 			w - 40,
@@ -163,8 +167,8 @@ local function draw(app: any)
 		UI.text(
 			sheet,
 			if pulled
-				then "신고된 그림은 가리고 다시 확인해요."
-				else "의자에 앉으면 시작해요. 제목을 가장 먼저 맞히면 1등!",
+				then T("신고된 그림은 가리고 다시 확인해요.")
+				else T("의자에 앉으면 시작해요. 제목을 가장 먼저 맞히면 1등!"),
 			20,
 			h * 0.68,
 			w - 40,
@@ -188,6 +192,7 @@ local function draw(app: any)
 	local function heading(value: string, room: number, color: Color3): TextLabel
 		local long = (utf8.len(value) or 0) > 16
 		local label = UI.text(sheet, value, 112, 2, room, top - 4, 54, color, true)
+		label.AutoLocalize = false
 		label.TextWrapped = long
 		UI.fit(label, if long then 31 else 54)
 		return label
@@ -195,7 +200,8 @@ local function draw(app: any)
 	if not result then
 		paint(app, sheet, q, 12, top + 14, w - 24, h - top - 22)
 		local clue = heading(q.hint, w - 270, UI.white)
-		UI.text(sheet, q.length .. "글자", w - 150, 2, 138, top - 4, 40, UI.lilac)
+		clue.AutoLocalize = false
+		UI.text(sheet, q.length .. T("글자"), w - 150, 2, 138, top - 4, 40, UI.lilac)
 		local shown = q.hint
 		table.insert(clocks, function()
 			if shown ~= q.hint then
@@ -206,7 +212,7 @@ local function draw(app: any)
 		end)
 		return
 	end
-	heading("정답은 " .. Topics[q.answer], w - 130, UI.gold)
+	heading(T("정답은 ") .. Topics[q.answer], w - 130, UI.gold)
 	-- The drawing beside the ranking.
 	local side = 370
 	paint(app, sheet, q, 12, top + 14, w - side - 36, h - top - 26)
@@ -222,13 +228,13 @@ local function draw(app: any)
 		local tint = if line.place then medals[line.place] or UI.mint else UI.faint
 		local badge = UI.box(slot, 8, 8, 56, tall - 16, tint, 12)
 		UI.text(badge, if line.place then tostring(line.place) else "-", 0, 0, 56, tall - 16, 40)
-		UI.text(slot, if mine then "나" else line.name, 74, 0, side - 192, tall, 36, nil, true)
-		local score = if line.place then "정답!" elseif line.near then line.near .. "%" else "-"
+		UI.text(slot, if mine then T("나") else line.name, 74, 0, side - 192, tall, 36, nil, true)
+		local score = if line.place then T("정답!") elseif line.near then line.near .. "%" else "-"
 		local tone = if line.place then Color3.fromHex("007A63") else UI.ink2
 		UI.text(slot, score, side - 116, 0, 108, tall, 36, tone)
 	end
 	if #q.scores == 0 then
-		UI.text(sheet, "아무도 답하지 않았어요", x, top + 20, side, row, 32, UI.muted)
+		UI.text(sheet, T("아무도 답하지 않았어요"), x, top + 20, side, row, 32, UI.muted)
 	end
 end
 
@@ -379,6 +385,7 @@ local function field(app: any, card: Frame, w: number, q: any, typing: (boolean)
 	local border = UI.outline(slot, 2)
 	local box = Instance.new("TextBox")
 	box.Name = "QuizGuess"
+	box.AutoLocalize = false
 	box.ClearTextOnFocus = false
 	box.MultiLine = false
 	box.FontFace = UI.font
@@ -386,8 +393,8 @@ local function field(app: any, card: Frame, w: number, q: any, typing: (boolean)
 	box.TextSize = 19
 	box.TextXAlignment = Enum.TextXAlignment.Left
 	box.PlaceholderText = if q.today >= Q.Daily
-		then "제목을 써 보세요"
-		else "제목 쓰기 · 1등 " .. Config.QuizPlaza.First .. "코인"
+		then T("제목을 써 보세요")
+		else T("제목 쓰기 · 1등 ") .. Config.QuizPlaza.First .. T("코인")
 	box.PlaceholderColor3 = UI.muted
 	box.BackgroundTransparency = 1
 	box.ClipsDescendants = true
@@ -436,7 +443,7 @@ local function field(app: any, card: Frame, w: number, q: any, typing: (boolean)
 			end
 		end
 	end)
-	local button = UI.button(card, "제출", w - 88, 4, 84, 44, UI.gold, submit)
+	local button = UI.button(card, T("제출"), w - 88, 4, 84, 44, UI.gold, submit)
 	local tries, done = -1, false
 	local function size(width: number)
 		w = width
@@ -469,8 +476,8 @@ local function field(app: any, card: Frame, w: number, q: any, typing: (boolean)
 			UI.place(slot, 4, 4, w - 8, 44)
 			slot.BackgroundColor3 = medals[q.place] or UI.mint
 			local cheer = if q.place == 1
-				then "정답! 내가 1등이에요"
-				else "정답! " .. q.place .. "등이에요"
+				then T("정답! 내가 1등이에요")
+				else T("정답! ") .. q.place .. T("등이에요")
 			UI.text(slot, cheer, 8, 0, w - 24, 44, 22)
 			if not app.settings.reduce then
 				Effects.confetti(card, w / 2, 0, 190)
@@ -485,7 +492,8 @@ local function clueBar(parent: Instance, q: any, x: number, y: number, w: number
 	local bar = UI.box(parent, x, y, w, h, UI.ink, 12)
 	local time = UI.text(bar, "", 4, 0, 46, h, 25, UI.gold)
 	local clue = UI.text(bar, "", 52, 1, w - 122, h - 2, 24, UI.white, true)
-	UI.text(bar, q.length .. "글자", w - 68, 0, 62, h, 18, UI.lilac)
+	clue.AutoLocalize = false
+	UI.text(bar, q.length .. T("글자"), w - 68, 0, 62, h, 18, UI.lilac)
 	local shown = ""
 	return function(left: number)
 		time.Text = tostring(left)
@@ -518,7 +526,7 @@ local function standings(parent: Instance, q: any): (number, number, number) -> 
 			local line = q.scores[i]
 			row.box.Visible = fits and line ~= nil
 			if line and shown ~= q.scores then
-				row.name.Text = if line.id == Players.LocalPlayer.UserId then "나" else line.name
+				row.name.Text = if line.id == Players.LocalPlayer.UserId then T("나") else line.name
 				row.score.Text = standing(line)
 				row.box.BackgroundColor3 = if line.place
 					then medals[line.place] or UI.mint
@@ -535,7 +543,7 @@ function Board.strip(app: any, layout: any, down: number, menus: { GuiObject }):
 	local holder = UI.box(app.root, 0, 0, app.w, app.h, nil)
 	holder.Name = "QuizStrip"
 	holder.Visible = false
-	local leave = UI.button(app.root, "일어나기", app.w - 98, layout.menuY, 92, layout.size, UI.white, function()
+	local leave = UI.button(app.root, T("일어나기"), app.w - 98, layout.menuY, 92, layout.size, UI.white, function()
 		local human = Players.LocalPlayer.Character and Players.LocalPlayer.Character:FindFirstChildOfClass("Humanoid")
 		if human then
 			human.Sit = false
@@ -556,7 +564,7 @@ function Board.strip(app: any, layout: any, down: number, menus: { GuiObject }):
 	local filmed = false
 	local join = UI.button(
 		app.root,
-		"앉아서 맞히기",
+		T("앉아서 맞히기"),
 		layout.answer.x + layout.answer.w / 2 - 95,
 		layout.answer.y,
 		190,
@@ -604,7 +612,7 @@ function Board.strip(app: any, layout: any, down: number, menus: { GuiObject }):
 		local like = real and q.phase == "result"
 		local right = a.w - 4
 		local function report()
-			app.confirm("이 그림을 숨기고 다시 심사를 요청할까요?", function()
+			app.confirm(T("이 그림을 숨기고 다시 심사를 요청할까요?"), function()
 				if app.quizBoard and app.quizBoard.token == q.token then
 					send(app, "report", q)
 				end
@@ -613,14 +621,14 @@ function Board.strip(app: any, layout: any, down: number, menus: { GuiObject }):
 		local flag: TextButton? = nil
 		if real and asking then
 			-- Out of the way of the answer, at the edge of the screen.
-			flag = UI.button(holder, "신고", app.w - 66, a.y - 54, 58, 44, UI.white, report)
+			flag = UI.button(holder, T("신고"), app.w - 66, a.y - 54, 58, 44, UI.white, report)
 		elseif like then
 			right -= 60
-			UI.button(card, "신고", right, 4, 60, 44, UI.white, report)
+			UI.button(card, T("신고"), right, 4, 60, 44, UI.white, report)
 			right -= 77
 			UI.button(
 				card,
-				if q.liked then "완료" else "추천",
+				if q.liked then T("완료") else T("추천"),
 				right,
 				4,
 				72,
@@ -756,6 +764,7 @@ function Board.strip(app: any, layout: any, down: number, menus: { GuiObject }):
 		UI.place(status, 54, if wordy then 1 else 4, status.Size.X.Offset, if wordy then 32 else 25)
 		UI.place(tip, 54, if wordy then 33 else 28, tip.Size.X.Offset, if wordy then 17 else 20)
 		UI.fit(tip, if wordy then 14 else 15)
+		status.AutoLocalize = false
 		status.Text = value
 		UI.fit(status, if wordy then 14 else 19)
 	end
@@ -803,8 +812,8 @@ function Board.strip(app: any, layout: any, down: number, menus: { GuiObject }):
 		end
 		if not q or q.phase == "idle" or q.phase == "pulled" then
 			mark.Text, badge.BackgroundColor3 = "?", UI.lilac
-			say("그림을 고르고 있어요")
-			tip.Text = "곧 큰 종이에 그림이 나와요."
+			say(T("그림을 고르고 있어요"))
+			tip.Text = T("곧 큰 종이에 그림이 나와요.")
 			return true
 		end
 		local left = math.max(0, math.ceil(q.deadline - workspace:GetServerTimeNow()))
@@ -819,11 +828,11 @@ function Board.strip(app: any, layout: any, down: number, menus: { GuiObject }):
 				ranks(6, 4, if filming and not writing then math.min(margin - 14, 170) else 0)
 			end
 			if q.mine then
-				say("내가 그린 그림이에요!")
-				tip.Text = "누가 맞힐지 지켜봐요."
+				say(T("내가 그린 그림이에요!"))
+				tip.Text = T("누가 맞힐지 지켜봐요.")
 			elseif q.hidden then
-				say("이 그림은 볼 수 없어요")
-				tip.Text = left .. "초 뒤 다음으로 넘어가요."
+				say(T("이 그림은 볼 수 없어요"))
+				tip.Text = left .. T("초 뒤 다음으로 넘어가요.")
 			elseif left ~= lastCount and left <= 3 and left > 0 and not q.place then
 				Sound.play("count")
 			end
@@ -832,18 +841,20 @@ function Board.strip(app: any, layout: any, down: number, menus: { GuiObject }):
 			badge.BackgroundColor3 = if q.place then medals[q.place] or UI.mint else UI.faint
 			local first = q.scores[1]
 			local own = if q.mine
-				then "내가 그린 그림이에요!"
+				then T("내가 그린 그림이에요!")
 				elseif q.place == 1 then (if (app.quizStreak or 0) > 1
-					then app.quizStreak .. "연속 1등!"
-					else "1등!") .. (if q.paid > 0 then "  +" .. q.paid .. "코인" else "")
-				elseif q.place then q.place .. "등!"
-				elseif q.near then (if q.near >= 75 then "아까워요! " else "가장 비슷한 답 ") .. q.near .. "%"
-				else "다음 문제에 도전해 보세요"
-			local other = if q.place ~= 1 and first and first.place then "1등은 " .. first.name else ""
+					then app.quizStreak .. T("연속 1등!")
+					else T("1등!")) .. (if q.paid > 0 then "  +" .. q.paid .. T("코인") else "")
+				elseif q.place then q.place .. T("등!")
+				elseif q.near then (if q.near >= 75 then T("아까워요! ") else T("가장 비슷한 답 "))
+					.. q.near
+					.. "%"
+				else T("다음 문제에 도전해 보세요")
+			local other = if q.place ~= 1 and first and first.place then T("1등은 ") .. first.name else ""
 			-- From a desk the answer is in big letters on the board already.
-			say(if filming then own else "정답은 " .. Topics[q.answer])
+			say(if filming then own else T("정답은 ") .. Topics[q.answer])
 			tip.Text = if filming
-				then (if other == "" then "곧 다음 그림이 나와요" else other)
+				then (if other == "" then T("곧 다음 그림이 나와요") else other)
 				elseif other == "" then own
 				else own .. "  ·  " .. other
 		end
