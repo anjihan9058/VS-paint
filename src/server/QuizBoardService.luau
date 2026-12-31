@@ -17,6 +17,8 @@ local Q, P = Config.Quiz, Config.QuizPlaza
 local rng = Random.new()
 local recent: { number } = {}
 local current: any = nil
+local steady: { [number]: { pad: number, since: number } } = {}
+local moved: { [Player]: number } = {}
 local told: { [Player]: string } = {}
 local pictured: { [Player]: string } = {}
 -- Walking takes a moment to reach the server, so feet are read slightly after the bell.
@@ -103,7 +105,7 @@ local function sync()
 	for p in pairs(near) do
 		local key = "idle"
 		if show then
-			key = show.token .. show.phase .. (if show.pulled then "-" else "")
+			key = show.token .. show.phase .. (if show.pulled then "-" elseif show.hurried then "+" else "")
 		end
 		if told[p] ~= key then
 			told[p] = key
@@ -181,10 +183,37 @@ local function settle(show: any)
 	end
 end
 
+-- Nobody has to sit out the clock once every guesser has settled on a pad.
+local function hurry(show: any)
+	local stamp = clock()
+	local everyone, guests = true, 0
+	for p, spot in pairs(crowd(Place.radius)) do
+		local id = p.UserId
+		if (show.row and table.find(show.row.owners, id)) or covered(show, p) then
+			continue
+		end
+		guests += 1
+		local pad = Place.pad(spot.X, spot.Z)
+		local seen = steady[id]
+		if not seen or seen.pad ~= pad then
+			-- Still on the pad of the last question: leave time to look at the picture first.
+			seen = { pad = pad, since = if seen then stamp else stamp + P.Look }
+			steady[id] = seen
+		end
+		everyone = everyone and pad > 0 and stamp - seen.since >= P.Settled
+	end
+	if everyone and guests > 0 and show.deadline - stamp > P.Hurry then
+		show.deadline = stamp + P.Hurry
+		show.hurried = true
+	end
+end
+
 -- Waits for the bell. False when everybody left or the drawing was reported.
 local function hold(show: any, seconds: number): boolean
-	local stop = show.deadline + seconds
-	while clock() < stop do
+	while clock() < show.deadline + seconds do
+		if show.phase == "question" and not show.hurried then
+			hurry(show)
+		end
 		sync()
 		if show.pulled or not next(crowd(Place.radius)) then
 			return false
@@ -226,7 +255,9 @@ local function cycle()
 		results = {},
 		votes = {},
 		pulled = false,
+		hurried = false,
 	}
+	table.clear(steady)
 	current = show
 	if hold(show, grace) then
 		judge(show)
@@ -241,7 +272,29 @@ local function cycle()
 	end
 end
 
+-- The shortcut from the lobby. A few steps apart, so people do not land inside each other.
+local function visit(p: Player)
+	local body = p.Character and p.Character:FindFirstChild("HumanoidRootPart")
+	if
+		not body
+		or not body:IsA("BasePart")
+		or not Play.inLobby(p)
+		or not Accounts.canPlay(p)
+		or (moved[p] and clock() - moved[p] < 2)
+	then
+		return
+	end
+	moved[p] = clock()
+	local x, z = Place.out(Place.door.x + rng:NextInteger(-6, 6), Place.door.z)
+	local fx, fz = Place.out(0, Place.board.z)
+	p.Character:PivotTo(CFrame.lookAt(Vector3.new(x, 4, z), Vector3.new(fx, 4, fz)))
+end
+
 local function act(p: Player, action: any, key: any)
+	if action == "visit" then
+		visit(p)
+		return
+	end
 	local show = current
 	if not show or not show.row or show.pulled or key ~= show.token or pictured[p] ~= show.token then
 		return
@@ -276,6 +329,7 @@ function Board.start()
 	Players.PlayerRemoving:Connect(function(p)
 		told[p] = nil
 		pictured[p] = nil
+		moved[p] = nil
 	end)
 	task.spawn(function()
 		while true do

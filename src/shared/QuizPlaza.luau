@@ -14,12 +14,19 @@ Place.pads = table.freeze({
 })
 Place.reach = 5.8
 Place.colors = table.freeze({ "FFC845", "5AA9F7", "B48CF2", "4FCFAE" })
-Place.board = table.freeze({ z = -19, y = 14.6, w = 30, h = 20 })
+Place.board = table.freeze({ z = -19, y = 15.6, w = 37.5, h = 25 })
+-- Where the shortcut from the lobby puts people: just inside, facing the board.
+Place.door = table.freeze({ x = 0, z = 20 })
 -- The picture is sent to people this close to the middle, and to nobody else.
 Place.near = 75
 
 local a = math.rad(Place.yaw)
 local cos, sin = math.cos(a), math.sin(a)
+
+-- From the quiz floor to the world.
+function Place.out(lx: number, lz: number): (number, number)
+	return Place.x + lx * cos + lz * sin, Place.z - lx * sin + lz * cos
+end
 
 -- From the world to the quiz floor: x runs along the board and z away from it.
 function Place.within(x: number, z: number): (number, number)

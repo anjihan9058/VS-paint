@@ -8,11 +8,12 @@ local Topics = require(Shared.Topics)
 local Config = require(Shared.Config)
 local Place = require(Shared.QuizPlaza)
 local Renderer = require(script.Parent.CanvasRenderer)
+local Effects = require(script.Parent.Effects)
 local Sound = require(script.Parent.Sound)
 local UI = require(script.Parent.UI)
 local Board = {}
 local Q = Config.Quiz
-local density = 30
+local density = 24
 local names = { people = "플레이어 작품", mixed = "플레이어 + 봇", bot = "봇 작품" }
 local grey = Color3.fromHex("C9C6D3")
 
@@ -39,6 +40,51 @@ end
 
 local function letter(i: number): string
 	return string.char(64 + i)
+end
+
+-- The picture at its true proportions, as large as the room allows.
+local function paint(app: any, parent: Instance, q: any, x: number, y: number, w: number, h: number)
+	local old = q.pixels and buffer.len(q.pixels) == 16384
+	local wide = q.mode == 2 and not old
+	local pw = if wide then math.min(w, h * 2) else math.min(w, h)
+	local ph = if wide then pw / 2 else pw
+	local frame = UI.box(parent, x + (w - pw) / 2 - 5, y + (h - ph) / 2 - 5, pw + 10, ph + 10, UI.ink, 6)
+	local canvas = UI.box(frame, 5, 5, pw, ph, UI.white)
+	if q.pixels then
+		local image =
+			Renderer.new(canvas, if old then 128 else 256, if old or wide then 128 else 256, app.settings.fallback)
+		image.write(q.pixels)
+	else
+		UI.text(canvas, "볼 수 없는 그림이에요", 10, ph / 2 - 40, pw - 20, 80, 44, UI.muted)
+	end
+end
+
+-- True while all of the big sheet is on screen.
+local function sheetInView(): boolean
+	local camera = workspace.CurrentCamera
+	if not camera then
+		return true
+	end
+	local b = Place.board
+	for _, side in ipairs({ -1, 1 }) do
+		local x, z = Place.out(side * b.w * 0.42, b.z)
+		local _, seen = camera:WorldToViewportPoint(Vector3.new(x, b.y, z))
+		if not seen then
+			return false
+		end
+	end
+	return true
+end
+
+local function guests(): number
+	local n = 0
+	for _, p in ipairs(Players:GetPlayers()) do
+		local body = p.Character and p.Character:FindFirstChild("HumanoidRootPart")
+		if body and body:IsA("BasePart") and Place.inside(body.Position.X, body.Position.Z) then
+			n += 1
+		end
+	end
+	return n
 end
 
 local function draw(app: any)
@@ -92,19 +138,7 @@ local function draw(app: any)
 	end)
 	-- Two halves make a wide picture and four quarters a square one.
 	local room = h - 76 - 102
-	local old = q.pixels and buffer.len(q.pixels) == 16384
-	local wide = q.mode == 2 and not old
-	local pw = if wide then math.min(w - 40, (room - 16) * 2) else room - 16
-	local ph = if wide then pw / 2 else pw
-	local frame = UI.box(sheet, (w - pw) / 2 - 5, 76 + (room - ph) / 2 - 5, pw + 10, ph + 10, UI.ink, 6)
-	local canvas = UI.box(frame, 5, 5, pw, ph, UI.white)
-	if q.pixels then
-		local image =
-			Renderer.new(canvas, if old then 128 else 256, if old or wide then 128 else 256, app.settings.fallback)
-		image.write(q.pixels)
-	else
-		UI.text(canvas, "볼 수 없는 그림이에요", 10, ph / 2 - 40, pw - 20, 80, 44, UI.muted)
-	end
+	paint(app, sheet, q, 20, 76 + 8, w - 40, room - 16)
 	local gap = 14
 	local cw = (w - gap * 5) / 4
 	for i, topic in ipairs(q.choices) do
@@ -144,7 +178,15 @@ function Board.receive(app: any, packet: any)
 	if not packet.pixels and not packet.hidden and before and before.token == packet.token then
 		packet.pixels = before.pixels
 	end
+	-- Everybody chose early: the same question with less time left.
+	local sooner = before ~= nil and before.token == packet.token and before.phase == packet.phase
 	app.quizBoard = packet
+	if sooner then
+		return
+	end
+	if packet.phase == "result" and not packet.mine and not packet.hidden then
+		app.quizStreak = if packet.picked == packet.answer then (app.quizStreak or 0) + 1 else 0
+	end
 	draw(app)
 	label(app)
 	if app.state.state == "Lobby" and app.page == "lobby" and onFloor() then
@@ -161,15 +203,27 @@ local function send(app: any, action: string, q: any)
 end
 
 -- Two short lines and the buttons that fit the moment. Returns whether it is showing.
-function Board.strip(app: any, r: any): () -> boolean
+function Board.strip(app: any, layout: any, down: number): () -> boolean
+	local r = layout.queue
 	local holder = UI.box(app.root, 0, 0, app.w, app.h, nil)
 	holder.Name = "QuizStrip"
 	holder.Visible = false
+	local go = layout.together
+	local visit = UI.button(app.root, "", go.x, go.y + down, go.w, go.h, UI.lilac, function()
+		app.send("QuizPlaza", "visit")
+	end)
+	visit.Name = "다 같이 퀴즈"
+	local caption = UI.text(visit, "다 같이 퀴즈", 6, 3, go.w - 12, 20, 16)
+	local people = UI.text(visit, "", 6, 21, go.w - 12, 16, 12, UI.ink2)
+	caption.Name = "Title"
+	local peek: Frame? = nil
+	local checked, counted = 0, -1
 	local seen: any = nil
 	local wasLiked = false
 	local badge: Frame, mark: TextLabel, status: TextLabel, tip: TextLabel
 	local function build(q: any)
 		holder:ClearAllChildren()
+		peek = nil
 		local card = UI.card(holder, r.x, r.y, r.w, r.h, UI.paper, 16)
 		local real = q ~= nil and q.source ~= "bot" and not q.mine and not q.hidden and q.pixels ~= nil
 		local report = real and (q.phase == "question" or q.phase == "result")
@@ -206,6 +260,30 @@ function Board.strip(app: any, r: any): () -> boolean
 			)
 			right -= 5
 		end
+		if q ~= nil and q.pixels then
+			local p = layout.peek
+			local box = UI.box(holder, 0, 0, app.w, app.h, nil)
+			box.Name = "QuizPeek"
+			box.Visible = not sheetInView()
+			paint(app, box, q, p.x, p.y + down, p.w, p.h)
+			for i, c in ipairs(p.choices) do
+				local best = q.phase == "result" and i == q.answer
+				local color = if q.phase == "result" and not best then grey else Color3.fromHex(Place.colors[i])
+				local chip = UI.box(box, c.x, c.y + down, c.w, c.h, color, 8)
+				UI.outline(chip, if best then 3.5 else 2)
+				UI.text(chip, letter(i), 4, 0, 16, c.h, 14)
+				local text = UI.text(chip, Topics[q.choices[i]], 21, 0, c.w - 24, c.h, 13)
+				text.TextWrapped = true
+				UI.fit(text, 13)
+			end
+			peek = box
+		end
+		if q ~= nil and q.phase == "result" and q.picked == q.answer and not q.mine and not q.cheered then
+			q.cheered = true
+			if not app.settings.reduce then
+				Effects.confetti(holder, r.x + r.w / 2, r.y, 190)
+			end
+		end
 		badge = UI.box(card, 7, 7, 38, 38, UI.faint, 12)
 		mark = UI.text(badge, "", 0, 0, 38, 38, 24, UI.ink)
 		status = UI.text(card, "", 53, 5, right - 57, 23, 16, nil, true)
@@ -215,6 +293,20 @@ function Board.strip(app: any, r: any): () -> boolean
 	return function(): boolean
 		local show = onFloor()
 		holder.Visible = show
+		local spot = feet()
+		visit.Visible = not show and spot ~= nil and Place.distance(spot.X, spot.Z) > Place.radius + 14
+		if os.clock() - checked > 0.3 then
+			checked = os.clock()
+			if visit.Visible then
+				local n = guests()
+				if n ~= counted then
+					counted = n
+					people.Text = if n > 0 then n .. "명이 풀고 있어요" else "눌러서 바로 가기"
+				end
+			elseif peek then
+				peek.Visible = not sheetInView()
+			end
+		end
 		if not show then
 			return false
 		end
@@ -262,9 +354,9 @@ function Board.strip(app: any, r: any): () -> boolean
 			status.Text = if q.mine
 				then (if q.players > 0 then score else "아무도 고르지 않았어요")
 				elseif q.picked == 0 then "발판에 서야 답이 돼요"
-				elseif q.picked == q.answer then (if q.paid > 0
-					then "정답!  +" .. q.paid .. "코인"
-					else "정답!")
+				elseif q.picked == q.answer then (if (app.quizStreak or 0) > 1
+					then app.quizStreak .. "연속 정답!"
+					else "정답!") .. (if q.paid > 0 then "  +" .. q.paid .. "코인" else "")
 				else "아쉬워요!"
 			tip.Text = if q.mine then "내가 그린 그림이에요!" else score
 		end

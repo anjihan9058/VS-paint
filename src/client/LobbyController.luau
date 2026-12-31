@@ -126,7 +126,7 @@ local function lobbyHud(app: any): any
 		app.cancelShown = true
 		app.toast("매칭이 취소됐어요. 인원을 골라 다시 시작해요.")
 	end
-	local quiz = QuizBoard.strip(app, r.queue)
+	local quiz = QuizBoard.strip(app, r, if trial and app.w < 570 then 64 else 0)
 	local function tick()
 		-- On the quiz floor its strip takes the place of the start buttons.
 		local busy = quiz()

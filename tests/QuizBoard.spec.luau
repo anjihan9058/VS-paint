@@ -11,12 +11,8 @@ local Net = require("../src/shared/NetContracts")
 local Q, P = Config.Quiz, Config.QuizPlaza
 
 local function spot(lx: number, lz: number): any
-	local a = math.rad(Place.yaw)
-	return {
-		X = Place.x + lx * math.cos(a) + lz * math.sin(a),
-		Y = 3,
-		Z = Place.z - lx * math.sin(a) + lz * math.cos(a),
-	}
+	local x, z = Place.out(lx, lz)
+	return { X = x, Y = 3, Z = z }
 end
 
 local function setup(row: any): any
@@ -279,7 +275,12 @@ return function()
 	local ask = bots.last(1)
 	assert(ask.phase == "question" and ask.pixels == "bot" and #ask.choices == 4)
 	assert(ask.answer == nil and ask.picked == nil and ask.right == nil)
-	bots.run(Q.Seconds)
+	-- Both have chosen, so the bell comes early. The picture is not sent again.
+	bots.run(P.Look + P.Settled)
+	local soon = bots.last(1)
+	assert(soon.phase == "question" and soon.token == ask.token and soon.pixels == nil and soon.answer == nil)
+	assert(soon.deadline < ask.deadline and soon.deadline >= bots.now)
+	bots.run(P.Hurry)
 	local won, lost = bots.last(1), bots.last(2)
 	assert(won.phase == "result" and won.answer == 1 and won.paid == Q.Coins and won.players == 2 and won.right == 1)
 	assert(won.pixels == nil and lost.paid == 0 and lost.picked == 2)
@@ -287,7 +288,11 @@ return function()
 	-- Bot pictures take no recommendations.
 	bots.listeners.QuizPlaza(bots.online[1], "like", won.token)
 	bots.run(P.Result)
+	bots.online[2].body.Position = spot(0, 0)
 	assert(bots.likes == 0 and bots.last(1).phase == "question" and bots.last(1).token ~= won.token)
+	-- Somebody is still between the pads, so the full time runs.
+	bots.run(P.Look + P.Settled + 1)
+	assert(bots.last(1).phase == "question" and bots.last(1).deadline - bots.now > P.Hurry)
 	-- Everybody walks off: the board rests and nobody is paid.
 	bots.online[1].busy = true
 	bots.online[2].body.Position = { X = 0, Y = 3, Z = 68 }
@@ -313,7 +318,7 @@ return function()
 	people.profiles[9] = Profiles.make()
 	people.run(2)
 	assert(people.last(1).mine and not people.last(2).mine and people.last(2).source == "people")
-	people.run(Q.Seconds)
+	people.run(P.Look + P.Settled + P.Hurry)
 	local shown = people.last(2)
 	assert(shown.phase == "result" and shown.players == 1 and shown.paid == Q.Coins)
 	assert(people.last(1).paid == 0 and people.profiles[1].coins == 0)
@@ -350,7 +355,7 @@ return function()
 		late.join(3, spot(first.x, first.z))
 		late.run(2)
 		assert(late.last(3).hidden and late.last(3).pixels == nil)
-		late.run(Q.Seconds)
+		late.run(P.Look + P.Settled + P.Hurry)
 		assert(late.profiles[3].coins == 0 and late.last(3).paid == 0)
 	end
 	-- A theme that was just shown waits its turn.

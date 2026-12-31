@@ -32,12 +32,12 @@ local function board(base: CFrame)
 	local sheet = part("QuizSheet", V(b.w, b.h, 0.3), face, paper)
 	Build.tag(sheet, "HalfDrawQuizBoard")
 	for _, side in ipairs({ -1, 1 }) do
-		local foot = base * C(side * (b.w / 2 + 2.6), 0, b.z - 0.6)
-		Build.pencil(foot, if side < 0 then coral else sky, 2.2, b.y + b.h / 2 + 2)
+		local foot = base * C(side * (b.w / 2 + 2.6), -0.7, b.z - 0.6)
+		Build.pencil(foot, if side < 0 then coral else sky, 2.2, b.y + b.h / 2 + 2.7)
 	end
 	local sign = face * C(0, b.h / 2 + 3.6, -0.4)
-	part("QuizSignEdge", V(19, 5, 1.2), sign, ink)
-	local name = part("QuizSign", V(18, 4, 0.3), sign * C(0, 0, 0.62), lilac)
+	part("QuizSignEdge", V(21, 5.4, 1.2), sign, ink)
+	local name = part("QuizSign", V(20, 4.4, 0.3), sign * C(0, 0, 0.62), lilac)
 	Build.label(name, Build.back, "퀴즈 광장", "FFFFFF", 0.08)
 	-- Clients hang a label here that can be read from the arrival mat.
 	local anchor = Build.hidden("QuizStart", V(1, 1, 1), face * C(0, b.h / 2 + 8, 0))
