@@ -273,7 +273,7 @@ local function inbox(app: any, panel: Frame, w: number, h: number)
 		for i, row in ipairs(group.rows) do
 			local record = row.reports[1]
 			local y = 4 + (i - 1) * 78
-			local text = Config.Reasons[record.reason]
+			local text = T(Config.Reasons[record.reason] or "")
 				.. T("  ·  영역 ")
 				.. record.slot
 				.. "  ·  "

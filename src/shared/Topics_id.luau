@@ -71,7 +71,7 @@ return table.freeze({
 	"Ular berkepala dua",
 	"Anjing yang sangat panjang",
 	"Ikan berciuman",
-	"Telur dalam kontes menatap",
+	"Dua telur adu tatap",
 	"Setengah matahari setengah bulan",
 	"Anak ayam berkaki panjang",
 	"Bebek dengan leher panjang",

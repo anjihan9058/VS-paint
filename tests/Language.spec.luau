@@ -57,6 +57,17 @@ return function()
 		local ui = require("../src/client/Words_" .. code)
 		for k in pairs(require("../src/client/Words_en")) do
 			assert(ui[k] ~= nil, code .. k)
+			local function formats(value: string): string
+				local out = {}
+				for token in string.gmatch(value, "%%[%.%d]*[sdf]") do
+					table.insert(out, token)
+				end
+				return table.concat(out)
+			end
+			assert(formats(k) == formats(ui[k]), code .. k)
+			for _, cp in utf8.codes(ui[k]) do
+				assert(cp < 0xac00 or cp > 0xd7a3, code .. k)
+			end
 		end
 	end
 end

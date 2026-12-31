@@ -74,12 +74,16 @@ return function()
 	for _, item in ipairs(Catalog.items) do
 		local ways = (if item.cost then 1 else 0)
 			+ (if item.pass then 1 else 0)
+			+ (if item.bundle then 1 else 0)
 			+ (if item.stat then 1 else 0)
 			+ (if item.rank then 1 else 0)
 			+ (if item.staff then 1 else 0)
 		assert(ways == 1 or (ways == 0 and item.hidden), item.id)
 		assert(Catalog.names[item.kind] and table.find(Catalog.kinds, item.kind), item.id)
-		if item.stat or item.rank or item.staff then
+		if item.bundle then
+			assert(items[item.bundle].cost, item.id)
+		end
+		if item.stat or item.rank or item.bundle or item.staff then
 			assert(Economy.buy(p, item, {}, open, 0) ~= "ok", item.id)
 		end
 	end
@@ -103,15 +107,14 @@ return function()
 	local lost = Economy.snapshot(fan, Catalog, open, {}, {}).equipped
 	assert(not lost.aura and not lost.title and lost.outfit == "galaxy")
 
-	-- The showcase always offers a costume, back gear and something for coins, and all of it can be tried on.
+	-- The showcase always offers a costume, back gear and something cheap, and all of it can be tried on.
 	for day = 0, 30 do
-		local kinds, coins = {}, 0
+		local kinds = {}
 		for _, id in ipairs(Catalog.featured(day)) do
 			local item = items[id]
 			kinds[item.kind] = true
-			coins += if item.cost then 1 else 0
-			assert(item.cost or item.pass, id)
+			assert(item.cost, id)
 		end
-		assert(kinds.outfit and kinds.gear and coins == 1)
+		assert(kinds.outfit and kinds.gear)
 	end
 end

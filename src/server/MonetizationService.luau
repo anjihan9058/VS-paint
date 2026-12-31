@@ -27,6 +27,22 @@ end
 Commerce.linked = table.freeze(ids)
 Commerce.ids = if Server.LiveCommerce then Commerce.linked else table.freeze({})
 
+-- Coin packs. Receipts are honoured for every linked product, even after sales are switched off.
+local packs: { [number]: any } = {}
+local offers: { any } = {}
+if linked then
+	for _, pack in ipairs(Server.CoinPacks) do
+		local id = pack.id
+		if type(id) ~= "number" or id < 0 or id % 1 ~= 0 or id > 9007199254740991 or packs[id] then
+			warn("[HalfDraw] Invalid or duplicate coin product ID", pack.key)
+		elseif id > 0 then
+			packs[id] = pack
+			table.insert(offers, pack)
+		end
+	end
+end
+Commerce.packs = table.freeze(if Server.LiveCommerce then offers else {})
+
 function Commerce.check(player: Player, key: string): boolean
 	local id = ids[key]
 	if not id then
@@ -47,14 +63,62 @@ function Commerce.read(player: Player): any
 	return result
 end
 
+-- One Roblox purchase window at a time.
+local function waiting(player: Player): boolean
+	local last = prompts[player.UserId]
+	return last ~= nil and os.clock() - last.sent < 30
+end
+
+function Commerce.promptPack(player: Player, key: string): string
+	for _, pack in ipairs(Commerce.packs) do
+		if pack.key == key then
+			if waiting(player) then
+				return "기존 결제 창을 먼저 닫아 주세요."
+			end
+			prompts[player.UserId] = { id = pack.id, sent = os.clock() }
+			local ok = pcall(function()
+				Market:PromptProductPurchase(player, pack.id)
+			end)
+			if not ok then
+				prompts[player.UserId] = nil
+				return "결제 창을 열지 못했어요. 잠시 후 다시 시도해 주세요."
+			end
+			return "ok"
+		end
+	end
+	return "현재 판매 중인 코인이 아니에요."
+end
+
+-- Always set, because Roblox treats a missing callback as delivered. `grant` returns true once the coins are saved.
+-- Anything else leaves the receipt open, and Roblox asks again when the player next joins.
+function Commerce.receipts(grant: (any, any) -> boolean)
+	Market.ProcessReceipt = function(receipt: any)
+		local pack = packs[receipt.ProductId]
+		if not pack then
+			warn("[HalfDraw] No coin pack for product", receipt.ProductId)
+			return Enum.ProductPurchaseDecision.NotProcessedYet
+		end
+		local ok, saved = pcall(grant, receipt, pack)
+		return if ok and saved == true
+			then Enum.ProductPurchaseDecision.PurchaseGranted
+			else Enum.ProductPurchaseDecision.NotProcessedYet
+	end
+	-- This event only tells that the window closed. It never hands out coins.
+	Market.PromptProductPurchaseFinished:Connect(function(userId, productId)
+		local pending = prompts[userId]
+		if pending and pending.id == productId then
+			prompts[userId] = nil
+		end
+	end)
+end
+
 function Commerce.prompt(player: Player, item: any, settings: any, p: any): string
 	local shown = Economy.listing(item, settings)
 	local passId = item.pass and Commerce.ids[item.pass]
 	if not shown or not passId then
 		return "현재 판매 중인 패스가 아니에요."
 	end
-	local last = prompts[player.UserId]
-	if last and os.clock() - last.sent < 30 then
+	if waiting(player) then
 		return "기존 결제 창을 먼저 닫아 주세요."
 	end
 	prompts[player.UserId] = { id = passId, sent = os.clock() }

@@ -1,6 +1,6 @@
 # HALF DRAW · VS-paint
 
-[한국어·영어 플레이, 퀴즈 채점 및 번역 추가 방법](docs/LOCALIZATION.md)
+[9개 언어 플레이, 퀴즈 채점 및 번역 추가 방법](docs/LOCALIZATION.md)
 
 [이번에 한 일(사진)](docs/UPDATES.md) · [에이전트 작업 지침](AGENTS.md) · [현재 상태와 다음 작업](docs/HANDOFF.md) · [시간별 변경 기록](CHANGELOG.md) · [검토와 머지](#검토와-머지)
 
@@ -112,9 +112,9 @@ rojo serve default.project.json
 
 ## 판매·관리
 
-src/server/ServerConfig.luau의 UniverseId, AdminUserIds, PassIds를 설정합니다. 같은 경험의 패스만 연결합니다. 운영자 ID는 Roblox 개인 UserId입니다. 그룹 ID와 Place ID는 각각 다릅니다. LiveCommerce는 기본 false입니다. 실험 가격은 문서 값이며 실제 표시가는 Roblox 조회값입니다.
+src/server/ServerConfig.luau의 UniverseId, AdminUserIds, CoinPacks를 설정합니다. 꾸미기는 코인으로 사고 Robux로는 코인만 삽니다. 같은 경험의 개발자 상품만 연결합니다. 운영자 ID는 Roblox 개인 UserId입니다. 그룹 ID와 Place ID는 각각 다릅니다. LiveCommerce는 기본 false입니다. 실험 가격은 문서 값이며 실제 표시가는 Roblox 조회값입니다.
 
-[상품별 연결 가이드](docs/ADR/005-commerce.md)에서 꾸미기용 키와 아이콘, 지급·회수, 판매 중지 방법을 확인할 수 있습니다. 예전 도구 패스는 상점과 관리 목록에서 제외했습니다. 운영자 계정만 진열, 코인 가격, 수동 칭호·스킨 지급 및 신고 검토를 할 수 있습니다. 결제 성공 알림만으로 아이템을 지급하지 않습니다.
+[코인 상품과 가격 안내](docs/ADR/005-commerce.md)에서 만들 상품, 가격표, 지급·회수, 판매 중지 방법을 확인할 수 있습니다. 예전 도구 패스는 상점과 관리 목록에서 제외했습니다. 운영자 계정만 진열, 코인 가격, 수동 칭호·스킨 지급 및 신고 검토를 할 수 있습니다. 결제 성공 알림만으로 아이템을 지급하지 않습니다.
 
 ## 공개 전
 

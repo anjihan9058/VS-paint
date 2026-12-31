@@ -28,6 +28,7 @@ function Profile.load(id: number): boolean
 	if not Rules.valid(data) then
 		return false
 	end
+	Rules.upgrade(data)
 	accept(id, data)
 	return true
 end
@@ -46,6 +47,7 @@ function Profile.update(id: number, change: (any) -> string): (boolean, string, 
 			result = "프로필 버전을 확인할 수 없어요."
 			return nil
 		end
+		Rules.upgrade(profile)
 		result = change(profile)
 		if result ~= "ok" then
 			return nil
@@ -61,6 +63,16 @@ function Profile.update(id: number, change: (any) -> string): (boolean, string, 
 	end
 	accept(id, saved)
 	return true, "ok", saved
+end
+
+-- The second result is false when this receipt had been paid out before.
+function Profile.credit(id: number, purchase: string, coins: number, robux: number?): (boolean, boolean)
+	local fresh = false
+	local ok = Profile.update(id, function(p)
+		fresh = Rules.credit(p, purchase, coins, robux, os.time())
+		return "ok"
+	end)
+	return ok, fresh
 end
 
 function Profile.forget(id: number)

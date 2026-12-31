@@ -2,6 +2,22 @@
 
 [작업 지침](../AGENTS.md) · [변경 기록](../CHANGELOG.md) · [검증 명령](../README.md#개발) · [열린 PR](https://github.com/anjihan9058/VS-paint/pulls)
 
+## 9개 언어 플레이
+
+2027-01-01 06:41:08 KST · 기준 d07b5d6 · NINE_PR
+
+- 한국어·영어에 포르투갈어(브라질), 스페인어, 프랑스어, 독일어, 인도네시아어, 일본어, 태국어를 추가했다. 언어마다 661개 제목과 퀴즈를 연결하고 8개 번역표에 화면·간판·꾸미기·운영 안내 등 1,054개 키를 담았다. #29 코인 상점과 #32 퀴즈 쇼 문구도 반영했다.
+- StyLua, Selene 경고·오류 0건, Lune 36개 모음(언어별 정답·힌트와 광장 모의 테스트 포함), Rojo 빌드, git diff --check 통과. 릴·상황극 렌더, 아이콘 7개와 칭호 27개 검사 완료.
+- 기계번역 후 일부 직접 수정. 원어민 감수, Studio·실기기·실제 혼합 언어 서버 미검증. Creator Dashboard, 결제 설정 변경과 Roblox 게시 없음. [언어 운영](LOCALIZATION.md)의 모바일·간판·공동 퀴즈 절차부터 확인한다. 아래 한영 작업은 이전 기록이다.
+
+## 꾸미기 가격과 코인 충전
+
+2027-01-01 05:47:36 KST · `claude/project-thread-pvpqza` · [#29](https://github.com/anjihan9058/VS-paint/pull/29)
+
+- 다음은 소유자가 [코인 상품 네 개](ADR/005-commerce.md#코인-상품-만들기)를 만들고 `ServerConfig`의 `CoinPacks`에 ID를 넣는 것이다. 그 전에는 충전 단추가 보이지 않는다.
+- 새 꾸미기는 `Catalog`에 `cost`를 적으면 상점에 바로 연결된다. 기록 상품에 값을 매길 때는 `ProfileRules`의 `earlier`도 고친다.
+- Studio에서 상점 네 탭과 충전 화면, 테스트 결제를 확인한다. Studio 결제는 실제 Robux가 나가지 않는다.
+
 ## 한국어·영어 플레이
 
 2027-01-01 05:55:12 KST · 기준 ec6e18f · [#31](https://github.com/anjihan9058/VS-paint/pull/31) · 생성 2027-01-01 05:55:57 KST
@@ -21,11 +37,16 @@
 
 ## 현재 상태
 
+2027-01-01 05:57:03 KST · `claude/project-thread-3e5h3w` · 기준 `9bc6a24` · [#32](https://github.com/anjihan9058/VS-paint/pull/32)
+
+- 퀴즈 광장의 답 공개, 무대, 순위표는 `QuizShow`가 만든다. 단계는 서버가 보낸 결과 마감 시각으로 계산하고 길이는 `Config.QuizPlaza`의 `Reveal`, `Stage`, `Result`, `Missed`에 있다. Studio에서 확인할 것: 정답자 아바타가 앉은 자세로 복제되지 않고 서서 환호하는지(R6와 R15), 봇이 책상을 옮길 때 머리와 팔이 따라가는지, 문제에서 결과로 넘어갈 때 카메라가 한 번만 바뀌는지, 휴대폰에서 느려지지 않는지.
+- 사람 2명 이상으로 답판의 %, 표정과 누적 점수가 서로에게 보이는지 본다.
+
+## 이전 점검
+
 2027-01-01 05:10:20 KST · `claude/project-thread-qqroli` · 기준 `0180677` · [#26](https://github.com/anjihan9058/VS-paint/pull/26)
 
 - 로비 위쪽 버튼은 `LobbyController`의 `topMenu`에 있다. 펼친 칸의 이름은 `app.drawer`에 남고, 다른 화면을 열거나 대기를 시작하면 비운다. Studio에서 퀴즈와 메뉴를 열고 광장을 눌러 닫히는지, 책상에 앉으면 사라지는지 본다.
-
-## 이전 점검
 
 2027-01-01 05:01:49 KST · `claude/project-thread-3e5h3w` · 기준 `0180677` · [#22](https://github.com/anjihan9058/VS-paint/pull/22)
 

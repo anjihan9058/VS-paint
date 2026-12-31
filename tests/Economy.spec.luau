@@ -16,8 +16,7 @@ return function()
 		assert(not Economy.listing(items[id], { listed = { [id] = true }, prices = {} }))
 	end
 	assert(Economy.rights(artist).paint and Economy.rights(artist).fine)
-	assert(Economy.owns(p, items.fine, artist) and Economy.owns(p, items.artTitle, artist))
-	assert(not Economy.owns(p, items.artTitle, {}))
+	assert(Economy.owns(p, items.fine, artist) and not Economy.owns(p, items.artTitle, artist))
 	assert(Economy.grant(p, items.fine, true) ~= "ok")
 	assert(Economy.equip(p, items.lemon, {}, true) ~= "ok")
 	p.coins = 100
@@ -33,7 +32,39 @@ return function()
 	Economy.grant(p, items.comet, false)
 	assert(not Economy.owns(p, items.comet, {}))
 	assert(Economy.snapshot(p, Catalog, shop, {}, {}).equipped.title == nil)
-	assert(Economy.snapshot(p, Catalog, shop, { titleComet = true }, {}).equipped.title == "comet")
+
+	-- Everything in the shop is bought with coins. No item asks for Robux directly.
+	for _, item in ipairs(Catalog.items) do
+		assert(not item.pass, item.id)
+	end
+	-- A costume brings its title along.
+	local cat = Rules.make()
+	cat.coins = items.halfcat.cost
+	assert(not Economy.owns(cat, items.catTitle, {}))
+	assert(Economy.equip(cat, items.catTitle, {}, true) ~= "ok")
+	assert(Economy.buy(cat, items.halfcat, {}, { prices = {}, listed = {} }, items.halfcat.cost) == "ok")
+	assert(cat.coins == 0 and Economy.owns(cat, items.catTitle, {}))
+	assert(Economy.equip(cat, items.catTitle, {}, true) == "ok")
+
+	-- Items that used to be earned stay with the people who had earned them, and only with them.
+	local veteran, rookie = Rules.make(), Rules.make()
+	veteran.priced, rookie.priced = nil, nil
+	veteran.stats.challenges, veteran.stats.likes, rookie.stats.challenges = 8, 25, 2
+	veteran.equipped.outfit = "dragon"
+	Rules.upgrade(veteran)
+	Rules.upgrade(rookie)
+	rookie.stats.challenges = 99
+	Rules.upgrade(rookie)
+	assert(Economy.owns(veteran, items.dragon, {}) and Economy.owns(veteran, items.dragonWings, {}))
+	assert(Economy.owns(veteran, items.crystalWings, {}) and not Economy.owns(veteran, items.brushTail, {}))
+	assert(Economy.snapshot(veteran, Catalog, shop, {}, {}).equipped.outfit == "dragon")
+	assert(not Economy.owns(rookie, items.dragon, {}) and Rules.valid(veteran))
+
+	-- A receipt that arrives again adds nothing.
+	local buyer = Rules.make()
+	assert(Rules.credit(buyer, "a", 500, 49, 1) and not Rules.credit(buyer, "a", 500, 49, 2))
+	assert(Rules.credit(buyer, "b", 500, 49, 3) and buyer.coins == 1000 and #buyer.receipts == 2)
+	assert(Rules.valid(buyer))
 
 	-- Operators' things: nobody else can see, buy, be granted or keep them, whatever the shop settings say.
 	local staff = 0
