@@ -499,6 +499,12 @@ Wardrobe.hides = {
 	duck = "all",
 	octopus = "all",
 	dessert = "all",
+	frostDragon = "all",
+	stormDragon = "all",
+	kingDragon = "all",
+	shark = "all",
+	boxRobot = "all",
+	operator = "hat",
 } :: { [string]: string }
 -- The wearer turns into a golden statue, hair and all.
 Wardrobe.statue = { master = true } :: { [string]: boolean }
@@ -524,6 +530,17 @@ Wardrobe.height = {
 	candyWings = 1.5,
 	brushTail = 2.6,
 	rainCloud = 4,
+	frostDragon = 2.9,
+	stormDragon = 3.5,
+	kingDragon = 3.2,
+	shark = 2.5,
+	boxRobot = 2.5,
+	operator = 2.8,
+	frostWings = 2.4,
+	stormWings = 3,
+	dragonCoil = 3.4,
+	babyDragon = 1.6,
+	crayonRocket = 1.8,
 } :: {
 	[string]: number,
 }

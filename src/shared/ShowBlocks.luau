@@ -611,6 +611,244 @@ local function doodleAura(torso: any)
 	end
 end
 
+-- The later dragons share one plain body in different colours.
+local function plainDragon(skin: string, dark: string, belly: string, horn: string, shine: string): (any, any) -> ()
+	return function(head, torso)
+		head.blob("Hood", V(2.2, 1.5, 2), C(0, 0.75, 0.25), skin)
+		head.blob("Hood", V(2.1, 2.2, 1.2), C(0, 0, 0.65), skin)
+		head.blob("Snout", V(1.4, 0.6, 1.8), C(0, 0.9, -1), skin)
+		for side = -1, 1, 2 do
+			head.blob("Eye", V(0.5, 0.4, 0.3), C(side * 0.54, 1.3, -0.72), shine, Material.Neon)
+			bar(head, "Horn", V(side * 0.5, 1.3, 0.1), V(side * 1.1, 2.4, 0.5), 0.4, horn)
+			bar(head, "Horn", V(side * 1.1, 2.4, 0.5), V(side * 1.3, 3.2, 0.8), 0.24, horn)
+			torso.blob("Shoulder", V(1.2, 0.6, 1.4), C(side * 1.2, 0.8, 0), dark)
+		end
+		torso.block("Suit", V(2.12, 2.1, 1.14), C(0, -0.1, 0), skin)
+		for i = 0, 4 do
+			torso.block("Plate", V(1.1, 0.34, 0.14), C(0, 0.62 - i * 0.38, -0.62), belly)
+		end
+		local tail = torso.hinge(C(0, -0.95, 0.5), "wag", 1)
+		bar(tail, "Tail", V(0, -0.8, 0.4), V(0.3, -2.1, 2.2), 0.9, skin)
+		bar(tail, "Tail", V(0.3, -2.1, 2.2), V(0, -0.9, 3.9), 0.5, dark)
+		tail.ball("TailTip", 0.8, C(0, -0.7, 4), shine, Material.Neon)
+	end
+end
+
+local function kingOutfit(head: any, torso: any)
+	head.blob("Hood", V(2.1, 2, 1.6), C(0, 0.1, 0.5), "D9203F")
+	head.blob("Dragon", V(1.4, 1.2, 1.5), C(0, 1.4, 0), "FFC83D")
+	head.blob("Snout", V(1, 0.6, 1.4), C(0, 1.3, -1), "FFD75E")
+	eyes(head, C(0, 1.85, -0.6), 0.42, 0.42)
+	for side = -1, 1, 2 do
+		bar(head, "Antler", V(side * 0.3, 1.9, 0.1), V(side * 0.8, 3.1, 0.9), 0.24, "F2B05A")
+		torso.blob("Sleeve", V(1.2, 0.5, 1.4), C(side * 1.3, 0.9, 0), "FFC845")
+	end
+	torso.block("Robe", V(2.12, 1.9, 1.12), C(0, 0, 0), "D9203F")
+	torso.disc("Belt", 2.3, 0.26, C(0, -0.74, 0), "2FD69A")
+	torso.disc("Skirt", 3, 1.2, C(0, -1.4, 0), "D9203F")
+	torso.disc("Skirt", 3.5, 0.7, C(0, -2.3, 0), "FFDF8A")
+	torso.disc("Medal", 0.8, 0.16, C(0, -0.7, -1) * angles(90, 0, 0), gold, Material.Metal)
+end
+
+local function sharkOutfit(head: any, torso: any)
+	head.blob("Snout", V(2.2, 0.9, 2.8), C(0, 1.25, -0.6), "2F7BE8")
+	head.blob("Hood", V(2.5, 2.6, 1.4), C(0, 0.2, 0.75), "2F7BE8")
+	eyes(head, C(0, 1.45, -0.9), 0.85, 0.5)
+	for i = 0, 11 do
+		local a = rad(i * 30)
+		head.block(
+			"Gum",
+			V(0.5, 0.22, 0.24),
+			C(math.sin(a) * 1.02, math.cos(a) * 0.92, -0.78) * angles(0, 0, -i * 30),
+			"FF7A9A"
+		)
+		head.block(
+			"Tooth",
+			V(0.2, 0.2, 0.12),
+			C(math.sin(a) * 0.84, math.cos(a) * 0.76, -0.86) * angles(0, 0, 45),
+			"FFFFFF"
+		)
+	end
+	head.wedge("Fin", V(0.24, 1.4, 1.2), C(0, 2.1, 0.7), "1C62C8")
+	torso.blob("Belly", V(2.7, 2.7, 1.9), C(0, -0.1, 0), "2F86E8")
+	torso.blob("Belly", V(1.9, 2.3, 0.6), C(0, -0.1, -0.76), "F2F8FF")
+	local tail = torso.hinge(C(0, -0.7, 0.8), "wag", 1)
+	bar(tail, "Tail", V(0, -0.6, 0.7), V(0, -0.6, 2.8), 0.9, "2F7BE8")
+	bar(tail, "Fluke", V(0, -0.6, 2.8), V(0, 1.2, 3.9), 0.4, "1C62C8")
+	bar(tail, "Fluke", V(0, -0.6, 2.8), V(0, -1.6, 3.6), 0.4, "1C62C8")
+end
+
+local function boxRobot(head: any, torso: any)
+	head.block("Box", V(2.35, 0.8, 2), C(0, 1.06, 0), "E5B271")
+	head.block("Box", V(2.35, 2.2, 0.2), C(0, 0.3, 0.95), "E5B271")
+	for side = -1, 1, 2 do
+		head.block("Box", V(0.5, 1.5, 1.95), C(side * 0.94, -0.03, 0), "D9A05E")
+		head.blob("Eye", V(0.6, 0.6, 0.16), C(side * 0.5, 1.08, -1), "FFFFFF")
+		head.blob("Pupil", V(0.28, 0.3, 0.16), C(side * 0.46, 1.05, -1.06), ink)
+	end
+	head.disc("Antenna", 0.1, 1.5, C(-0.5, 2.1, 0.1), "8FA0C0")
+	head.ball("Antenna", 0.5, C(-0.5, 2.9, 0.1), "F0304A", Material.Neon)
+	torso.block("Box", V(2.5, 2.1, 1.7), C(0, 0, 0), "E5B271")
+	torso.block("Tape", V(0.42, 2.13, 1.73), C(0.86, 0, 0), "FFF0C4")
+	for i, hex in ipairs({ "E02F45", "FF9A1F", "FFD02E", "2FB87A", "3F8CF0" }) do
+		torso.ball("Button", 0.24, C(-0.95 + i * 0.27, -0.28, -0.88), hex)
+	end
+	torso.block("Heart", V(0.4, 0.4, 0.08), C(-0.5, 0.36, -0.88) * angles(0, 0, 45), "E02F45")
+end
+
+local function operatorOutfit(head: any, torso: any)
+	for i = 0, 9 do
+		local a = rad(i * 36)
+		local hex = if i % 2 == 0 then "FFC83D" else "F0A020"
+		head.block(
+			"Crown",
+			V(0.5, if i % 2 == 0 then 1 else 0.5, 0.16),
+			C(math.sin(a) * 0.86, 1.8, -math.cos(a) * 0.86) * angles(0, -i * 36, 0),
+			hex,
+			Material.Metal
+		)
+	end
+	torso.block("Coat", V(2.12, 1.9, 1.12), C(0, 0, 0), "1E1844")
+	torso.disc("Coat", 2.9, 1.5, C(0, -1.5, 0.1), "14102E")
+	for side = -1, 1, 2 do
+		local hex = if side == -1 then "FF8A3D" else "4FA8FF"
+		head.disc("Headset", 0.8, 0.3, C(side * 0.78, 0, 0) * angles(0, 0, 90), "2E2760")
+		torso.block("Plate", V(0.86, 0.9, 0.2), C(side * 0.46, 0.25, -0.6), hex, Material.Metal)
+		torso.blob("Shoulder", V(1.3, 0.6, 1.5), C(side * 1.2, 0.9, 0), hex)
+	end
+	local grip = C(-0.2, -0.1, 1.05) * angles(0, 0, -36)
+	torso.disc("Handle", 0.32, 4.8, grip, ink)
+	torso.block("Eraser", V(1, 1.4, 1.2), grip * C(-1, 3, 0), "FF6FA5")
+	torso.block("Eraser", V(1, 1.5, 1.3), grip * C(0, 3, 0), gold)
+	torso.block("Eraser", V(1, 1.4, 1.2), grip * C(1, 3, 0), "4F8CF5")
+end
+
+local function plainWings(bone: string, tones: { string }, shine: string): (any) -> ()
+	return function(back)
+		for side = -1, 1, 2 do
+			local wing = back.hinge(C(side * 0.24, 0.4, 0.3), "flap", side)
+			local wrist = V(side * 2.7, 3.3, 0.75)
+			bar(wing, "Bone", V(side * 0.25, 0.4, 0.25), wrist, 0.4, bone)
+			for i, tip in ipairs({
+				V(5.4, 5.4, 1.3),
+				V(6.6, 3.2, 1.6),
+				V(6, 0.9, 1.7),
+				V(4.6, -0.9, 1.6),
+				V(2.6, -1.7, 1.2),
+			}) do
+				local spot = V(side * tip.X, tip.Y, tip.Z)
+				local span = (spot - wrist).Magnitude
+				bar(wing, "Finger", wrist, spot, 0.16, bone)
+				wing.blob(
+					"Skin",
+					V(1.7, span * 0.9, 0.12),
+					CFrame.fromMatrix(
+						wrist:Lerp(spot, 0.45),
+						(spot - wrist).Unit:Cross(V(0, 0, 1)).Unit,
+						(spot - wrist).Unit
+					),
+					tones[i]
+				)
+				wing.ball("Tip", 0.36, C(spot), shine, Material.Neon)
+			end
+		end
+	end
+end
+
+local function longDragon(kit: any, spots: { Vector3 }, wide: number, skin: string, mane: string)
+	for i = 1, #spots - 1 do
+		bar(kit, "Body", spots[i], spots[i + 1], wide, skin)
+		kit.ball("Joint", wide * 1.1, C(spots[i + 1]), if i % 2 == 0 then skin else mane)
+	end
+end
+
+local function dragonCoil(back: any)
+	local spots = {}
+	for i = 0, 10 do
+		local a = rad(200 - i * 27)
+		spots[i + 1] = V(math.sin(a) * 2.9, 1 + math.cos(a) * 3.4, 1.4)
+	end
+	longDragon(back, spots, 0.8, "2FD69A", "FF8A1F")
+	local face = C(-2.6, 2.15, -0.25)
+	back.blob("Head", V(1.2, 1, 1.9), face, "2FD69A")
+	eyes(back, face * C(0, 0.46, -0.5), 0.36, 0.4)
+	back.ball("Pearl", 0.86, C(2.75, 1.4, 0), "FFC21F", Material.Neon)
+end
+
+local function babyDragon(back: any)
+	back.blob("Body", V(1.6, 1.8, 1.3), C(0.1, 0.35, 0.78), "2FC98A")
+	local face = C(0.95, 1.95, 0.1)
+	back.blob("Head", V(1.7, 1.5, 1.6), face, "2FC98A")
+	back.blob("Snout", V(1.1, 0.7, 0.8), face * C(0, -0.22, -0.66), "FFE6B4")
+	eyes(back, face * C(0, 0.24, -0.68), 0.42, 0.46)
+	back.blob("Shell", V(1.2, 0.8, 1.2), face * C(-0.08, 0.76, 0), "FFFFFF")
+	for side = -1, 1, 2 do
+		local wing = back.hinge(C(side * 0.4, 0.7, 1.3), "flap", side)
+		bar(wing, "Wing", V(side * 0.4, 0.7, 1.3), V(side * 2.1, 1.7, 1.8), 0.3, "FFB01F")
+		bar(wing, "Wing", V(side * 0.4, 0.7, 1.3), V(side * 2.2, 0.8, 1.8), 0.3, "FFC83D")
+		back.ball("Hand", 0.5, C(side * 0.94, 1, -0.5), "2FC98A")
+	end
+end
+
+local function crayonRocket(back: any)
+	for i, c in ipairs({ { 0, 1.5, 4, "F0304A" }, { 1.14, 0.84, 2.4, "2F8CF0" }, { -1.14, 0.84, 2.4, "FFC21F" } }) do
+		local x, wide, long, hex = c[1] :: number, c[2] :: number, c[3] :: number, c[4] :: string
+		back.disc("Crayon", wide, long, C(x, -1.5 + long / 2, 0.95), hex)
+		back.disc("Crayon", wide * 0.7, long * 0.14, C(x, -1.5 + long * 1.07, 0.95), hex)
+		back.disc("Crayon", wide * 0.36, long * 0.14, C(x, -1.5 + long * 1.2, 0.95), hex)
+		back.disc("Band", wide * 1.04, 0.12, C(x, -1.1, 0.95), ink)
+		back.blob(
+			"Flame",
+			V(wide * 0.8, long * 0.5, wide * 0.8),
+			C(x, -1.6 - long * 0.2, 0.95),
+			if i == 1 then "FF9A1F" else "FFC21F",
+			Material.Neon
+		)
+	end
+end
+
+local function dragonRing(torso: any)
+	local ride = torso.hinge(C(0, 0, 0), "orbit", 0.9)
+	local spots = {}
+	for i = 0, 12 do
+		local a = rad(-190 + i * 33)
+		spots[i + 1] = V(-math.sin(a) * 2.9, -2.7 + i * 0.22, -math.cos(a) * 2.9)
+	end
+	longDragon(ride, spots, 0.66, "FFC83D", "D9203F")
+	local face = CFrame.fromMatrix(spots[13], (spots[13] - spots[12]).Unit:Cross(V(0, 1, 0)).Unit, V(0, 1, 0))
+	ride.blob("Head", V(1, 0.9, 1.6), face, "FFC83D")
+	eyes(ride, face * C(0, 0.44, -0.4), 0.3, 0.34)
+end
+
+local function eggAura(torso: any)
+	local line = torso.hinge(C(0, 0, 0), "orbit", 0.6)
+	for i, hex in ipairs({ "FF7A6A", "7CD0FF", "FFD75E", "7CF5C0", "C09CFF" }) do
+		local at = angles(0, i * 72, 0) * C(0, -2.35, -3) * angles(0, if i % 2 == 1 then 90 else 180, 0)
+		line.blob("Egg", V(1.24, 1.5, 1.24), at, hex)
+		line.disc("Nest", 1.7, 0.24, at * C(0, -0.66, 0), "C9822A")
+		if i % 2 == 1 then
+			line.ball("Baby", 0.9, at * C(0, 0.6, 0), hex)
+			eyes(line, at * C(0, 0.72, -0.4), 0.22, 0.28)
+		end
+	end
+end
+
+local function stormAura(torso: any)
+	local belt = torso.hinge(C(0, 0, 0), "orbit", 1.5)
+	for i = 0, 5 do
+		local a = rad(i * 60)
+		local at = V(math.sin(a) * 2.7, 0, -math.cos(a) * 2.7)
+		local out = V(math.cos(a), 0, math.sin(a)) * 0.3
+		local hex = if i % 2 == 0 then "FFC21F" else "3FE0FF"
+		for k = 0, 3 do
+			local low, high = at + V(0, -3 + k * 0.85, 0), at + V(0, -2.15 + k * 0.85, 0)
+			local turned = if k % 2 == 0 then 1 else -1
+			bar(belt, "Bolt", low - out * turned, high + out * turned, 0.18, hex, Material.Neon)
+		end
+		torso.ball("Cloud", 1, C(math.sin(a) * 3.2, -2.8, -math.cos(a) * 3.2), "4A34A0")
+	end
+end
+
 Show.outfits = {
 	galaxy = galaxyOutfit,
 	dragon = dragonOutfit,
@@ -618,6 +856,12 @@ Show.outfits = {
 	duck = duckOutfit,
 	octopus = octopusOutfit,
 	dessert = dessertOutfit,
+	frostDragon = plainDragon("3F9CF0", "1F5FC8", "A8D4F8", "BDEBFF", "FF8AD8"),
+	stormDragon = plainDragon("3F2690", "2A1A5E", "FFC21F", "FFC21F", "4FF0FF"),
+	kingDragon = kingOutfit,
+	shark = sharkOutfit,
+	boxRobot = boxRobot,
+	operator = operatorOutfit,
 } :: { [string]: any }
 Show.gear = {
 	galaxyWings = galaxyWings,
@@ -626,6 +870,11 @@ Show.gear = {
 	brushArms = brushArms,
 	candyWings = candyWings,
 	brushTail = brushTail,
+	frostWings = plainWings("8FD4FF", { "2FB4F0", "3F6CE8", "6A4CE8", "A84CE0", "E85AC8" }, "D6F4FF"),
+	stormWings = plainWings("5A35C8", { "2A1A7E", "5A3AD0", "3A2AA0", "7A3AD8", "4A2AB8" }, "FFE93F"),
+	dragonCoil = dragonCoil,
+	babyDragon = babyDragon,
+	crayonRocket = crayonRocket,
 } :: { [string]: any }
 Show.auras = {
 	pencilAura = pencilAura,
@@ -634,6 +883,9 @@ Show.auras = {
 	duckParade = duckParade,
 	rainCloud = rainCloud,
 	doodleAura = doodleAura,
+	dragonRing = dragonRing,
+	eggAura = eggAura,
+	stormAura = stormAura,
 } :: { [string]: any }
 Show.paints = {
 	galaxy = { arm = "33208F", leg = "1C1257", hip = "1C1257", foot = "FFC845", torso = "241868" },
@@ -642,6 +894,12 @@ Show.paints = {
 	duck = { arm = "FFC92A", leg = "FF8A1F", hip = "FFC92A", foot = "2F8CF0", hand = "FFE04A", torso = "FFD21F" },
 	octopus = { arm = "2A2F8F", leg = "3A2288", hip = "3A2288", foot = "F0509E", hand = "FF7AB8", torso = "2A2F8F" },
 	dessert = { arm = "FFD3E2", leg = "FF7A92", hip = "FF5F9A", foot = "7A3A1E", hand = "FFE9F0", torso = "FF5F9A" },
+	frostDragon = { arm = "3F9CF0", leg = "2F86E0", hip = "1F6FD8", foot = "7CC4FA", hand = "7CC4FA", torso = "3F9CF0" },
+	stormDragon = { arm = "3F2690", leg = "33207A", hip = "2A1A5E", foot = "3F2690", hand = "5A35C8", torso = "3F2690" },
+	kingDragon = { arm = "D9203F", leg = "FFE9A0", hip = "B3183F", foot = "B3183F", hand = "FFC83D", torso = "D9203F" },
+	shark = { arm = "2F86E8", leg = "FFB01F", hip = "2F86E8", foot = "2FC98A", hand = "2F86E8", torso = "2F86E8" },
+	boxRobot = { arm = "B8C4DC", leg = "B8C4DC", hip = "D9A05E", foot = "D9A05E", hand = "E02F45", torso = "D9A05E" },
+	operator = { arm = "1E1844", leg = "1E1844", hip = "1E1844", foot = "14102E", hand = "FFF3D6", torso = "1E1844" },
 } :: { [string]: { [string]: string } }
 
 return Show
