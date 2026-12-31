@@ -13,22 +13,21 @@ local Layout = require(Shared.LobbyLayout)
 local Renderer = require(script.Parent.CanvasRenderer)
 local Effects = require(script.Parent.Effects)
 local Sound = require(script.Parent.Sound)
+local Show = require(script.Parent.QuizShow)
 local UI = require(script.Parent.UI)
 local Board = {}
 local Q = Config.Quiz
 -- Pixels per stud: the sheet is always laid out 900 pixels wide.
 local density = 900 / Place.board.w
 
-local medals = { UI.gold, Color3.fromHex("D7DCEA"), Color3.fromHex("F0A873") }
+local medals = Show.medals
 
 type Bubble = { gui: BillboardGui, pill: Frame, text: TextLabel, shown: string }
 local root: Frame? = nil
-local bots: { [number]: BasePart } = {}
 local bubbles: { [number]: Bubble } = {}
 -- What changes while one picture is up: the clock, the clue and the scores.
 local clocks: { (number) -> () } = {}
 local folder: Instance? = nil
-local beam: BasePart? = nil
 local filming = false
 -- Covers the whole glass, notch and home bar included, as the 3D view does. Camera.ViewportSize leaves those out.
 local glass: ScreenGui? = nil
@@ -36,6 +35,9 @@ local glass: ScreenGui? = nil
 local margin = 0
 -- On an upright screen: where the keyboard and answer row start, in pixels of the safe area, while somebody types.
 local ceiling: number? = nil
+-- Where the top edge of the board is on an upright screen.
+local crest = 0
+local scene = ""
 
 local function feet(): Vector3?
 	local character = Players.LocalPlayer.Character
@@ -157,7 +159,7 @@ local function draw(app: any)
 		UI.mark(sheet, "quiz", w / 2 - 95, h * 0.13, 190, UI.lilac)
 		UI.text(
 			sheet,
-			if pulled then T("다음 그림을 준비하고 있어요") else T("이 그림의 제목은 뭘까요?"),
+			if pulled then T("다음 그림 가져오는 중") else T("이 그림 뭘까?"),
 			20,
 			h * 0.52,
 			w - 40,
@@ -168,7 +170,7 @@ local function draw(app: any)
 			sheet,
 			if pulled
 				then T("신고된 그림은 가리고 다시 확인해요.")
-				else T("의자에 앉으면 시작해요. 제목을 가장 먼저 맞히면 1등!"),
+				else T("앉으면 바로 시작! 먼저 맞히면 1등"),
 			20,
 			h * 0.68,
 			w - 40,
@@ -176,6 +178,9 @@ local function draw(app: any)
 			36,
 			UI.muted
 		)
+		if not pulled then
+			UI.text(sheet, T("빈자리엔 봇이 앉아요"), 20, h * 0.8, w - 40, 40, 26, UI.muted)
+		end
 		return
 	end
 	local result = q.phase == "result"
@@ -228,32 +233,13 @@ local function draw(app: any)
 		local tint = if line.place then medals[line.place] or UI.mint else UI.faint
 		local badge = UI.box(slot, 8, 8, 56, tall - 16, tint, 12)
 		UI.text(badge, if line.place then tostring(line.place) else "-", 0, 0, 56, tall - 16, 40)
-		UI.text(slot, if mine then T("나") else line.name, 74, 0, side - 192, tall, 36, nil, true)
+		UI.text(slot, if mine then T("나") else Show.name(line), 74, 0, side - 192, tall, 36, nil, true)
 		local score = if line.place then T("정답!") elseif line.near then line.near .. "%" else "-"
 		local tone = if line.place then Color3.fromHex("007A63") else UI.ink2
 		UI.text(slot, score, side - 116, 0, 108, tall, 36, tone)
 	end
 	if #q.scores == 0 then
-		UI.text(sheet, T("아무도 답하지 않았어요"), x, top + 20, side, row, 32, UI.muted)
-	end
-end
-
--- Where somebody's score floats: over a bot's head or a player's.
-local function head(id: number): BasePart?
-	if id < 0 then
-		return bots[-id]
-	end
-	local p = Players:GetPlayerByUserId(id)
-	local top = p and p.Character and p.Character:FindFirstChild("Head")
-	return if top and top:IsA("BasePart") then top else nil
-end
-
--- The name over a bot, while no score stands there.
-local function label(id: number, on: boolean)
-	local part = if id < 0 then bots[-id] else nil
-	local sign = part and part:FindFirstChild("BotName")
-	if sign and sign:IsA("BillboardGui") then
-		sign.Enabled = on
+		UI.text(sheet, T("아무도 안 썼어요"), x, top + 20, side, row, 32, UI.muted)
 	end
 end
 
@@ -264,7 +250,7 @@ local function float(app: any, live: boolean)
 	local parent = folder
 	if live and parent then
 		for _, line in ipairs(q.scores or {}) do
-			local part = head(line.id)
+			local part = Show.head(line.id)
 			if not part or not (line.near or line.place) then
 				continue
 			end
@@ -273,8 +259,7 @@ local function float(app: any, live: boolean)
 			if not b then
 				local gui = Instance.new("BillboardGui")
 				gui.Name = "QuizScore"
-				-- A bot has its name in the pill, in place of the one over its head.
-				local w = if line.id < 0 then 126 else 60
+				local w = 60
 				gui.Size = UDim2.fromOffset(w + 6, 34)
 				gui.StudsOffsetWorldSpace = Vector3.new(0, 3.6, 0)
 				gui.AlwaysOnTop = true
@@ -285,10 +270,9 @@ local function float(app: any, live: boolean)
 				UI.outline(pill, 2.5)
 				b = { gui = gui, pill = pill, text = UI.text(pill, "", 2, 0, w - 4, 28, 17), shown = "" }
 				bubbles[line.id] = b
-				label(line.id, false)
 			end
 			b.gui.Adornee = part
-			local value = if line.id < 0 then line.name .. " " .. standing(line) else standing(line)
+			local value = standing(line)
 			if b.shown ~= value then
 				b.shown = value
 				b.text.Text = value
@@ -306,43 +290,15 @@ local function float(app: any, live: boolean)
 		if not keep[id] then
 			b.gui:Destroy()
 			bubbles[id] = nil
-			label(id, true)
 		end
 	end
 end
 
--- A column of light on whoever was first.
-local function crown(app: any)
-	if beam then
-		beam:Destroy()
-		beam = nil
-	end
-	local q = app.quizBoard
-	local best = q and q.phase == "result" and q.scores[1]
-	local part = best and best.place == 1 and head(best.id)
-	if not part then
+function Board.receive(app: any, packet: any)
+	if packet.phase == "react" then
+		Show.react(app, folder, packet.id, packet.name, packet.face)
 		return
 	end
-	local light = Instance.new("Part")
-	light.Name = "QuizWinner"
-	light.Shape = Enum.PartType.Cylinder
-	-- A short glow around the head. From the front desks anything taller reaches into the drawing
-	-- when the camera steps back.
-	light.Size = Vector3.new(4, 5, 5)
-	light.CFrame = CFrame.new(part.Position + Vector3.new(0, 2.6, 0)) * CFrame.Angles(0, 0, math.rad(90))
-	light.Color = UI.gold
-	light.Material = Enum.Material.Neon
-	light.Transparency = 0.72
-	light.Anchored = true
-	light.CanCollide = false
-	light.CanQuery = false
-	light.CanTouch = false
-	light.CastShadow = false
-	light.Parent = workspace
-	beam = light
-end
-
-function Board.receive(app: any, packet: any)
 	local before = app.quizBoard
 	local same = before ~= nil and before.token == packet.token
 	if packet.phase == "update" or packet.phase == "guess" then
@@ -360,15 +316,18 @@ function Board.receive(app: any, packet: any)
 		Sound.play(if packet.place then "win" else "pop")
 		return
 	end
-	if not packet.pixels and not packet.hidden and same then
-		packet.pixels = before.pixels
+	if same then
+		packet.sent = before.sent
+		if not packet.pixels and not packet.hidden then
+			packet.pixels = before.pixels
+		end
 	end
 	app.quizBoard = packet
 	if packet.phase == "result" and not packet.mine and not packet.hidden then
 		app.quizStreak = if packet.place == 1 then (app.quizStreak or 0) + 1 else 0
 	end
 	draw(app)
-	crown(app)
+	Show.chatter(app, folder)
 	if packet.phase == "question" and app.state.state == "Lobby" and app.page == "lobby" and onFloor() then
 		Sound.play("slide")
 	end
@@ -393,8 +352,8 @@ local function field(app: any, card: Frame, w: number, q: any, typing: (boolean)
 	box.TextSize = 19
 	box.TextXAlignment = Enum.TextXAlignment.Left
 	box.PlaceholderText = if q.today >= Q.Daily
-		then T("제목을 써 보세요")
-		else T("제목 쓰기 · 1등 ") .. Config.QuizPlaza.First .. T("코인")
+		then T("뭘까?")
+		else T("뭘까? 1등은 ") .. Config.QuizPlaza.First .. T("코인")
 	box.PlaceholderColor3 = UI.muted
 	box.BackgroundTransparency = 1
 	box.ClipsDescendants = true
@@ -422,6 +381,7 @@ local function field(app: any, card: Frame, w: number, q: any, typing: (boolean)
 			return
 		end
 		sent = os.clock()
+		q.sent = value
 		send(app, "guess", q, value)
 	end
 	box.Focused:Connect(function()
@@ -444,6 +404,8 @@ local function field(app: any, card: Frame, w: number, q: any, typing: (boolean)
 		end
 	end)
 	local button = UI.button(card, T("제출"), w - 88, 4, 84, 44, UI.gold, submit)
+	-- An answer that is in can still be changed until the time is up.
+	local caption = button:FindFirstChildOfClass("TextLabel")
 	local tries, done = -1, false
 	local function size(width: number)
 		w = width
@@ -458,6 +420,9 @@ local function field(app: any, card: Frame, w: number, q: any, typing: (boolean)
 			tries = q.tries or 0
 			local value = q.last or q.near
 			pill.Visible = value ~= nil
+			if caption then
+				caption.Text = if value then T("수정") else T("제출")
+			end
 			if value then
 				near.Text = value .. "%"
 				pill.BackgroundColor3 = heat(value)
@@ -475,9 +440,7 @@ local function field(app: any, card: Frame, w: number, q: any, typing: (boolean)
 			pill.Visible = false
 			UI.place(slot, 4, 4, w - 8, 44)
 			slot.BackgroundColor3 = medals[q.place] or UI.mint
-			local cheer = if q.place == 1
-				then T("정답! 내가 1등이에요")
-				else T("정답! ") .. q.place .. T("등이에요")
+			local cheer = if q.place == 1 then T("정답! 내가 1등!") else T("정답! ") .. q.place .. T("등!")
 			UI.text(slot, cheer, 8, 0, w - 24, 44, 22)
 			if not app.settings.reduce then
 				Effects.confetti(card, w / 2, 0, 190)
@@ -526,7 +489,7 @@ local function standings(parent: Instance, q: any): (number, number, number) -> 
 			local line = q.scores[i]
 			row.box.Visible = fits and line ~= nil
 			if line and shown ~= q.scores then
-				row.name.Text = if line.id == Players.LocalPlayer.UserId then T("나") else line.name
+				row.name.Text = if line.id == Players.LocalPlayer.UserId then T("나") else Show.name(line)
 				row.score.Text = standing(line)
 				row.box.BackgroundColor3 = if line.place
 					then medals[line.place] or UI.mint
@@ -559,6 +522,9 @@ function Board.strip(app: any, layout: any, down: number, menus: { GuiObject }):
 	local refresh: (() -> ())? = nil
 	local ranks: ((number, number, number) -> ())? = nil
 	local bars: { (number) -> () } = {}
+	local overlay: ((boolean) -> ())? = nil
+	local chips: ((any) -> ())? = nil
+	local countdown: ((boolean, number) -> ())? = nil
 	local place: () -> () = function() end
 	local cover: () -> boolean = sheetInView
 	local filmed = false
@@ -575,6 +541,8 @@ function Board.strip(app: any, layout: any, down: number, menus: { GuiObject }):
 		end
 	)
 	join.Visible = false
+	local note = UI.text(join, T("빈자리엔 봇이 앉아요"), -20, 50, 230, 18, 13, UI.white)
+	UI.sticker(note, 2)
 	-- Typing on the glass covers the lower half. If the keyboard never says where it starts, take a little over half.
 	local function edge(): number
 		local whole = app.h + layout.rise
@@ -602,6 +570,7 @@ function Board.strip(app: any, layout: any, down: number, menus: { GuiObject }):
 	local function build(q: any)
 		holder:ClearAllChildren()
 		peek, refresh, ranks, writing = nil, nil, nil, false
+		overlay, chips, countdown = nil, nil, nil
 		table.clear(bars)
 		local asking = q ~= nil and q.phase == "question"
 		local open = asking and not q.mine and not q.hidden
@@ -621,7 +590,7 @@ function Board.strip(app: any, layout: any, down: number, menus: { GuiObject }):
 		local flag: TextButton? = nil
 		if real and asking then
 			-- Out of the way of the answer, at the edge of the screen.
-			flag = UI.button(holder, T("신고"), app.w - 66, a.y - 54, 58, 44, UI.white, report)
+			flag = UI.button(holder, T("신고"), 8, a.y - 54, 58, 44, UI.white, report)
 		elseif like then
 			right -= 60
 			UI.button(card, T("신고"), right, 4, 60, 44, UI.white, report)
@@ -694,14 +663,61 @@ function Board.strip(app: any, layout: any, down: number, menus: { GuiObject }):
 				end)
 			end)
 		end
+		local side: Frame? = nil
+		if q ~= nil and (asking or q.phase == "result") then
+			-- Three faces to react with. Upright they share a row with the people who have answered.
+			side = UI.box(holder, 0, 0, app.w, app.h, nil)
+			local tray = UI.box(side, app.w - 218, if layout.tall then a.y - 92 else a.y - 190, 210, 34, nil)
+			app.quizTray = tray
+			if layout.tall then
+				Show.reactions(app, side, app.w - 148, a.y - 54, true)
+			else
+				Show.reactions(app, side, app.w - 52, a.y - 150, false)
+			end
+		end
 		if asking then
 			ranks = standings(holder, q)
+			if layout.tall then
+				chips = Show.turnedIn(side :: Frame, 72, a.y - 52, app.w - 148 - 72 - 8)
+			end
+			local pill = UI.box(holder, app.w / 2 - 92, 0, 184, 38, UI.ink, 19)
+			UI.outline(pill, 2.5, UI.gold)
+			local words = UI.text(pill, "", 8, 0, 168, 38, 20, UI.white)
+			local opening = false
+			-- The time in words over the board. Once somebody is right it counts down to the answers.
+			countdown = function(on, left)
+				if q.bell == nil then
+					q.bell = q.deadline
+				end
+				local soon = q.deadline < q.bell - 0.05
+				local y = if filming and layout.tall then crest - 46 elseif soon and not writing then a.y - 44 else -999
+				pill.Visible = on and (soon or layout.tall) and y > -20 and not (writing and y < 0)
+				if not pill.Visible then
+					return
+				end
+				pill.Position = UDim2.fromOffset(app.w / 2 - 92, y)
+				words.Text = if soon
+					then string.format(T("공개까지 %.1f초"), left)
+					else string.format(T("남은 시간 %d초"), math.ceil(left))
+				if soon and not opening then
+					opening = true
+					pill.BackgroundColor3 = Color3.fromHex("E4572E")
+					if not app.settings.reduce then
+						Effects.pop(pill, 0.7)
+					end
+				end
+			end
+		elseif q ~= nil and q.phase == "result" and not q.hidden then
+			dock.ZIndex = 5
+			overlay = Show.hud(app, q, holder, if layout.tall then a.y - 92 else a.y - 4, layout.rise)
 		end
 		local typed: string? = nil
 		-- The board spans an upright screen, which is as large as two halves get. A square still shows larger by itself.
 		local function covered(): boolean
-			if filming and layout.tall then
-				return wide or not asking
+			if filming and not asking then
+				return true
+			elseif filming and layout.tall then
+				return wide
 			end
 			return sheetInView()
 		end
@@ -730,6 +746,9 @@ function Board.strip(app: any, layout: any, down: number, menus: { GuiObject }):
 			holder.ZIndex = if writing then 30 else 1
 			if flag then
 				flag.Visible = not writing
+			end
+			if side then
+				side.Visible = not writing
 			end
 			if fit and q.pixels and not onBoard then
 				-- Drawn once for each height of the keyboard.
@@ -812,11 +831,21 @@ function Board.strip(app: any, layout: any, down: number, menus: { GuiObject }):
 		end
 		if not q or q.phase == "idle" or q.phase == "pulled" then
 			mark.Text, badge.BackgroundColor3 = "?", UI.lilac
-			say(T("그림을 고르고 있어요"))
-			tip.Text = T("곧 큰 종이에 그림이 나와요.")
+			say(T("그림 고르는 중"))
+			tip.Text = T("잠깐만!")
 			return true
 		end
-		local left = math.max(0, math.ceil(q.deadline - workspace:GetServerTimeNow()))
+		local exact = math.max(0, q.deadline - workspace:GetServerTimeNow())
+		local left = math.ceil(exact)
+		if overlay then
+			overlay(filming)
+		end
+		if chips then
+			chips(q.scores)
+		end
+		if countdown then
+			countdown(true, exact)
+		end
 		if q.phase == "question" then
 			mark.Text = tostring(left)
 			badge.BackgroundColor3 = if left <= 5 then UI.coral else UI.gold
@@ -828,11 +857,11 @@ function Board.strip(app: any, layout: any, down: number, menus: { GuiObject }):
 				ranks(6, 4, if filming and not writing then math.min(margin - 14, 170) else 0)
 			end
 			if q.mine then
-				say(T("내가 그린 그림이에요!"))
-				tip.Text = T("누가 맞힐지 지켜봐요.")
+				say(T("내 그림이다!"))
+				tip.Text = T("누가 맞힐까?")
 			elseif q.hidden then
-				say(T("이 그림은 볼 수 없어요"))
-				tip.Text = left .. T("초 뒤 다음으로 넘어가요.")
+				say(T("볼 수 없는 그림"))
+				tip.Text = left .. T("초 뒤 다음 그림")
 			elseif left ~= lastCount and left <= 3 and left > 0 and not q.place then
 				Sound.play("count")
 			end
@@ -841,20 +870,18 @@ function Board.strip(app: any, layout: any, down: number, menus: { GuiObject }):
 			badge.BackgroundColor3 = if q.place then medals[q.place] or UI.mint else UI.faint
 			local first = q.scores[1]
 			local own = if q.mine
-				then T("내가 그린 그림이에요!")
+				then T("내 그림이다!")
 				elseif q.place == 1 then (if (app.quizStreak or 0) > 1
 					then app.quizStreak .. T("연속 1등!")
 					else T("1등!")) .. (if q.paid > 0 then "  +" .. q.paid .. T("코인") else "")
 				elseif q.place then q.place .. T("등!")
-				elseif q.near then (if q.near >= 75 then T("아까워요! ") else T("가장 비슷한 답 "))
-					.. q.near
-					.. "%"
-				else T("다음 문제에 도전해 보세요")
-			local other = if q.place ~= 1 and first and first.place then T("1등은 ") .. first.name else ""
+				elseif q.near then (if q.near >= 75 then T("아깝다! ") else T("최고 ")) .. q.near .. "%"
+				else T("다음 판엔 꼭!")
+			local other = if q.place ~= 1 and first and first.place then T("1등은 ") .. Show.name(first) else ""
 			-- From a desk the answer is in big letters on the board already.
 			say(if filming then own else T("정답은 ") .. Topics[q.answer])
 			tip.Text = if filming
-				then (if other == "" then T("곧 다음 그림이 나와요") else other)
+				then (if other == "" then T("다음 그림 가자!") else other)
 				elseif other == "" then own
 				else own .. "  ·  " .. other
 		end
@@ -879,6 +906,7 @@ local function film(app: any, step: number)
 	if not want then
 		if filming then
 			filming = false
+			scene = ""
 			camera.FieldOfView = 70
 			-- With a page open the page has the camera, and gives it back itself.
 			local plaza = app.state.state == "Lobby" or app.state.state == "Queued"
@@ -904,23 +932,40 @@ local function film(app: any, step: number)
 	-- then back to the board for the ranking.
 	local screen = if glass and glass.AbsoluteSize.Y > 1 then glass.AbsoluteSize else camera.ViewportSize
 	local inset = if glass then app.root.AbsolutePosition.Y - glass.AbsolutePosition.Y else screen.Y - app.h
+	-- After a question the show has the camera first. Each part of it starts with a cut, as on television.
+	if not app.settings.reduce and not q.hidden then
+		local part, at, look = Show.camera(q, screen.X / screen.Y)
+		if q.phase ~= "result" then
+			part = ""
+		end
+		if scene ~= part then
+			fresh = true
+			scene = part
+		end
+		if at and look then
+			local goal = CFrame.lookAt(at, look)
+			margin = 0
+			camera.FieldOfView = 70
+			camera.CFrame = if fresh then goal else camera.CFrame:Lerp(goal, 1 - math.exp(-6 * step))
+			return
+		end
+	end
 	if screen.X < screen.Y then
 		-- Upright: the board across the top half with the desks under it, higher while the keyboard is up.
 		local tall = screen.X * (Place.board.h + 5) / (Place.board.w + 4)
+		local across = Place.within(seat.Position.X, seat.Position.Z)
 		local middle = math.min(screen.Y * 0.38, (ceiling or math.huge) + inset - 6 - tall / 2)
 		middle = math.max(middle, inset + 4 + tall / 2)
-		local at, look, view = Place.upright(screen.X / screen.Y, middle / screen.Y)
+		local at, look, view = Place.upright(screen.X / screen.Y, middle / screen.Y, across)
 		local goal = CFrame.lookAt(at, look)
 		margin = 0
+		crest = middle - tall / 2 - inset
 		camera.FieldOfView = view
 		camera.CFrame = if fresh or app.settings.reduce then goal else camera.CFrame:Lerp(goal, 1 - math.exp(-7 * step))
 		return
 	end
 	camera.FieldOfView = 70
-	local left = q.deadline - workspace:GetServerTimeNow()
-	local party = q.phase == "result" and left > q.duration - 2.6 and not app.settings.reduce
-	local at, look, share =
-		Place.camera(screen.X / screen.Y, 2 / screen.Y, (screen.Y - inset - app.h + 74) / screen.Y, party)
+	local at, look, share = Place.camera(screen.X / screen.Y, 2 / screen.Y, (screen.Y - inset - app.h + 74) / screen.Y)
 	margin = (app.w - screen.X * share) / 2
 	local goal = CFrame.lookAt(at, look)
 	camera.CFrame = if fresh or app.settings.reduce then goal else camera.CFrame:Lerp(goal, 1 - math.exp(-7 * step))
@@ -948,7 +993,7 @@ function Board.start(app: any, parent: Instance)
 	local function addBot(part: Instance)
 		local index = part:GetAttribute("Bot")
 		if part:IsA("BasePart") and type(index) == "number" then
-			bots[index] = part
+			Show.friend(index, part)
 		end
 	end
 	folder = parent
@@ -975,8 +1020,11 @@ function Board.start(app: any, parent: Instance)
 		local idle = app.state.state == "Lobby" and app.page == "lobby"
 		local spot = feet()
 		-- Whoever stands around sees the sheet through these, so during a question they are for the desks.
-		local clear = q ~= nil and q.phase == "question" and not atDesk()
-		float(app, live and idle and not clear and spot ~= nil and Place.distance(spot.X, spot.Z) < Place.near)
+		-- Afterwards the answers stand on the desks.
+		local clear = q ~= nil and (q.phase ~= "question" or not atDesk())
+		local near = idle and spot ~= nil and Place.distance(spot.X, spot.Z) < Place.near
+		float(app, live and near and not clear)
+		Show.step(app, near)
 		if live then
 			local left = math.max(0, q.deadline - workspace:GetServerTimeNow())
 			for _, tick in ipairs(clocks) do

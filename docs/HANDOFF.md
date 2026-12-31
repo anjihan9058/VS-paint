@@ -29,11 +29,16 @@
 
 ## 현재 상태
 
+2027-01-01 05:57:03 KST · `claude/project-thread-3e5h3w` · 기준 `9bc6a24` · [#32](https://github.com/anjihan9058/VS-paint/pull/32)
+
+- 퀴즈 광장의 답 공개, 무대, 순위표는 `QuizShow`가 만든다. 단계는 서버가 보낸 결과 마감 시각으로 계산하고 길이는 `Config.QuizPlaza`의 `Reveal`, `Stage`, `Result`, `Missed`에 있다. Studio에서 확인할 것: 정답자 아바타가 앉은 자세로 복제되지 않고 서서 환호하는지(R6와 R15), 봇이 책상을 옮길 때 머리와 팔이 따라가는지, 문제에서 결과로 넘어갈 때 카메라가 한 번만 바뀌는지, 휴대폰에서 느려지지 않는지.
+- 사람 2명 이상으로 답판의 %, 표정과 누적 점수가 서로에게 보이는지 본다.
+
+## 이전 점검
+
 2027-01-01 05:10:20 KST · `claude/project-thread-qqroli` · 기준 `0180677` · [#26](https://github.com/anjihan9058/VS-paint/pull/26)
 
 - 로비 위쪽 버튼은 `LobbyController`의 `topMenu`에 있다. 펼친 칸의 이름은 `app.drawer`에 남고, 다른 화면을 열거나 대기를 시작하면 비운다. Studio에서 퀴즈와 메뉴를 열고 광장을 눌러 닫히는지, 책상에 앉으면 사라지는지 본다.
-
-## 이전 점검
 
 2027-01-01 05:01:49 KST · `claude/project-thread-3e5h3w` · 기준 `0180677` · [#22](https://github.com/anjihan9058/VS-paint/pull/22)
 

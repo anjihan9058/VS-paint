@@ -7,7 +7,6 @@ local shared = game:GetService("ReplicatedStorage"):WaitForChild("HalfDraw")
 local Config = require(shared.Config)
 local Place = require(shared.QuizPlaza)
 local Theme = require(shared.TopicRules)
-local Artist = require(shared.BotArtist)
 local Net = require(script.Parent.Network)
 local Profile = require(script.Parent.ProfileService)
 local Accounts = require(script.Parent.Accounts)
@@ -26,6 +25,10 @@ local moved: { [Player]: number } = {}
 local told: { [Player]: string } = {}
 local pictured: { [Player]: string } = {}
 local posts: { number } = {}
+-- Points of everybody who is still here, and the number of questions since somebody came.
+local totals: { [number]: number } = {}
+local round = 0
+local felt: { [Player]: number } = {}
 -- An answer sent on the last tick still counts.
 local grace = 0.4
 
@@ -74,6 +77,9 @@ local function scores(show: any): { any }
 	local list = {}
 	for id, entry in pairs(show.entries) do
 		table.insert(list, { id = id, name = entry.name, near = entry.near, place = entry.place })
+		if show.phase == "result" then
+			list[#list].gain, list[#list].total = entry.gain or 0, totals[id] or 0
+		end
 	end
 	table.sort(list, function(a, b)
 		if a.place or b.place then
@@ -102,6 +108,8 @@ local function view(show: any, p: Player): any
 		mode = show.mode,
 		mine = show.row ~= nil and table.find(show.row.owners, p.UserId) ~= nil,
 		hidden = hidden,
+		round = show.round,
+		right = show.right,
 		today = Rules.today(Profile.get(p.UserId), Rules.day(os.time())),
 		scores = show.scores,
 		near = if own then own.near else nil,
@@ -181,9 +189,9 @@ local function fill(show: any)
 			people += 1
 		end
 	end
-	local want = math.clamp(P.Fill - people, 0, #Artist.names)
+	local want = math.clamp(P.Fill - people, 0, #Plaza.names)
 	local places = {}
-	for i = 1, #Artist.names do
+	for i = 1, #Plaza.names do
 		places[i] = 0
 	end
 	local function free(desk: number): boolean
@@ -202,8 +210,9 @@ local function fill(show: any)
 			end
 		end
 		if places[i] > 0 then
-			show.entries[-i] = { name = Artist.names[i] }
-			show.bots[i] = Rules.warm(show.duration, roll)
+			show.entries[-i] = { name = Plaza.names[i] }
+			-- Now and then somebody has no idea and writes nothing.
+			show.bots[i] = if roll(9) == 9 then {} else Rules.warm(show.duration, roll)
 		end
 	end
 	posts = places
@@ -231,6 +240,29 @@ local function tick(show: any)
 			show.entries[-i].near = step.near
 			show.changed = true
 		end
+	end
+	-- Never before a person: the coins and the first place are theirs.
+	local late = show.late
+	if late and clock() >= late.at then
+		show.late = nil
+		show.right += 1
+		local entry = show.entries[late.id]
+		entry.near, entry.place = 100, show.right
+		show.changed = true
+	end
+end
+
+-- Whoever fills a seat may get it as well, a moment after the first person did.
+local function follow(show: any, room: number)
+	local best = nil
+	for i in pairs(show.bots) do
+		local entry = show.entries[-i]
+		if not best or (entry.near or 0) > (show.entries[best].near or 0) then
+			best = -i
+		end
+	end
+	if best and roll(100) <= P.Follow then
+		show.late = { id = best, at = clock() + room * (0.3 + roll(50) / 100) }
 	end
 end
 
@@ -261,6 +293,7 @@ local function guess(show: any, p: Player, value: any)
 	if near == 100 then
 		show.right += 1
 		own.place = show.right
+		local opened = show.first == nil
 		show.first = show.first or p
 		-- The rest get a last chance to finish what they are typing. With nobody left to wait for, the answer comes up.
 		local waiting = false
@@ -268,7 +301,10 @@ local function guess(show: any, p: Player, value: any)
 			local entry = show.entries[other.UserId]
 			waiting = waiting or (entry ~= nil and not entry.place)
 		end
-		show.deadline = math.min(show.deadline, stamp + (if waiting then P.Hurry else 1))
+		show.deadline = math.min(show.deadline, stamp + (if waiting then P.Hurry else 2))
+		if opened then
+			follow(show, show.deadline - stamp)
+		end
 	end
 	show.changed = true
 	Net.send(p, "QuizBoard", {
@@ -278,6 +314,17 @@ local function guess(show: any, p: Player, value: any)
 		best = own.near,
 		place = own.place,
 	})
+end
+
+-- Points for the ranking between questions. They are worth nothing else and are gone when somebody leaves.
+local function count(show: any)
+	for id, entry in pairs(show.entries) do
+		entry.gain = if entry.place
+			then P.Points[entry.place] or P.Later
+			elseif (entry.near or 0) >= P.CloseNear then P.Close
+			else 0
+		totals[id] = (totals[id] or 0) + entry.gain
+	end
 end
 
 local function judge(show: any)
@@ -358,6 +405,8 @@ local function cycle()
 	end
 	if not next(viewers) then
 		current = nil
+		table.clear(totals)
+		round = 0
 		sync()
 		task.wait(0.5)
 		return
@@ -367,6 +416,7 @@ local function cycle()
 	if #recent > Q.Count * 2 then
 		table.remove(recent, 1)
 	end
+	round += 1
 	local topic = art.topic
 	local duration = math.max(P.Seconds, Rules.seconds(topic))
 	local bell = clock() + duration
@@ -374,6 +424,7 @@ local function cycle()
 		phase = "question",
 		token = HttpService:GenerateGUID(false),
 		topic = topic,
+		round = round,
 		stage = 0,
 		duration = duration,
 		-- `deadline` moves closer once somebody is right. Clues and bots go by the first plan.
@@ -397,10 +448,11 @@ local function cycle()
 	current = show
 	if hold(show, grace) then
 		judge(show)
+		count(show)
 		show.phase = "result"
 		show.changed = true
-		show.duration = P.Result
-		show.deadline = clock() + P.Result
+		show.duration = if show.right > 0 then P.Result else P.Missed
+		show.deadline = clock() + show.duration
 		hold(show, 0)
 		task.spawn(settle, show)
 	end
@@ -441,9 +493,37 @@ local function visit(p: Player)
 	p.Character:PivotTo(CFrame.lookAt(Vector3.new(x, 4, z), Vector3.new(fx, 4, fz)))
 end
 
+-- One of three faces for everybody nearby to see. Only its number travels.
+local function react(p: Player, face: any)
+	local entry = current and current.entries[p.UserId]
+	if
+		type(face) ~= "number"
+		or face % 1 ~= 0
+		or face < 1
+		or face > Place.faces
+		or not entry
+		or not crowd(Place.radius)[p]
+	then
+		return
+	end
+	if felt[p] and clock() - felt[p] < P.React then
+		return
+	end
+	felt[p] = clock()
+	for other in pairs(told) do
+		local mine = Profile.get(other.UserId)
+		if mine and not mine.blocked[tostring(p.UserId)] then
+			Net.send(other, "QuizBoard", { phase = "react", id = p.UserId, name = entry.name, face = face })
+		end
+	end
+end
+
 local function act(p: Player, action: any, key: any, value: any)
 	if action == "visit" then
 		visit(p)
+		return
+	elseif action == "react" then
+		react(p, key)
 		return
 	end
 	local show = current
@@ -488,6 +568,8 @@ function Board.start()
 		told[p] = nil
 		pictured[p] = nil
 		moved[p] = nil
+		felt[p] = nil
+		totals[p.UserId] = nil
 	end)
 	task.spawn(function()
 		while true do
