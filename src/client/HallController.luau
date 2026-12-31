@@ -129,7 +129,7 @@ function Hall.mount(app: any): any
 			rank = i
 		end
 	end
-	local tabW = (side - 36) / 2
+	local tabW = (side - 46) / 3
 	for i, title in ipairs({ "이번 주", "역대 누적" }) do
 		local selected = (i == 1) == weekly
 		UI.button(
@@ -147,6 +147,10 @@ function Hall.mount(app: any): any
 			if i == 1 then "star" else "trophy"
 		)
 	end
+	UI.button(panel, "그림", 13 + 2 * (tabW + 10), 70 + extra, tabW, 44, UI.lilac, function()
+		app.piece = nil
+		app.open("piece")
+	end, "works")
 	local personal = if rank then "내 순위 " .. rank .. "위" else "내 추천 " .. score .. "개"
 	local goal = if rank
 		then "추천 " .. score .. "개"

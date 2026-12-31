@@ -399,9 +399,9 @@ function Props.landscape()
 	-- A few round trees frame the lobby. The lawn around the floor stays open.
 	for i, spot in ipairs({
 		{ -152, -8 },
-		{ 142, 44 },
+		{ 157, 40 },
 		{ -108, 100 },
-		{ 116, 92 },
+		{ 100, 104 },
 		{ -78, 122 },
 		{ 80, 122 },
 		{ -122, -34 },

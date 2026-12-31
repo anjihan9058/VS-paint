@@ -1,5 +1,6 @@
 --!strict
 -- The Hall of Fame: stairs, terrace, a temple on pencil columns, the winners' podium and two boards.
+-- What hangs inside, the second floor and its stairs are in PlazaGallery.
 local Build = require(script.Parent.Build)
 local Hall = {}
 local V = Vector3.new
@@ -12,6 +13,8 @@ local ink, paper, gold, coral, mint = "34304F", "FFF4DA", "FFC845", "FF7A59", "4
 local sky, lilac, pink = "5AA9F7", "B48CF2", "FF8FB8"
 local stone, trim, navy = "EFE3CB", "FFF8E8", "2E2B52"
 local carpet, velvet = "D23F5B", "A92F49"
+-- Everything above the ground floor stands this much higher than on a hall of one floor.
+local lift = 8
 
 -- The cat statue is pixel art given depth.
 local cat = {
@@ -127,16 +130,17 @@ local function column(base: CFrame, hex: string, dark: string)
 	disc("Eraser", base * C(0, 1.8, 0), 5.3, 1.3, "FF9FB2", true)
 	disc("Ferrule", base * C(0, 2.9, 0), 5.5, 1.1, "FFD36B", false, Material.Metal)
 	disc("FerruleBand", base * C(0, 2.9, 0), 5.7, 0.3, "D99A2B", false, Material.Metal)
-	disc("Column", base * C(0, 10.4, 0), 4.9, 14, hex, true)
+	disc("Column", base * C(0, 10.4 + lift / 2, 0), 4.9, 14 + lift, hex, true)
 	-- Six dark ridges read as the edges of a pencil.
 	for i = 0, 5 do
 		local turn = CFrame.Angles(0, i * math.pi / 3 + 0.3, 0)
-		part("Ridge", V(0.45, 14, 0.3), base * turn * C(0, 10.4, 2.4), dark)
+		part("Ridge", V(0.45, 14 + lift, 0.3), base * turn * C(0, 10.4 + lift / 2, 2.4), dark)
 	end
-	Build.cone("PencilWood", base * C(0, 17.4, 0), 4.9, 1.9, 3, "F0CC98", 3.5)
-	disc("PencilLead", base * C(0, 19.5, 0), 3.5, 0.6, hex)
-	part("Capital", V(6.6, 1.2, 6.6), base * C(0, 20.4, 0), trim, true)
-	part("CapitalGold", V(7, 0.35, 7), base * C(0, 19.7, 0), gold, false, Material.Metal)
+	local top = base * C(0, lift, 0)
+	Build.cone("PencilWood", top * C(0, 17.4, 0), 4.9, 1.9, 3, "F0CC98", 3.5)
+	disc("PencilLead", top * C(0, 19.5, 0), 3.5, 0.6, hex)
+	part("Capital", V(6.6, 1.2, 6.6), top * C(0, 20.4, 0), trim, true)
+	part("CapitalGold", V(7, 0.35, 7), top * C(0, 19.7, 0), gold, false, Material.Metal)
 end
 
 local function temple()
@@ -155,11 +159,11 @@ local function temple()
 		column(C(x, 8, -73.4), tint[1], tint[2])
 	end
 	-- Hall behind the columns.
-	part("BackWall", V(76, 21, 1.4), C(0, 18.5, -106), navy, true)
+	part("BackWall", V(76, 21 + lift, 1.4), C(0, 18.5 + lift / 2, -106), navy, true)
 	for _, side in ipairs({ -1, 1 }) do
-		part("SideWall", V(1.4, 21, 28), C(side * 37.4, 18.5, -92), stone, true, Material.Limestone)
+		part("SideWall", V(1.4, 21 + lift, 28), C(side * 37.4, 18.5 + lift / 2, -92), stone, true, Material.Limestone)
 		for i = 0, 2 do
-			local spot = C(side * 38.2, 19, -83 - i * 9) * CFrame.Angles(0, side * math.pi / 2, 0)
+			local spot = C(side * 38.2, 19 + lift / 2, -83 - i * 9) * CFrame.Angles(0, side * math.pi / 2, 0)
 			part("WindowEdge", V(5.2, 12, 0.4), spot, gold)
 			local glass = part("Window", V(4.2, 11, 0.5), spot, ({ sky, lilac, pink })[i + 1])
 			glass.Material = Material.Neon
@@ -167,19 +171,19 @@ local function temple()
 		end
 	end
 	-- Entablature.
-	part("Architrave", V(80, 1.6, 40), C(0, 29.8, -88.4), trim, true)
-	part("Frieze", V(77, 7, 37.4), C(0, 34.1, -88.4), navy, true)
-	part("FriezeLine", V(77.6, 0.5, 38), C(0, 31, -88.4), gold, false, Material.Metal)
-	part("Cornice", V(82, 1.2, 41.6), C(0, 38.2, -88.4), trim, true)
-	part("CorniceLine", V(80.4, 0.5, 40), C(0, 37.4, -88.4), gold, false, Material.Metal)
-	local face = part("HallSign", V(56, 6.2, 0.4), C(0, 34.2, -69.6), navy)
+	part("Architrave", V(80, 1.6, 40), C(0, 29.8 + lift, -88.4), trim, true)
+	part("Frieze", V(77, 7, 37.4), C(0, 34.1 + lift, -88.4), navy, true)
+	part("FriezeLine", V(77.6, 0.5, 38), C(0, 31 + lift, -88.4), gold, false, Material.Metal)
+	part("Cornice", V(82, 1.2, 41.6), C(0, 38.2 + lift, -88.4), trim, true)
+	part("CorniceLine", V(80.4, 0.5, 40), C(0, 37.4 + lift, -88.4), gold, false, Material.Metal)
+	local face = part("HallSign", V(56, 6.2, 0.4), C(0, 34.2 + lift, -69.6), navy)
 	Build.label(face, Back, "명예의 전당", "FFD75E", 0.02)
 	for _, side in ipairs({ -1, 1 }) do
 		for i = 0, 1 do
 			local star = part(
 				"Star",
 				V(2.4, 2.4, 0.5),
-				C(side * (31.5 + i * 4.2), 34.2, -69.5) * CFrame.Angles(0, 0, rad(45)),
+				C(side * (31.5 + i * 4.2), 34.2 + lift, -69.5) * CFrame.Angles(0, 0, rad(45)),
 				gold,
 				false,
 				Material.Metal
@@ -188,12 +192,12 @@ local function temple()
 		end
 	end
 	-- Pediment and roof.
-	local eave = C(0, 38.8, -88.4)
+	local eave = C(0, 38.8 + lift, -88.4)
 	Build.gable("Pediment", eave, 80, 14, 38, "FBEFD4")
 	Build.roof(eave, 84, 14.7, 41, 1.3, coral, sky, trim)
 	Build.pixels(
 		"Crest",
-		C(0, 39.8, -69.2),
+		C(0, 39.8 + lift, -69.2),
 		{
 			".##......##.",
 			".#a#....#b#.",
@@ -215,18 +219,18 @@ local function temple()
 		-- Laurel leaves on both sides of the crest.
 		for i = 0, 6 do
 			local a = rad(18 + i * 21)
-			local spot = C(side * math.sin(a) * 8.6, 45 - math.cos(a) * 6, -69.2)
+			local spot = C(side * math.sin(a) * 8.6, 45 + lift - math.cos(a) * 6, -69.2)
 			local leaf = blob("Laurel", spot * CFrame.Angles(0, 0, side * (a + 0.5)), V(1, 2.6, 0.6), gold)
 			leaf.Material = Material.Metal
 		end
-		ball("RoofBall", C(side * 41, 40.6, -68.6), 2.6, gold, Material.Metal)
+		ball("RoofBall", C(side * 41, 40.6 + lift, -68.6), 2.6, gold, Material.Metal)
 	end
 	-- Falling stars fill the corners of the pediment.
 	for _, side in ipairs({ -1, 1 }) do
 		for i, spot in ipairs({ { 14, 43.4, 3.2 }, { 20, 42, 2.4 }, { 25.6, 41, 1.8 } }) do
 			Build.pixels(
 				"GableStar",
-				C(side * spot[1], spot[2] - spot[3] / 2, -69.2),
+				C(side * spot[1], spot[2] + lift - spot[3] / 2, -69.2),
 				{ "...#...", "...#...", "#######", ".#####.", "..###..", ".##.##.", ".#...#." },
 				spot[3] / 6,
 				{ ["#"] = if side < 0 then "FF9A52" else "76B4FF" },
@@ -236,7 +240,7 @@ local function temple()
 			)
 		end
 		-- Long banners hang between the outer columns.
-		local cloth = C(side * 26.4, 21.4, -72.6)
+		local cloth = C(side * 26.4, 21.4 + lift, -72.6)
 		local hex = if side < 0 then coral else sky
 		part("Banner", V(6.2, 13, 0.2), cloth, hex, false, Material.Fabric)
 		part("BannerTrim", V(6.2, 0.9, 0.26), cloth * C(0, -6, 0), gold)
@@ -263,8 +267,8 @@ local function temple()
 		)
 	end
 	-- The mascot watches from the ridge.
-	disc("CatFoot", C(0, 55.2, -76), 7.4, 1.4, trim, true)
-	Build.pixels("Mascot", C(0, 55.8, -76), cat, 0.56, fur, function(row)
+	disc("CatFoot", C(0, 55.2 + lift, -76), 7.4, 1.4, trim, true)
+	Build.pixels("Mascot", C(0, 55.8 + lift, -76), cat, 0.56, fur, function(row)
 		return if row >= 5 and row <= 11 then 3.6 else 2.7
 	end)
 end
@@ -306,7 +310,7 @@ local function relic()
 		spread = 180,
 		glow = 0.9,
 	})
-	-- Four framed emblems on the back wall: heart, star, brush and crown.
+	-- Four emblems on the back wall, one over each picture of the week: heart, star, brush and crown.
 	local emblems = {
 		{ hex = coral, rows = { ".##.##.", "#######", "#######", ".#####.", "..###..", "...#..." } },
 		{ hex = gold, rows = { "...#...", "...#...", "#######", ".#####.", "..###..", ".##.##.", ".#...#." } },
@@ -314,17 +318,15 @@ local function relic()
 		{ hex = lilac, rows = { "#..#..#", "##.#.##", "#######", "#######", "#######", "#######" } },
 	}
 	for i, emblem in ipairs(emblems) do
-		local spot = C(({ -28, -14.5, 14.5, 28 })[i], 18.6, -105.2)
-		part("EmblemFrame", V(10.4, 12.4, 0.5), spot, gold, false, Material.Metal)
-		part("EmblemBack", V(9.2, 11.2, 0.6), spot, "413C6B")
+		local spot = C(({ -23.2, -13, 13, 23.2 })[i], 18.5, -105.2)
 		local strips = Build.pixels(
 			"Emblem",
-			spot * C(0, -3.2, 0.5),
+			spot * C(0, -0.9, 0.2),
 			emblem.rows,
-			1.06,
+			0.31,
 			{ ["#"] = emblem.hex },
 			function()
-				return 0.7
+				return 0.4
 			end
 		)
 		for _, p in ipairs(strips) do
@@ -334,7 +336,7 @@ local function relic()
 	end
 	for x = -4, 4 do
 		for z = 0, 2 do
-			local spot = C(x * 7.6 + z * 2, 28.9, -80 - z * 9) * CFrame.Angles(0, rad(45), 0)
+			local spot = C(x * 7.6 + z * 2, 28.9 + lift, -80 - z * 9) * CFrame.Angles(0, rad(45), 0)
 			part("CeilingStar", V(0.9, 0.2, 0.9), spot, "FFE7A8", false, Material.Neon)
 		end
 	end

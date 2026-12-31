@@ -31,6 +31,7 @@ local Trail = require(script.Parent.TrailController)
 local Peek = require(script.Parent.PeekController)
 local Guide = require(script.Parent.GuideController)
 local QuizBoard = require(script.Parent.QuizBoardController)
+local Exhibit = require(script.Parent.ExhibitController)
 local Arrival = require(script.Parent.ArrivalController)
 
 for _, name in ipairs({
@@ -126,16 +127,18 @@ function app.confirm(title: string, action: () -> ())
 	cover.ZIndex = 40
 	cover.Name = "Confirmation"
 	local w = math.min(400, app.w - 30)
+	-- Consent has to be readable, so a long question gets a taller card instead of tiny letters.
+	local extra = if (utf8.len(title) or 0) > 48 then 32 else 0
 	-- The cover bleeds past the safe area, so centre on the cover itself.
-	local x, y = (cover.Size.X.Offset - w) / 2, (cover.Size.Y.Offset - 158) / 2
-	local panel = UI.card(cover, x, y, w, 158, UI.paper, 22)
-	local prompt = UI.text(panel, title, 14, 14, w - 28, 62, 21)
+	local x, y = (cover.Size.X.Offset - w) / 2, (cover.Size.Y.Offset - 158 - extra) / 2
+	local panel = UI.card(cover, x, y, w, 158 + extra, UI.paper, 22)
+	local prompt = UI.text(panel, title, 14, 14, w - 28, 62 + extra, 21)
 	prompt.TextWrapped = true
-	UI.fit(prompt, 18)
-	UI.button(panel, "취소", 16, 90, w / 2 - 22, 50, UI.white, function()
+	UI.fit(prompt, if extra > 0 then 16 else 18)
+	UI.button(panel, "취소", 16, 90 + extra, w / 2 - 22, 50, UI.white, function()
 		cover:Destroy()
 	end)
-	UI.button(panel, "확인", w / 2 + 6, 90, w / 2 - 22, 50, UI.mint, function()
+	UI.button(panel, "확인", w / 2 + 6, 90 + extra, w / 2 - 22, 50, UI.mint, function()
 		cover:Destroy()
 		action()
 	end)
@@ -180,6 +183,8 @@ function app.render()
 		view = Result.mount(app)
 	elseif app.page == "quiz" or app.page == "quizReview" then
 		view = Quiz.mount(app)
+	elseif app.page == "piece" then
+		view = Exhibit.mount(app)
 	elseif app.page == "hall" then
 		view = Hall.mount(app)
 	elseif app.page == "shop" then
@@ -262,6 +267,14 @@ end)
 
 event("QuizBoard").OnClientEvent:Connect(function(packet)
 	QuizBoard.receive(app, packet)
+end)
+
+event("ExhibitState").OnClientEvent:Connect(function(packet)
+	Exhibit.receive(app, packet)
+end)
+
+event("ExhibitArt").OnClientEvent:Connect(function(id, encoded)
+	Exhibit.picture(app, id, encoded)
 end)
 
 event("Profile").OnClientEvent:Connect(function(packet)
@@ -393,6 +406,7 @@ event("Trial").OnClientEvent:Connect(function(id, ends)
 	end
 end)
 event("Artwork").OnClientEvent:Connect(function(art)
+	Exhibit.artwork(app, art)
 	if app.state.state ~= "Lobby" then
 		return
 	end
@@ -449,6 +463,7 @@ Trail.start(app)
 Peek.start(app)
 Guide.start(app, player:WaitForChild("PlayerGui"))
 QuizBoard.start(app, player:WaitForChild("PlayerGui"))
+Exhibit.start(app, player:WaitForChild("PlayerGui"))
 task.spawn(Arrival.start, app)
 task.spawn(function()
 	repeat

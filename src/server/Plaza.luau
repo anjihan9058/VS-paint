@@ -9,6 +9,7 @@ local Art = require(script.Parent.PlazaArt)
 local Coast = require(script.Parent.PlazaCoast)
 local Showcase = require(script.Parent.PlazaShowcase)
 local QuizCorner = require(script.Parent.PlazaQuiz)
+local Gallery = require(script.Parent.PlazaGallery)
 local Plaza = {}
 local V = Vector3.new
 local C = CFrame.new
@@ -256,6 +257,7 @@ function Plaza.build(join: (Player, number) -> (), menu: (Player, string, string
 	fountain(at(-70, 80))
 	trails()
 	Hall.build()
+	Gallery.build()
 	Town.portal(2, at(-58, -6, 32), { hex = coral, dark = "E8503A", light = "FFD0A0" }, join)
 	Town.portal(4, at(58, -6, -32), { hex = mint, dark = "169B72", light = "B4FAE0" }, join)
 	Town.house(
