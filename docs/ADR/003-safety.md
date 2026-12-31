@@ -5,7 +5,7 @@
 ## 서버 통제
 
 1. Studio 밖의 매칭은 UniverseId가 이 경험과 같고 FreeFormReviewed가 true일 때만 연다. 이 값은 검토 완료를 기록하는 개발자 설정이다. 등급 판단과 접근 통제는 Creator Dashboard의 실제 설문, 공개 범위와 플랫폼의 연령 확인에 의존한다. 스스로 입력한 나이 또는 계정 가입 기간으로 판정하지 않는다.
-2. 주제와 사유는 서버 목록만 사용한다. 자유 댓글과 공개 갤러리를 넣지 않는다. Roblox 기본 채팅은 로비에서만 켠다. 라운드에 있는 사람은 보내지도 받지도 못하고, 게임 내 차단 관계도 서버가 막는다. [TextChannel](https://create.roblox.com/docs/reference/engine/classes/TextChannel)의 서버 전달 콜백과 [채팅 설정](https://create.roblox.com/docs/chat/chat-window)을 적용한다. 게시 전에 콘텐츠 설문의 채팅 관련 답을 다시 확인한다. 보이스와 외부 커뮤니케이션 설정도 게시 전에 별도 점검한다.
+2. 주제와 사유는 서버 목록만 사용한다. 자유 댓글, 자유 채팅, 공개 갤러리를 넣지 않는다. [TextChannel](https://create.roblox.com/docs/reference/engine/classes/TextChannel)의 서버 전달 콜백과 [채팅 설정](https://create.roblox.com/docs/chat/chat-window)을 적용한다. 보이스와 외부 커뮤니케이션 설정도 게시 전에 별도 점검한다.
 3. 결과 및 개인 작품함에서 신고할 수 있다. 본인이 아닌 참여자의 슬롯과 사유를 고른다. 신고 시 바로 본인 화면에서 가리고 저장과 재열람을 제한한다. 이미 다른 기기에 표시된 결과를 소급해서 지울 수는 없다. 저장 실패 안내가 나오면 결과 화면에서 신고를 다시 시도한다.
 4. 게임 내 차단은 사용자별 최대 100명을 저장한다. 매칭은 양쪽의 차단 목록을 확인한다. 같은 서버의 대상은 Roblox [PromptBlockPlayer](https://create.roblox.com/docs/reference/engine/classes/StarterGui)도 호출한다. Roblox 차단은 사용자가 플랫폼 창에서 승인한다. 설정의 해제는 이 게임의 매칭 제외만 해제한다.
 5. 운영자는 설정 → 관리자 모드 → 신고 검토에서 사유, 영역과 대상을 본다. 선택하고 확인한 경우에만 그림이 열린다. 영구 숨김은 열람 금지 표식을 만든다. 기각은 검토 제한을 해제한다. 신고 레코드는 처리 후 제거한다. 신고만으로 자동 제재하지 않는다.
