@@ -4,7 +4,7 @@
 
 ## 현재 상태
 
-2027-01-01 01:56:51 KST · `claude/project-thread-nq6gya` · 기준 `9b7bc4e` · #PR
+2027-01-01 01:56:51 KST · `claude/project-thread-nq6gya` · 기준 `9b7bc4e` · [#17](https://github.com/anjihan9058/VS-paint/pull/17)
 
 - [웃긴 꾸미기와 칭호 17종](SHOWPIECES.md#웃긴-꾸미기-17종)을 상점에 연결했다. 모양은 `Funpieces`와 `FunCrests`, 조건은 `Catalog`, 이름표 높이는 `Wardrobe.height`에 있다.
 - **먼저 확인할 것**은 Studio 상점의 의상·화구·오라·칭호 탭, 문어 의상과 비구름을 함께 입은 모습, 휴대폰에서 여러 명이 입었을 때의 프레임이다. 아직 Studio에서 보지 않았다.
