@@ -21,13 +21,13 @@ local sky, lilac, pink = "5AA9F7", "B48CF2", "FF8FB8"
 local function floor()
 	local base = C(Island.floor.x, 0, Island.floor.z)
 	local radius = Island.floor.radius
-	disc("Floor", base * C(0, -1, 0), radius * 2, 2, "A9DAF8", true)
+	disc("Floor", base * C(0, -1, 0), radius * 2, 2, "86CAF8", true)
 	-- Joins the floor to the foot of the hall, so no lawn shows in between.
-	Build.part("Floor", V(106, 2, 22), C(0, -1.06, -49), "A9DAF8", true)
+	Build.part("Floor", V(106, 2, 22), C(0, -1.06, -49), "86CAF8", true)
 	-- The lighter middle has a wavy outline, like paint poured from a tin.
 	local pools = { { 0, -14, 116 }, { -20, -20, 100 }, { 21, -7, 98 }, { 16, -30, 88 } }
 	for i, spot in ipairs(pools) do
-		disc("FloorMiddle", base * C(spot[1], -0.95 + i * 0.001, spot[2]), spot[3], 2, "FFEFD4", true)
+		disc("FloorMiddle", base * C(spot[1], -0.95 + i * 0.001, spot[2]), spot[3], 2, "FFE7BE", true)
 	end
 	-- Big cylinders are drawn with straight sides, so smaller ones along the outline round it off.
 	local waves = 34
@@ -44,14 +44,14 @@ local function floor()
 		local wide = 14 + (i * 5 % 4) * 2.4
 		local reach = far - wide * 0.34
 		local spot = base * C(dx * reach, 0.0005 + i * 0.0001, -14 + dz * reach)
-		disc("FloorMiddle", spot, wide, 0.1, "FFEFD4")
+		disc("FloorMiddle", spot, wide, 0.1, "FFE7BE")
 	end
 	-- Faint dabs, so the floor does not read as one flat sheet.
 	for i = 1, 40 do
 		local a = i * 2.4
 		local far = radius - 15 + (i * 7 % 5) * 2.2
 		local spot = base * C(math.sin(a) * far, 0, math.cos(a) * far)
-		disc("FloorDab", spot * C(0, -0.035 + i * 0.001, 0), 3.5 + (i * 5 % 4) * 1.7, 0.1, "B9E4FC")
+		disc("FloorDab", spot * C(0, -0.035 + i * 0.001, 0), 3.5 + (i * 5 % 4) * 1.7, 0.1, "A3D8FB")
 	end
 	-- The same around the arrival mat, where the camera looks down on the most floor.
 	for i, spot in ipairs({
@@ -64,13 +64,13 @@ local function floor()
 		{ -44, 82, 5 },
 		{ 6, 104, 6 },
 	}) do
-		disc("FloorDab", C(spot[1], 0.01 + i * 0.001, spot[2]), spot[3], 0.1, "B9E4FC")
+		disc("FloorDab", C(spot[1], 0.01 + i * 0.001, spot[2]), spot[3], 0.1, "A3D8FB")
 	end
 	for i = 1, 16 do
 		local a = i * 2.4
 		local far = 10.5 * math.sqrt(i)
 		local spot = base * C(math.sin(a) * far, 0, math.cos(a) * far - 14)
-		disc("FloorDab", spot * C(0, 0.01 + i * 0.001, 0), 5 + (i * 5 % 4) * 1.8, 0.1, "FFF5E3")
+		disc("FloorDab", spot * C(0, 0.01 + i * 0.001, 0), 5 + (i * 5 % 4) * 1.8, 0.1, "FFF0D3")
 	end
 	-- Rounded steps around the floor, orange on the left and blue on the right like the halves of a drawing. Low
 	-- enough to walk over from either side. They leave room for the hall, the fountain and the stage.
