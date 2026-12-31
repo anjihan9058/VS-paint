@@ -17,6 +17,8 @@ export type Piece = {
 	motion: string?,
 	side: number?,
 	alpha: number?,
+	-- Below this height the piece grows with the wearer's legs.
+	waist: number?,
 }
 export type Spark = {
 	host: string,
@@ -53,7 +55,7 @@ end
 local function studio()
 	local pieces: { Piece } = {}
 	local self = { pieces = pieces }
-	function self.on(host: string, motion: string?, pivot: Vector3?, side: number?): any
+	function self.on(host: string, motion: string?, pivot: Vector3?, side: number?, waist: number?): any
 		local made: { [string]: Sculpt.Clay } = {}
 		return setmetatable({}, {
 			__index = function(_, material: string)
@@ -68,6 +70,7 @@ local function studio()
 						motion = motion,
 						pivot = pivot,
 						side = side,
+						waist = waist,
 						alpha = if material == "glass" then 0.35 else nil,
 					})
 				end
@@ -141,15 +144,18 @@ local function feather(clay: any, at: CFrame, long: number, wide: number, stops:
 end
 
 -- Sleeves, trousers and boots are cut once for a limb one stud wide, then stretched to the wearer.
+-- "arm" and "leg" cover both halves of a jointed limb, so they stay plain and straight. Trimmings go
+-- on "cuff" and "shin", the lower halves.
 local function limb(clay: any, paint: Sculpt.Paint, puff: number?, low: number?)
 	local more = puff or 0
+	local foot = low or 0.5
 	Sculpt.lathe(clay, C(), {
-		{ 0.52, 0.4 },
-		{ 0.47, 0.5 + more * 0.5 },
-		{ 0.2, 0.52 + more },
-		{ -0.15, 0.5 + more * 0.8 },
-		{ -0.45, low or 0.5 },
-		{ -0.52, (low or 0.5) - 0.08 },
+		{ 0.56, foot - 0.06 },
+		{ 0.5, 0.49 + more * 0.5 },
+		{ 0.15, 0.5 + more },
+		{ -0.2, 0.49 + more * 0.7 },
+		{ -0.5, foot },
+		{ -0.56, foot - 0.06 },
 	}, 14, paint)
 end
 
@@ -189,6 +195,7 @@ end
 local function galaxyOutfit(): { Piece }
 	local set = studio()
 	local body, head = set.on("torso"), set.on("head")
+	local coat = set.on("torso", nil, nil, nil, -0.7)
 
 	-- Fitted coat, then a skirt that opens at the front and shows its pink lining.
 	Sculpt.lathe(
@@ -219,7 +226,7 @@ local function galaxyOutfit(): { Piece }
 		local r = 0.9 + v ^ 1.25 * 0.95 + wave
 		return V(sin(a) * r, -0.72 - v * 1.95 - math.abs(cos(a / 2)) * 0.28 * v, -cos(a) * r * (0.7 + v * 0.16))
 	end
-	Sculpt.sheet(body.matte, 34, 8, 0.07, skirt, function(v, u)
+	Sculpt.sheet(coat.matte, 34, 8, 0.07, skirt, function(v, u)
 		return mix(night, 0.2 + v * 0.8 + sin(u * pi * 13) * 0.05)
 	end, { "FF7AD9", "FFC2F0" })
 	local hem, left, right = {}, {}, {}
@@ -230,7 +237,7 @@ local function galaxyOutfit(): { Piece }
 		left[i + 1], right[i + 1] = skirt(0, i / 8), skirt(1, i / 8)
 	end
 	for _, path in ipairs({ hem, left, right }) do
-		Sculpt.tube(body.metal, path, function()
+		Sculpt.tube(coat.metal, path, function()
 			return 0.055
 		end, 5, "FFC845")
 	end
@@ -249,9 +256,9 @@ local function galaxyOutfit(): { Piece }
 		local frame =
 			CFrame.fromMatrix(at + out * 0.06, V(0, 1, 0):Cross(out).Unit, out:Cross(V(0, 1, 0):Cross(out)).Unit, out)
 		if i % 2 == 0 then
-			twinkle(body.glow, frame, 0.42)
+			twinkle(coat.glow, frame, 0.42)
 		else
-			star(body.glow, frame * turn(0, 0, i * 20), 0.3)
+			star(coat.glow, frame * turn(0, 0, i * 20), 0.3)
 		end
 	end
 	-- Belt, buttons and the big star.
@@ -305,7 +312,7 @@ local function galaxyOutfit(): { Piece }
 		end
 	end
 	-- The cape: deep folds from midnight to pink, on its own hinge.
-	local cape = set.on("torso", "sway", V(0, 0.82, 0.6), 1)
+	local cape = set.on("torso", "sway", V(0, 0.82, 0.6), 1, 0.8)
 	local function drape(u: number, v: number): Vector3
 		local x = (u - 0.5) * 2
 		local folds = cos(x * pi * 3.5) * 0.13 * v
@@ -405,12 +412,31 @@ local function galaxyOutfit(): { Piece }
 	end
 
 	-- Puffed sleeves, gloves and boots.
-	local sleeve, glove, leg, boot = set.on("arm"), set.on("hand"), set.on("leg"), set.on("foot")
-	limb(sleeve.matte, { "5A2FD0", "3B1FA0", "241470" }, 0.1, 0.42)
-	ring(sleeve.metal, C(0, -0.44, 0), 0.5, 0.06, "FFC845", 1, 16)
-	Sculpt.ball(glove.matte, C(), V(1.02, 1.15, 1.02), { "FFFFFF", "D9CCFF" }, 12)
-	limb(leg.matte, { "1B1056", "2A1878" })
-	Sculpt.ball(boot.matte, C(0, 0.06, -0.06), V(1.12, 1.3, 1.28), { "B8860E", "FFC845", "FFE9A0" }, 12)
+	local arm, cuff, glove = set.on("arm"), set.on("cuff"), set.on("hand")
+	local leg, shin, boot = set.on("leg"), set.on("shin"), set.on("foot")
+	limb(arm.matte, { "3B1FA0", "2E1A86" })
+	-- Wide cuffs with a golden edge.
+	Sculpt.lathe(
+		cuff.matte,
+		C(),
+		{ { 0.12, 0.5 }, { -0.1, 0.58 }, { -0.42, 0.72 }, { -0.5, 0.7 }, { -0.5, 0.5 } },
+		16,
+		{ "4B2BB8", "8A3BE0", "E458D6" }
+	)
+	ring(cuff.metal, C(0, -0.47, 0), 0.72, 0.07, "FFC845", 1, 18)
+	star(cuff.glow, C(0, -0.18, -0.64) * turn(-12, 0, 0), 0.42)
+	Sculpt.ball(glove.matte, C(), V(1.02, 1.6, 1.02), { "D9CCFF", "FFFFFF" }, 12)
+	limb(leg.matte, { "1B1056", "241470" })
+	-- Tall golden boots.
+	Sculpt.lathe(
+		shin.metal,
+		C(),
+		{ { 0.14, 0.52 }, { 0.1, 0.62 }, { 0, 0.6 }, { -0.3, 0.54 }, { -0.54, 0.56 } },
+		16,
+		{ "FFE9A0", "FFC845", "D98A1F" }
+	)
+	star(shin.glow, C(0, -0.04, -0.62), 0.4)
+	Sculpt.ball(boot.metal, C(0, 0.1, -0.08), V(1.12, 1.7, 1.3), { "D98A1F", "FFC845", "FFE9A0" }, 12)
 	return set.pieces
 end
 
@@ -710,33 +736,35 @@ local function dragonOutfit(): { Piece }
 		end
 	)
 
-	local arm, hand, leg, foot = set.on("arm"), set.on("hand"), set.on("leg"), set.on("foot")
-	limb(arm.matte, scales({ "FF5A44", "D42244" }, 5), 0.05, 0.44)
-	Sculpt.ball(hand.matte, C(0, 0.1, 0), V(1.1, 1.2, 1.1), { "B3183F", "EE2F45" }, 12)
-	claws(hand.metal, C(0, -0.36, -0.2) * turn(180, 0, 0), 0.62, 0.3, 0.3)
-	limb(leg.matte, scales({ "EE2F45", "B3183F" }, 5), 0.07, 0.5)
-	Sculpt.ball(foot.matte, C(0, 0.06, -0.16), V(1.22, 1.35, 1.6), { "8F1238", "EE2F45" }, 12)
-	-- Overlapping plates and a golden cuff break up the bare red limbs.
+	local arm, cuff, hand = set.on("arm"), set.on("cuff"), set.on("hand")
+	local leg, shin, foot = set.on("leg"), set.on("shin"), set.on("foot")
+	limb(arm.matte, scales({ "FF5A44", "C41F42" }, 5))
+	limb(leg.matte, scales({ "EE2F45", "B3183F" }, 5), 0.03)
+	-- Overlapping plates and golden bands break up the red limbs.
 	for i = 0, 2 do
-		for side = -1, 1, 2 do
-			Sculpt.ball(
-				arm.matte,
-				C(side * 0.46, 0.3 - i * 0.27, 0) * turn(0, 0, side * 24),
-				V(0.24, 0.42, 0.78 - i * 0.08),
-				if i == 1 then { "D98A1F", "FFC845" } else { "8F1238", "FF5A44" },
-				9
-			)
-		end
 		Sculpt.ball(
-			leg.matte,
-			C(0, 0.3 - i * 0.29, -0.47) * turn(-18, 0, 0),
-			V(0.74 - i * 0.06, 0.4, 0.22),
-			{ "F29A3D", "FFF3C4" },
-			9
+			cuff.matte,
+			C(0, 0.3 - i * 0.27, -0.42) * turn(-16, 0, 0),
+			V(0.8 - i * 0.06, 0.4, 0.34),
+			if i == 1 then { "D98A1F", "FFC845" } else { "8F1238", "FF7A4A" },
+			10
 		)
+		Sculpt.ball(
+			shin.matte,
+			C(0, 0.3 - i * 0.29, -0.43) * turn(-16, 0, 0),
+			V(0.82 - i * 0.07, 0.42, 0.3),
+			{ "F29A3D", "FFF3C4" },
+			10
+		)
+		-- Fins of paint along the outside.
+		cone(cuff.wet, C(0, 0.32 - i * 0.3, 0.44) * turn(58, 0, 0), 0.62 - i * 0.1, 0.34, rainbow[i + 3], 6)
+		cone(shin.wet, C(0, 0.3 - i * 0.3, 0.44) * turn(58, 0, 0), 0.5 - i * 0.08, 0.3, rainbow[i + 4], 6)
 	end
-	ring(arm.metal, C(0, -0.45, 0), 0.51, 0.08, { "D98A1F", "FFE9A0", "D98A1F" }, 1, 14)
-	claws(foot.metal, C(0, -0.22, -0.78) * turn(-82, 0, 0), 0.42, 0.34, 0.34)
+	ring(cuff.metal, C(0, -0.47, 0), 0.54, 0.09, { "D98A1F", "FFE9A0", "D98A1F" }, 1, 16)
+	Sculpt.ball(hand.matte, C(0, 0.1, 0), V(1.14, 1.7, 1.14), { "B3183F", "EE2F45" }, 12)
+	claws(hand.metal, C(0, -0.4, -0.28) * turn(180, 0, 0), 1.5, 0.32, 0.32)
+	Sculpt.ball(foot.matte, C(0, 0.12, -0.2), V(1.3, 1.9, 1.7), { "8F1238", "EE2F45" }, 12)
+	claws(foot.metal, C(0, -0.1, -0.9) * turn(-86, 0, 0), 0.42, 0.36, 0.38)
 	return set.pieces
 end
 
@@ -826,6 +854,7 @@ local frost = { "5AB8FF", "7C7BFF", "C06BFF", "FF7FD6", "6FF0FF" }
 local function crystalOutfit(): { Piece }
 	local set = studio()
 	local head, body = set.on("head"), set.on("torso")
+	local gown = set.on("torso", nil, nil, nil, -0.66)
 	-- Long flowing hair that turns from ice to lilac to pink.
 	local locks = { "D9ECFF", "9CCBFA", "8F88F5", "E070D0" }
 	Sculpt.lathe(
@@ -942,14 +971,14 @@ local function crystalOutfit(): { Piece }
 		local r = 0.78 + sin(v * pi / 2) ^ 1.2 * 1 + cos(a * 12) * 0.07 * v
 		return V(sin(a) * r, -0.68 - v * 2.08, -cos(a) * r * 0.86)
 	end
-	Sculpt.sheet(body.matte, 36, 8, 0.06, bell, function(v, u)
+	Sculpt.sheet(gown.matte, 36, 8, 0.06, bell, function(v, u)
 		return mix({ "5A48D8", "6F78EE", "7FB0F5", "B79CF5", "F08FE0" }, v + cos(u * pi * 24) * 0.05)
 	end, "B9A6FF")
 	local hem = {}
 	for i = 0, 48 do
 		hem[i + 1] = bell(i / 48, 1)
 	end
-	Sculpt.tube(body.glow, hem, function()
+	Sculpt.tube(gown.glow, hem, function()
 		return 0.05
 	end, 5, { "5AB8FF", "FF7FD6", "5AB8FF" })
 	for i = 0, 9 do
@@ -957,7 +986,7 @@ local function crystalOutfit(): { Piece }
 		local tall = i % 2 == 0
 		local at = C(0, -0.62, 0) * turn(0, a, 0) * C(0, 0, -0.82) * turn(180, 0, 0) * turn(27, 0, 0)
 		Sculpt.gem(
-			body.gem,
+			gown.gem,
 			at,
 			if tall then 2.1 else 1.45,
 			0.74,
@@ -995,25 +1024,49 @@ local function crystalOutfit(): { Piece }
 		end
 	end
 	-- A clear veil trails behind.
-	local veil = set.on("torso", "sway", V(0, 0.7, 0.6), 1)
+	local veil = set.on("torso", "sway", V(0, 0.7, 0.6), 1, 0.7)
 	Sculpt.sheet(veil.glass, 14, 8, 0.05, function(u, v)
 		local x = (u - 0.5) * 2
 		return V(x * (0.9 + v * 0.9), 0.7 - v * 3.3, 1 + v * 1.05 + cos(x * pi * 3) * 0.12 * v - x * x * 0.3)
 	end, { "8FB8F5", "7FC8F5", "A98BF0", "F07FD0" })
 
-	local arm, hand, leg, foot = set.on("arm"), set.on("hand"), set.on("leg"), set.on("foot")
-	limb(arm.matte, { "8F7BF5", "5F4BD6", "3F2FA8" }, 0.03, 0.4)
-	for i = 0, 3 do
-		-- Cut stones run around the sleeve.
-		local a = turn(0, i * 90 + 45, 0)
-		Sculpt.gem(arm.gem, a * C(0, -0.34, -0.47), 0.62, 0.26, 0.16, 0.5, 6, frost[i + 1], "D6FBFF")
+	local arm, cuff, hand = set.on("arm"), set.on("cuff"), set.on("hand")
+	local leg, shin, foot = set.on("leg"), set.on("shin"), set.on("foot")
+	limb(arm.matte, { "7F6BEE", "5F4BD6" })
+	-- Gauntlets of cut stone over long gloves.
+	Sculpt.lathe(
+		cuff.matte,
+		C(),
+		{ { 0.3, 0.5 }, { 0.26, 0.58 }, { 0, 0.56 }, { -0.5, 0.52 } },
+		16,
+		{ "FFC2EE", "F08FE0", "B79CF5" }
+	)
+	ring(cuff.metal, C(0, 0.28, 0), 0.57, 0.06, "FFD75E", 1, 16)
+	for i = 0, 2 do
+		Sculpt.gem(
+			cuff.gem,
+			turn(0, i * 60 - 60, 0) * C(0, -0.34, -0.5),
+			0.8,
+			0.36,
+			0.2,
+			0.55,
+			6,
+			frost[i + 1],
+			"BDF3FF"
+		)
 	end
-	ring(arm.metal, C(0, -0.4, 0), 0.47, 0.05, "FFD75E", 1, 16)
-	Sculpt.ball(hand.matte, C(), V(0.96, 1.15, 0.96), { "FF9AE0", "FFE0F6" }, 12)
-	limb(leg.matte, { "3F2FA8", "5F4BD6", "9A7BF5" })
-	ring(leg.metal, C(0, -0.42, 0), 0.52, 0.05, "FFD75E", 1, 16)
-	Sculpt.gem(leg.gem, C(0, -0.3, -0.5), 0.7, 0.36, 0.2, 0.5, 6, "2FB4FF", "BDF3FF")
-	Sculpt.ball(foot.gem, C(0, 0.04, -0.08), V(1.06, 1.25, 1.24), { "4B3BD0", "6FD8FF" }, 8)
+	Sculpt.ball(hand.matte, C(), V(1, 1.6, 1), { "B79CF5", "F08FE0" }, 12)
+	limb(leg.matte, { "4B3BC0", "3F2FA8" })
+	Sculpt.lathe(
+		shin.matte,
+		C(),
+		{ { 0.3, 0.52 }, { 0.26, 0.6 }, { 0, 0.57 }, { -0.54, 0.56 } },
+		16,
+		{ "8FD8FF", "5AA8F5", "5F4BD6" }
+	)
+	ring(shin.metal, C(0, 0.28, 0), 0.59, 0.06, "FFD75E", 1, 16)
+	Sculpt.gem(shin.gem, C(0, -0.24, -0.56), 0.72, 0.42, 0.22, 0.55, 6, "E0359F", "FFB0E8")
+	Sculpt.ball(foot.gem, C(0, 0.1, -0.1), V(1.1, 1.7, 1.3), { "4B3BD0", "6FD8FF" }, 9)
 	return set.pieces
 end
 
@@ -1227,7 +1280,7 @@ local function haloAura(): { Piece }
 	local rays = set.on("torso", "roll", centre.Position, 1)
 	centre = centre * C(0, 0, 0.35)
 	local disc = centre * turn(90, 0, 0)
-	ring(rays.wet, disc, 1.42, 0.09, { "FFC845", "FFF0B8", "FFC845" }, 1, 32)
+	ring(rays.wet, disc, 1.42, 0.09, { "FFC845", "FFE58A", "FFC845" }, 1, 32)
 	ring(rays.wet, disc, 1.2, 0.045, "FFE9A0", 1, 28)
 	for i = 0, 15 do
 		local at = centre * turn(0, 0, i * 22.5)
@@ -1241,7 +1294,7 @@ local function haloAura(): { Piece }
 			0.2,
 			4,
 			"FFC845",
-			"FFF6D0"
+			"FFE58A"
 		)
 		if big then
 			Sculpt.gem(rays.glow, at * C(0, 3.72, 0), 0.62, 0.3, 0.18, 0.4, 4, "FFD75E", "FFFFFF")

@@ -75,7 +75,7 @@ local function simpler(pieces: { any }): { any }
 			continue
 		end
 		local solid = if piece.material == "glow" then "glow" else "matte"
-		local key = `{piece.host} {piece.motion} {piece.side} {piece.pivot} {solid}`
+		local key = `{piece.host} {piece.motion} {piece.side} {piece.pivot} {piece.waist} {solid}`
 		local other = found[key]
 		if other then
 			Sculpt.join(other.clay, piece.clay)
@@ -142,6 +142,17 @@ local function join(host: BasePart, part: BasePart, at: CFrame)
 	weld.Parent = part
 end
 
+-- Trimmings sit on one half of a jointed limb. Limbs in one piece wear everything.
+local function covers(host: string, limb: Wardrobe.Limb): boolean
+	local upper = limb.part ~= nil and string.find(limb.part.Name, "Upper") ~= nil
+	if host == "cuff" then
+		return limb.kind == "arm" and not upper
+	elseif host == "shin" then
+		return limb.kind == "leg" and not upper
+	end
+	return limb.kind == host
+end
+
 local function hang(id: string, rig: Wardrobe.Rig, holder: Instance, far: boolean?)
 	local headScale, bodyScale, chest = Wardrobe.frames(rig)
 	local deep = rig.torso.size.Z / 2
@@ -152,8 +163,11 @@ local function hang(id: string, rig: Wardrobe.Rig, holder: Instance, far: boolea
 			sole = math.min(sole, chest:PointToObjectSpace(limb.cf * Vector3.new(0, -limb.size.Y / 2, 0)).Y)
 		end
 	end
+	-- Skirts and capes reach as far down on long legs as on short ones. Wings grow a little with them.
+	local legs = math.clamp((-sole / bodyScale - 0.7) / 2.44, 1, 1.7)
+	local span = bodyScale * math.min(legs, 1.15)
 	local floor = chest * CFrame.new(0, sole + 3.14 * bodyScale, 0)
-	local moving: { [string]: { part: BasePart, middle: Vector3 } } = {}
+	local moving: { [string]: { part: BasePart, middle: Vector3, scale: number } } = {}
 	local function place(part: BasePart, limb: Wardrobe.Limb, frame: CFrame)
 		if limb.part then
 			part.Anchored = false
@@ -168,7 +182,7 @@ local function hang(id: string, rig: Wardrobe.Rig, holder: Instance, far: boolea
 		if where == "head" then
 			return rig.head, rig.head.cf, headScale
 		elseif where == "back" then
-			return rig.torso, chest * CFrame.new(0, 0, deep), bodyScale
+			return rig.torso, chest * CFrame.new(0, 0, deep), span
 		end
 		if where == "floor" then
 			return rig.torso, floor, bodyScale
@@ -180,8 +194,14 @@ local function hang(id: string, rig: Wardrobe.Rig, holder: Instance, far: boolea
 		if piece.host == "head" or piece.host == "torso" or piece.host == "back" or piece.host == "floor" then
 			local limb, frame, s = hostOf(piece.host)
 			local part = item.part:Clone()
-			part.Size = item.size * s
-			place(part, limb, frame * CFrame.new(item.middle * s))
+			local middle, size = item.middle, item.size
+			local waist = piece.waist
+			if waist then
+				middle = Vector3.new(middle.X, waist + (middle.Y - waist) * legs, middle.Z)
+				size = Vector3.new(size.X, size.Y * legs, size.Z)
+			end
+			part.Size = size * s
+			place(part, limb, frame * CFrame.new(middle * s))
 			if piece.motion then
 				local pivot = piece.pivot * s
 				local weld = part:FindFirstChildOfClass("Weld")
@@ -192,17 +212,17 @@ local function hang(id: string, rig: Wardrobe.Rig, holder: Instance, far: boolea
 					hinge.Name = "Hinge"
 					hinge.Part0, hinge.Part1 = limb.part, part
 					hinge.C0 = limb.part.CFrame:ToObjectSpace(frame * CFrame.new(pivot))
-					hinge.C1 = CFrame.new(pivot - item.middle * s)
+					hinge.C1 = CFrame.new(pivot - middle * s)
 					hinge.Parent = part
 					part:SetAttribute("Motion", piece.motion)
 					part:SetAttribute("Side", piece.side or 1)
 				end
-				moving[piece.motion .. (piece.side or 1)] = { part = part, middle = item.middle }
+				moving[piece.motion .. (piece.side or 1)] = { part = part, middle = item.middle, scale = s }
 			end
 			part.Parent = holder
 		else
 			for _, limb in ipairs(rig.limbs) do
-				if limb.kind == piece.host then
+				if covers(piece.host, limb) then
 					local part = item.part:Clone()
 					part.Size = item.size * limb.size
 					place(part, limb, limb.cf * CFrame.new(item.middle * limb.size))
@@ -235,7 +255,7 @@ local function hang(id: string, rig: Wardrobe.Rig, holder: Instance, far: boolea
 			local ends = {}
 			for i, spot in ipairs({ ribbon.a, ribbon.b }) do
 				local nail = Instance.new("Attachment")
-				nail.Position = (spot - host.middle) * bodyScale
+				nail.Position = (spot - host.middle) * host.scale
 				nail.Parent = host.part
 				ends[i] = nail
 			end
