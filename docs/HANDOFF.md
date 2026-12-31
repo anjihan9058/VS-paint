@@ -4,7 +4,7 @@
 
 ## 현재 상태
 
-2027-01-01 03:08:42 KST · `claude/project-thread-dabbds` · 기준 `2e77518`과 #19
+2027-01-01 03:08:42 KST · `claude/project-thread-dabbds` · 기준 `ee86acb`
 
 - 노트북 Studio에서 오늘 만든 기능을 처음 돌리고 찾은 버그를 고쳤다. 내용과 측정값은 [변경 기록](../CHANGELOG.md)에 있다.
 - 다음은 실제 휴대폰이다. 퀴즈 답 칸을 눌러 자판을 띄우고, 광장에서 프레임을 본다. 느리면 추천 순위판 두 개(`HallController`)부터 줄인다.

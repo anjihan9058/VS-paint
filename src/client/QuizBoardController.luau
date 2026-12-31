@@ -285,9 +285,10 @@ local function crown(app: any)
 	local light = Instance.new("Part")
 	light.Name = "QuizWinner"
 	light.Shape = Enum.PartType.Cylinder
-	-- Low enough to stay under the answer and the drawing when the camera steps back.
-	light.Size = Vector3.new(8, 5, 5)
-	light.CFrame = CFrame.new(part.Position + Vector3.new(0, 4.5, 0)) * CFrame.Angles(0, 0, math.rad(90))
+	-- A short glow around the head. From the front desks anything taller reaches into the drawing
+	-- when the camera steps back.
+	light.Size = Vector3.new(4, 5, 5)
+	light.CFrame = CFrame.new(part.Position + Vector3.new(0, 2.6, 0)) * CFrame.Angles(0, 0, math.rad(90))
 	light.Color = UI.gold
 	light.Material = Enum.Material.Neon
 	light.Transparency = 0.72
