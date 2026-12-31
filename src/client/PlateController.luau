@@ -5,12 +5,13 @@ local RunService = game:GetService("RunService")
 local Shared = game:GetService("ReplicatedStorage"):WaitForChild("HalfDraw")
 local Catalog = require(Shared.Catalog)
 local Wardrobe = require(Shared.Wardrobe)
+local Flags = require(Shared.Flags)
 local Plates = require(script.Parent.Plates)
 local UI = require(script.Parent.UI)
 local Plate = {}
 
 local wide, tall = 330, 124
-local watched = { "Title", "Plate", "Rank", "Outfit", "Gear" }
+local watched = { "Title", "Plate", "Rank", "Outfit", "Gear", "Flag" }
 
 type Sign = { board: BillboardGui, scale: UIScale, head: BasePart, tick: ((number) -> ())? }
 
@@ -19,14 +20,23 @@ function Plate.paint(root: Instance, name: string, worn: any, calm: boolean?): (
 	local badge = worn.Plate and Catalog.byId[worn.Plate]
 	local title = worn.Title and Catalog.byId[worn.Title]
 	local size = 21
-	local span = math.min(wide - 30, Plates.width(name, size) + 30)
+	local flag = Flags.emoji(worn.Flag)
+	-- The flag sits left of the name and the pair stays centred over the head.
+	local side = if flag then 32 else 0
+	local span = math.min(wide - 30, Plates.width(name, size) + 30 + side)
+	local left = (wide - span) / 2
 	if badge then
-		UI.box(root, (wide - span) / 2, tall - 30, span, 30, UI.ink, 15).BackgroundTransparency = 0.35
-		local pill = UI.box(root, (wide - span) / 2, tall - 33, span, 30, Color3.fromHex(badge.tint), 15)
+		UI.box(root, left, tall - 30, span, 30, UI.ink, 15).BackgroundTransparency = 0.35
+		local pill = UI.box(root, left, tall - 33, span, 30, Color3.fromHex(badge.tint), 15)
 		UI.outline(pill, 2.5)
-		UI.text(pill, name, 10, 0, span - 20, 30, size)
+		UI.text(pill, name, 10 + side, 0, span - 20 - side, 30, size)
+	elseif flag then
+		UI.sticker(UI.text(root, name, left + 10 + side, tall - 33, span - 14 - side, 30, size + 1, UI.white), 2.5)
 	else
 		UI.sticker(UI.text(root, name, 10, tall - 33, wide - 20, 30, size + 1, UI.white), 2.5)
+	end
+	if flag then
+		UI.text(root, flag, left + 8, tall - 33, 32, 30, 22, UI.white).Name = "Flag"
 	end
 	local tick = nil
 	if title then

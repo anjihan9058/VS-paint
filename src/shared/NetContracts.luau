@@ -12,6 +12,7 @@ return table.freeze({
 	TryOn = 1,
 	Report = 0.5,
 	Block = 1,
+	Flag = 1,
 	SaveArtwork = 0.5,
 	DeleteArtwork = 0.5,
 	OpenArtwork = 2,

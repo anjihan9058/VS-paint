@@ -2,6 +2,7 @@
 local shared = if script then game:GetService("ReplicatedStorage"):WaitForChild("HalfDraw") else nil
 local Config = if shared then require(shared.Config) else require("../shared/Config")
 local Codec = if shared then require(shared.ArtworkCodec) else require("../shared/ArtworkCodec")
+local Flags = if shared then require(shared.Flags) else require("../shared/Flags")
 local Rules = {}
 
 function Rules.make(): any
@@ -103,6 +104,15 @@ function Rules.block(p: any, target: number, enabled: boolean): string
 		end
 	end
 	p.blocked[key] = if enabled then true else nil
+	return "ok"
+end
+
+-- The flag a player chose to show beside their name. An empty code takes it off.
+function Rules.flag(p: any, code: any): string
+	if code ~= "" and not Flags.name(code) then
+		return "고를 수 없는 국기예요."
+	end
+	p.flag = if code == "" then nil else code
 	return "ok"
 end
 

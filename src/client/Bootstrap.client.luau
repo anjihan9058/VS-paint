@@ -184,6 +184,8 @@ function app.render()
 		Collection.works(app)
 	elseif app.page == "settings" then
 		Collection.settings(app)
+	elseif app.page == "flags" then
+		Collection.flags(app)
 	elseif app.page == "admin" then
 		Admin.mount(app)
 	else
