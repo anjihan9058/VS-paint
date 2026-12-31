@@ -23,7 +23,7 @@ end
 
 -- Player art has priority. For empty seats start with a story and rarely use a simple noun.
 local function group(id: number): number
-	return if id >= Theme.firstStory then 1 elseif id >= Theme.firstFunny then 2 else 3
+	return if Theme.isStory(id) then 1 elseif id >= Theme.firstFunny then 2 else 3
 end
 
 function Quiz.bot(round: any, roll: (number) -> number, wanted: number?): number
@@ -45,7 +45,7 @@ function Quiz.bot(round: any, roll: (number) -> number, wanted: number?): number
 end
 
 function Quiz.seconds(topic: number): number
-	return if topic >= Theme.firstStory
+	return if Theme.isStory(topic)
 		then Q.StorySeconds
 		elseif Answer.length(Topics[topic]) >= 5 then Q.PhraseSeconds
 		else Q.Seconds
