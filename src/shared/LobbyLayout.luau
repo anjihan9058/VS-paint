@@ -39,14 +39,15 @@ function Layout.compute(w: number, h: number, free: { left: number, right: numbe
 		return { x = x, y = bottom - 52, w = width, h = 52 }
 	end
 	-- On the quiz floor: the picture again, for when the big sheet is out of view.
-	local peekH = math.floor(math.min(if above then (w - 24) / 2 else 124, 150, bottom - 52 - 10 - y))
-	local peek: any = { x = if above then math.floor(w / 2) - peekH else 14, y = y, w = peekH * 2, h = peekH }
+	local tall = above or w < 480
+	local peekH = math.floor(math.min(if tall then (w - 24) / 2 else 124, 150, bottom - 52 - 10 - y))
+	local peek: any = { x = if tall then math.floor(w / 2) - peekH else 14, y = y, w = peekH * 2, h = peekH }
 	peek.choices = {}
 	for i = 0, 3 do
 		-- Under the picture on upright screens, beside it on wide ones.
 		local row = math.floor(i / 2)
 		local half = math.floor((peek.w - 6) / 2)
-		peek.choices[i + 1] = if above
+		peek.choices[i + 1] = if tall
 			then { x = peek.x + i % 2 * (half + 6), y = y + peekH + 12 + row * 36, w = half, h = 30 }
 			else {
 				x = peek.x + peek.w + 12,
