@@ -75,7 +75,7 @@ local function setup(newcomers: { [number]: boolean }, blocked: ((number, number
 		["../src/shared/CanvasMath"] = require("../src/shared/CanvasMath"),
 		["../src/shared/Challenge"] = require("../src/shared/Challenge"),
 		["../src/shared/ArtworkCodec"] = require("../src/shared/ArtworkCodec"),
-		["../src/shared/Topics"] = require("../src/shared/Topics"),
+		["../src/shared/TopicRules"] = require("../src/shared/TopicRules"),
 		["../src/shared/BotArtist"] = require("../src/shared/BotArtist"),
 	}
 	local Play = luau.load(fs.readFile("src/server/PlayService.luau"), {

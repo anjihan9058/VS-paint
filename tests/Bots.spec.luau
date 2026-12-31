@@ -66,13 +66,13 @@ return function()
 	local recent = {}
 	local last = 0
 	for _ = 1, 40 do
-		local topic = Match.topic({ 1, 2 }, recent, 12, function(_n)
+		local topic = Match.topic({ 1, 2 }, recent, { 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12 }, function(_n)
 			return 1
 		end)
 		assert(topic ~= last)
 		last = topic
 	end
-	assert(Match.topic({ 3 }, { [3] = { 1 } }, 1, function(_n)
+	assert(Match.topic({ 3 }, { [3] = { 1 } }, { 1 }, function(_n)
 		return 1
 	end) == 1)
 

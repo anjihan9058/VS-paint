@@ -2,6 +2,7 @@
 local shared = if script then game:GetService("ReplicatedStorage"):WaitForChild("HalfDraw") else nil
 local Config = if shared then require(shared.Config) else require("../shared/Config")
 local Challenge = if shared then require(shared.Challenge) else require("../shared/Challenge")
+local TopicRules = if shared then require(shared.TopicRules) else require("../shared/TopicRules")
 local Match = {}
 
 -- Immutable slot order is also the order of composition and report attribution.
@@ -82,15 +83,15 @@ function Match.leave(match: any, id: number)
 	end
 end
 
--- Prefer a theme that nobody in the group has drawn recently.
+-- Prefer a theme from the pool that nobody in the group has drawn recently.
 function Match.topic(
 	ids: { number },
 	recent: { [number]: { number } },
-	total: number,
+	pool: { number },
 	random: (number) -> number
 ): number
 	local fresh = {}
-	for topic = 1, total do
+	for _, topic in ipairs(pool) do
 		local seen = false
 		for _, id in ipairs(ids) do
 			local list = recent[id]
@@ -103,7 +104,7 @@ function Match.topic(
 			table.insert(fresh, topic)
 		end
 	end
-	local picked = if #fresh > 0 then fresh[random(#fresh)] else random(total)
+	local picked = if #fresh > 0 then fresh[random(#fresh)] else pool[random(#pool)]
 	for _, id in ipairs(ids) do
 		local list = recent[id] or {}
 		recent[id] = list
@@ -152,7 +153,7 @@ function Match.advance(match: any, now: number): boolean
 	end
 	if match.state == "Preparing" then
 		match.state = "Drawing"
-		match.deadline = now + Config.Draw[match.mode]
+		match.deadline = now + TopicRules.seconds(match.topicId)
 	elseif match.state == "Drawing" then
 		match.state = "Finalizing"
 		match.deadline = now + Config.Finalizing

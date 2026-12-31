@@ -18,7 +18,7 @@ return function()
 			if not ids then
 				break
 			end
-			local match = Match.new(ids, tostring(#rounds), 1, 0, function(_n)
+			local match = Match.new(ids, tostring(#rounds), if mode == 2 then 1 else 3, 0, function(_n)
 				return 1
 			end)
 			table.insert(rounds, match)
@@ -33,7 +33,7 @@ return function()
 			assert(not Match.advance(match, 2.999))
 			assert(Match.advance(match, 3) and match.state == "Drawing")
 			assert(Match.canDraw(match, ids[1], 3) and not Match.canDraw(match, 999, 3))
-			local limit = if mode == 2 then 38 else 48
+			local limit = if mode == 2 then 28 else 63
 			assert(not Match.canDraw(match, ids[1], limit))
 			Match.leave(match, ids[1])
 			assert(match.missing and not Match.canDraw(match, ids[1], 5))
