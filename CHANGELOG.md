@@ -4,7 +4,7 @@
 
 ## 2026-12-31 09:28:10 KST · 화려한 꾸미기와 칭호의 모양 추가 (아직 연결하지 않음)
 
-- **PR** [#0](https://github.com/anjihan9058/VS-paint/pull/0)
+- **PR** [#11](https://github.com/anjihan9058/VS-paint/pull/11)
 - **변경** 은하수, 물감 드래곤, 수정 의상과 날개, 몸 주위 효과 3개, 그림 칭호 8개를 만드는 코드를 넣었다. 상점, 가격, 획득 조건에는 연결하지 않아서 지금 게임에는 나타나지 않는다. 연결 방법은 [화려한 꾸미기와 칭호](docs/SHOWPIECES.md)에 있다. 새 파일은 Sculpt, Showpieces, ShowBlocks, Stencil, Crests, Meshes, Sparks, Banners이고 Wardrobe, Dress, CostumeController, PlateController가 이를 읽는다.
 - **지금 게임에 미치는 영향** 기존 의상, 등 장식, 칭호는 같은 코드로 그린다. 메시와 그림은 새 이름을 입은 사람이 있을 때만 만든다. 코드를 대조해 확인했고 Studio에서는 다시 보지 않았다.
 - **검증** StyLua, Lune(새 모양이 메시 한도 안에 있는지와 칭호 그림 포함), Rojo 빌드, 아이콘 생성, git diff --check 통과. Selene은 roblox 정의를 받을 수 없어 실행하지 않았다.
