@@ -13,6 +13,8 @@ local function open(name: string, needs: any): any
 		CFrame = roblox.CFrame,
 		Color3 = roblox.Color3,
 	}
+	-- ShowBlocks only names materials.
+	world.Enum = roblox.Enum
 	world.require = function(path: string)
 		return assert(needs[path], "Unexpected module " .. path)
 	end
@@ -21,8 +23,10 @@ end
 
 return function()
 	local Sculpt = open("Sculpt", {})
-	local Show = open("Showpieces", { ["./Sculpt"] = Sculpt })
-	local hosts = { "torso", "head", "back", "floor", "arm", "cuff", "hand", "leg", "shin", "foot" }
+	local Kit = open("ShowKit", { ["./Sculpt"] = Sculpt })
+	local Fun = open("Funpieces", { ["./Sculpt"] = Sculpt, ["./ShowKit"] = Kit })
+	local Show = open("Showpieces", { ["./Sculpt"] = Sculpt, ["./ShowKit"] = Kit, ["./Funpieces"] = Fun })
+	local hosts = { "torso", "head", "above", "back", "floor", "arm", "cuff", "hand", "leg", "shin", "foot" }
 	local materials = { "matte", "glow", "metal", "glass", "gem", "wet" }
 	for _, detail in ipairs({ 1, 0.5 }) do
 		Sculpt.setDetail(detail)
@@ -56,11 +60,34 @@ return function()
 	end
 
 	local Stencil = open("Stencil", {})
-	local Crests = open("Crests", { ["./Stencil"] = Stencil })
+	local Crests = open("Crests", { ["./Stencil"] = Stencil, ["./FunCrests"] = open("FunCrests", {}) })
+	local Blocks = open("ShowBlocks", {})
 	local Catalog = require("../src/shared/Catalog")
 	for id in pairs(Show.build) do
 		local item = assert(Catalog.byId[id], id)
 		assert(Catalog.worn[item.kind] and not item.cost and not item.pass, id)
+		-- Games without mesh permission show the plain version, so every design needs one.
+		assert(Blocks.outfits[id] or Blocks.gear[id] or Blocks.auras[id], id)
+		assert(item.kind ~= "outfit" or Blocks.paints[id], id)
+	end
+	-- A stand-in kit runs every plain builder and rejects broken sizes.
+	local plain: any
+	plain = setmetatable({}, {
+		__index = function(_, shape)
+			return function(...)
+				for _, value in ipairs({ ... }) do
+					if typeof(value) == "Vector3" then
+						assert(value.Magnitude == value.Magnitude and value.Magnitude < 40, shape)
+					end
+				end
+				return plain
+			end
+		end,
+	})
+	for _, list in ipairs({ Blocks.outfits, Blocks.gear, Blocks.auras }) do
+		for _, build in pairs(list) do
+			build(plain, plain, { limbs = {} }, function() end)
+		end
 	end
 	local count = 0
 	for id, crest in pairs(Crests.all) do
@@ -76,5 +103,5 @@ return function()
 		assert(buffer.readu8(pixels, (sheet.h // 2 * sheet.w + sheet.w // 2) * 4 + 3) > 200, id)
 		count += 1
 	end
-	assert(count == 10)
+	assert(count == 18)
 end

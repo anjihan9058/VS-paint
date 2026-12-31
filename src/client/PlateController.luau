@@ -167,11 +167,7 @@ function Plate.start(app: any, gui: Instance)
 		for _, name in ipairs(watched) do
 			worn[name] = player:GetAttribute(name)
 		end
-		local extra = math.max(
-			Wardrobe.height[worn.Outfit or ""] or 0,
-			Wardrobe.height[worn.Gear or ""] or 0,
-			Wardrobe.height[worn.Aura or ""] or 0
-		)
+		local extra = Wardrobe.clearance(worn.Outfit, worn.Gear, worn.Aura)
 		local board = Instance.new("BillboardGui")
 		board.Name = "NamePlate"
 		board.Adornee = head

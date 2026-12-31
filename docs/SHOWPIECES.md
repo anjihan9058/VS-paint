@@ -28,6 +28,36 @@
 | 칭호 | 4인방의 전설 | `squadTitle` | 4인 25회 완성 |
 | 칭호 | 전설의 반쪽 | `legendTitle` | 이번 주 추천 1등 |
 
+## 웃긴 꾸미기 17종
+
+앞의 17종과 같은 방식으로 얻는다. 가격이나 패스는 없다. 획득 횟수는 기존 보상 사이의 빈 구간에 맞춘 값이며 `Catalog`에서 바꿀 수 있다.
+
+| 의상과 화구 | 오라 | 칭호 |
+| --- | --- | --- |
+| ![오리, 문어, 아이스크림 의상과 붓 꼬리, 문어 다리, 막대사탕 날개](images/funny-costumes.jpg) | ![오리 행진, 비구름, 낙서 오라](images/funny-auras.jpg) | ![웃긴 칭호 8종](images/funny-titles.jpg) |
+
+위 그림은 게임 코드로 만든 모양을 브라우저에서 그린 미리보기다. Studio 화면은 아직 없다.
+
+| 종류 | 이름 | 저장 키 | 획득 조건 |
+| --- | --- | --- | --- |
+| 의상 | 고무 오리 화가 | `duck` | 8회 완성 |
+| 의상 | 문어 화백 | `octopus` | 4인 5회 완성 |
+| 의상 | 떨어진 아이스크림 | `dessert` | 추천 18개 받기 |
+| 화구 | 붓 공작 꼬리 | `brushTail` | 친구와 도전 16회 성공 |
+| 화구 | 바쁜 문어 다리 | `brushArms` | 4인 15회 완성 |
+| 화구 | 막대사탕 날개 | `candyWings` | 추천 40개 받기 |
+| 오라 | 아기 오리 행진 | `duckParade` | 15회 완성 |
+| 오라 | 나만 따라오는 비구름 | `rainCloud` | 친구와 도전 5회 성공 |
+| 오라 | 살아난 낙서 | `doodleAura` | 30회 완성 |
+| 칭호 | 막대인간 장인 | `stickTitle` | 4회 완성 |
+| 칭호 | 오리 아닌데요 | `duckTitle` | 6회 완성 |
+| 칭호 | 손이 미끄러짐 | `bananaTitle` | 14회 완성 |
+| 칭호 | 분명 고양이였음 | `potatoTitle` | 추천 3개 받기 |
+| 칭호 | 1초 남기고 완성 | `clockTitle` | 친구와 도전 2회 성공 |
+| 칭호 | 쟤가 그렸어요 | `blameTitle` | 4인 3회 완성 |
+| 칭호 | 팔이 모자란 화가 | `octopusTitle` | 4인 12회 완성 |
+| 칭호 | 천재 아니면 바보 | `geniusTitle` | 4인 최고의 조각 5회 |
+
 ## 전당에서 보상 확인하기
 
 | 이번 주 순위와 보상 | 칭호를 누르면 열리는 상점 |
@@ -42,6 +72,7 @@
 
 - [Catalog](../src/shared/Catalog.luau)에서 종류와 조건을 정하고 서버의 [Economy](../src/server/Economy.luau)에서 보유와 착용을 판정한다. [LookService](../src/server/LookService.luau)는 `Outfit`, `Gear`, `Aura`, `Title` 등의 속성을 전달한다. 새 Remote는 없다.
 - [Showpieces](../src/shared/Showpieces.luau)와 [Meshes](../src/client/Meshes.luau)가 의상과 효과를 만들고 [Stage](../src/client/Stage.luau)가 상점과 구경하기 화면을 그린다. 준비 중이거나 메시를 만들 수 없으면 [ShowBlocks](../src/shared/ShowBlocks.luau)의 단순한 모양이 보인다.
+- 웃긴 의상과 효과는 [Funpieces](../src/shared/Funpieces.luau), 웃긴 칭호는 [FunCrests](../src/shared/FunCrests.luau)에 있다. 두 파일이 함께 쓰는 기본 도형은 [ShowKit](../src/shared/ShowKit.luau)에 있다. 머리 위에 뜨는 비구름은 `above` 위치에 달려 높은 모자를 쓰면 함께 올라간다.
 - [Crests](../src/shared/Crests.luau)와 [Stencil](../src/shared/Stencil.luau)이 칭호 그림 원본이다. [Banners](../src/client/Banners.luau)가 해당 칭호를 처음 볼 때만 그림을 풀어 표시하고 재사용한다. 글자는 별도로 그린다. 그림을 쓸 수 없을 때는 기존 색상 이름표를 유지한다. 동작 줄이기를 켜면 칭호의 반짝임을 멈춘다.
 - 그림을 바꿨다면 Lune과 Node.js 22.15 이상을 설치하고 저장소 루트에서 아래 명령을 실행한다. 평소 Rojo 빌드는 저장된 그림을 그대로 쓴다. `CrestArt`의 텍스트 파일은 생성물이므로 직접 수정하지 않는다.
 
