@@ -1,4 +1,5 @@
 --!strict
+local T = require(script.Parent.Locale).text
 local TextService = game:GetService("TextService")
 local TweenService = game:GetService("TweenService")
 local UserInputService = game:GetService("UserInputService")
@@ -263,7 +264,7 @@ function UI.minimap(parent: Instance, x: number, y: number, size: number, mode: 
 		local bot = bots == true or (type(bots) == "table" and table.find(bots, i) ~= nil)
 		local color = if mine then UI.gold elseif bot then UI.lilac else UI.paper
 		local block = UI.box(tile, dx + 2, dy + 2, unit, th, color, 3)
-		UI.text(block, if mine then "나" elseif bot then "봇" else "?", 1, 0, unit - 2, th, 18)
+		UI.text(block, if mine then T("나") elseif bot then T("봇") else "?", 1, 0, unit - 2, th, 18)
 	end
 end
 

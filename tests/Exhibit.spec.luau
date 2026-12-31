@@ -234,6 +234,15 @@ local function geometry()
 	assert(Layout.panelAngle(1) == 180 and r.panels * Layout.rows(Config.MaxSaved) >= Config.MaxSaved)
 	assert(Layout.rows(0) == 1 and Layout.rows(r.panels) == 1 and Layout.rows(r.panels + 1) == 2)
 	assert(Layout.inHall(0, Layout.upper + 3, -90) and not Layout.inHall(0, 3, -90) and not Layout.inHall(0, 9, -60))
+	-- The winners stand on the lobby floor, clear of the arrival mat, both portals and the steps of the hall.
+	local p = Layout.podium
+	assert(p.z + p.radius < 68 - 40 and p.z - p.radius > -46 + 12 and p.radius < 64 - 30)
+	-- There is room to walk around the middle of the hall and past the stairs on both floors.
+	local h = Layout.hall
+	assert(h.stage.radius < h.well and h.stage.z - h.stage.radius > h.rim and h.stage.z + h.stage.radius < h.front)
+	assert(h.stairs - h.well > 12 and h.wall - h.stairs > 6 and h.head - h.back > 12 and h.rim - h.back > 12)
+	assert(h.front - h.foot > 6 and math.deg(math.atan2(Layout.upper - Layout.ground, h.foot - h.head)) < 32)
+	assert(Layout.inHall(h.wall - 1, Layout.upper + 3, h.back + 2) and not Layout.inHall(h.wall + 4, 12, -90))
 	for _, screen in ipairs({ { 320, 540 }, { 390, 785 }, { 568, 236 }, { 750, 323 }, { 820, 1122 }, { 1920, 1000 } }) do
 		for _, wide in ipairs({ true, false }) do
 			local view = Layout.viewer(screen[1], screen[2], wide)
@@ -338,11 +347,11 @@ return function()
 	local busy = world.join(3)
 	busy.busy = true
 	world.start()
-	world.run(8)
+	world.run(E.Best + 3)
 	local seen = world.state(2)
 	assert(#seen.best == E.Best and #seen.week == 1 and seen.week[1].id == "w5" and seen.week[1].likes == 1)
 	-- One that lost its consent makes room for the next.
-	assert(seen.best[1].id == "w1" and seen.best[2].id == "w3" and seen.best[E.Best].id == "w8")
+	assert(seen.best[1].id == "w1" and seen.best[2].id == "w3" and seen.best[E.Best].id == "w" .. E.Best + 1)
 	assert(seen.best[1].names[1] == "Player1" and #seen.best[1].names == 1)
 	assert(not seen.best[1].mine and world.state(1).best[1].mine)
 	-- Every picture travels once, and nobody in a round is disturbed.

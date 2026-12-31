@@ -62,7 +62,7 @@ return table.freeze({
 	}),
 	-- Drawings in the Hall of Fame. Frames on the walls, entries kept past the quiz's thirty days, seconds between
 	-- looks at the shared list, and seconds before a drawing's consent and reports are checked in full again.
-	Exhibit = table.freeze({ Best = 7, Week = 4, Keep = 12, Refresh = 60, Recheck = 600, Reports = 5 }),
+	Exhibit = table.freeze({ Best = 9, Week = 6, Keep = 12, Refresh = 60, Recheck = 600, Reports = 5 }),
 	ChallengeBonus = 5,
 	LikeCoins = 3,
 	LikesPerPair = 3,

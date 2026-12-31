@@ -1,7 +1,7 @@
 --!strict
 -- RemoteEvent direction and per-player sustained inbound calls/second. Zero is server-only.
 return table.freeze({
-	Hello = 0.5,
+	Hello = 0.5, -- first hello locks ko/en for this session; legacy clients default to ko.
 	Quiz = 3, -- answer(questionId, rawGuess), skip(questionId), share(workId, consent)
 	QuizState = 0, -- question and hints only carry clues. Results use the fixed topic ID.
 	QuizPlaza = 2, -- visit(), guess(token, rawGuess), like(token), report(token), react(index)

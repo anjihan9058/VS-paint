@@ -411,6 +411,18 @@ return function()
 	end
 	local title = Topics[3]
 	-- Artist 1 watches. 2 and 4 guess, 9 is somewhere else, and two bots take free desks.
+	local mixed = setup(entry())
+	mixed.join(2, spot(second.x, second.z))
+	mixed.join(4, spot(0, 25))
+	Rules.registerLanguage(mixed.online[4], "en")
+	mixed.profiles[1] = Profiles.make()
+	mixed.profiles[9] = Profiles.make()
+	mixed.run(2)
+	local kr, us = mixed.last(2), mixed.last(4)
+	assert(kr.token == us.token and kr.hint == Answer.hint(title, 0))
+	assert(us.length == 9 and us.hint == Answer.hint("Astronaut", 0) and us.answer == nil)
+	say(mixed, 4, "ASTRO NAUT")
+	assert(mixed.last(4).place == 1)
 	local people = setup(entry())
 	people.join(1, spot(first.x, first.z))
 	people.join(2, spot(second.x, second.z))

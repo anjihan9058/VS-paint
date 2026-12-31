@@ -1,4 +1,5 @@
 --!strict
+local T = require(script.Parent.Locale).text
 -- What happens around the quiz board besides the drawing: people at their desks move, hold up their answers,
 -- the winners cheer on the stage, and the ranking comes up. All of it is local to each screen.
 local CollectionService = game:GetService("CollectionService")
@@ -6,7 +7,7 @@ local Players = game:GetService("Players")
 local Shared = game:GetService("ReplicatedStorage"):WaitForChild("HalfDraw")
 local Config = require(Shared.Config)
 local Place = require(Shared.QuizPlaza)
-local Topics = require(Shared.Topics)
+local Topics = require(script.Parent.Locale).topics
 local Effects = require(script.Parent.Effects)
 local Sound = require(script.Parent.Sound)
 local UI = require(script.Parent.UI)
@@ -40,7 +41,17 @@ local spotlight = -12
 Show.medals = { UI.gold, Color3.fromHex("D7DCEA"), Color3.fromHex("F0A873") }
 
 function Show.friend(index: number, head: BasePart)
+	local plate = head:FindFirstChild("BotName")
+	local label = plate and plate:FindFirstChildOfClass("TextLabel")
+	if label then
+		label.Text = T(label.Text)
+	end
 	friends[index] = { head = head, torso = nil, parts = {}, mood = rng:NextNumber(0, 9), bubble = 0 }
+end
+
+-- Those who fill a seat have a name in both languages. Everybody else's name stays as it is.
+function Show.name(line: any): string
+	return if line.id < 0 then T(line.name) else line.name
 end
 
 -- Where somebody's score floats: over their head, whoever they are.
@@ -118,12 +129,13 @@ local function sign(parent: Model, q: any, line: any, desk: number, delay: numbe
 	local words = if line.place then Topics[q.answer] elseif mine and q.sent then q.sent else nil
 	if words then
 		local text = UI.text(gui, words, 8, 5, w - 16, h - 38, 44)
+		text.AutoLocalize = false
 		UI.wrap(text, if (utf8.len(words) or 0) > 9 then 22 else 44)
 		local tone = if line.place then UI.ink else UI.ink2
-		UI.text(gui, if line.place then "정답!" else (line.near or 0) .. "%", 10, h - 36, w - 20, 32, 25, tone)
+		UI.text(gui, if line.place then T("정답!") else (line.near or 0) .. "%", 10, h - 36, w - 20, 32, 25, tone)
 	elseif line.near then
 		UI.text(gui, line.near .. "%", 10, 4, w - 20, h - 38, 54)
-		local note = if line.near >= P.CloseNear then "아까워요!" else "땡!"
+		local note = if line.near >= P.CloseNear then T("아까워요!") else T("땡!")
 		UI.text(gui, note, 10, h - 37, w - 20, 32, 25, UI.ink2)
 	else
 		UI.text(gui, "...", 10, 10, w - 20, h - 34, 60, UI.muted)
@@ -287,7 +299,7 @@ local function theatre(q: any)
 		local pill = UI.box(tag, 3, 3, 86, 24, color, 12)
 		UI.outline(pill, 2.5)
 		local mine = line.id == Players.LocalPlayer.UserId
-		UI.text(pill, line.place .. "등 " .. (if mine then "나" else line.name), 5, 0, 76, 24, 15)
+		UI.text(pill, T("%d등 "):format(line.place) .. (if mine then T("나") else Show.name(line)), 5, 0, 76, 24, 15)
 		tag.Parent = holder
 	end
 end
@@ -547,7 +559,7 @@ function Show.react(app: any, parent: Instance?, id: number, name: string, index
 	local tray = app.quizTray
 	if tray and tray.Parent then
 		tray:ClearAllChildren()
-		local who = if id == Players.LocalPlayer.UserId then "나" else name
+		local who = if id == Players.LocalPlayer.UserId then T("나") else T(name)
 		local w = math.min(tray.Size.X.Offset, UI.lineWidth(who, 16) + 56)
 		local pill = UI.box(tray, tray.Size.X.Offset - w, 0, w, 32, UI.white, 16)
 		UI.outline(pill, 2.5)
@@ -638,19 +650,19 @@ local function ranking(app: any, q: any, layer: Frame, foot: number, rise: numbe
 	local card = UI.card(layer, (app.w - w) / 2, top, w, h, UI.paper, 20)
 	local title = UI.box(card, w / 2 - 96, -18, 192, 38, UI.coral, 14)
 	UI.outline(title, 3)
-	UI.text(title, q.round .. "라운드 결과", 6, 0, 180, 38, 23, UI.white)
+	UI.text(title, T("%d라운드 결과"):format(q.round), 6, 0, 180, 38, 23, UI.white)
 	if after[me] then
-		UI.text(card, "내 순위", w / 2 - 92, 24, 88, 32, 20)
-		UI.text(card, after[me] .. "위", w / 2 + 2, 22, 80, 36, 31, Color3.fromHex("E4572E"), true)
+		UI.text(card, T("내 순위"), w / 2 - 92, 24, 88, 32, 20)
+		UI.text(card, T("%d위"):format(after[me]), w / 2 + 2, 22, 80, 36, 31, Color3.fromHex("E4572E"), true)
 	else
-		UI.text(card, "이번 순위", 10, 24, w - 20, 32, 21)
+		UI.text(card, T("이번 순위"), 10, 24, w - 20, 32, 21)
 	end
 	local gainX, totalX = w - 150, w - 76
 	for _, cell in ipairs({
-		{ "순위", 8, 44 },
-		{ "플레이어", 60, 80 },
-		{ "획득", gainX, 66 },
-		{ "누적", totalX, 66 },
+		{ T("순위"), 8, 44 },
+		{ T("플레이어"), 60, 80 },
+		{ T("획득"), gainX, 66 },
+		{ T("누적"), totalX, 66 },
 	}) do
 		UI.text(card, cell[1] :: string, cell[2] :: number, 58, cell[3] :: number, 20, 14, UI.muted)
 	end
@@ -676,7 +688,7 @@ local function ranking(app: any, q: any, layer: Frame, foot: number, rise: numbe
 		local moved = before[line.id] - rank
 		local nameX = 43 + row - 2
 		local room = gainX - 12 - nameX - (if moved > 0 then 34 else 0)
-		UI.text(box, if mine then "나" else line.name, nameX, 0, room, row - 3, 18, nil, true)
+		UI.text(box, if mine then T("나") else Show.name(line), nameX, 0, room, row - 3, 18, nil, true)
 		if moved > 0 and q.round > 1 then
 			UI.text(box, "▲" .. moved, gainX - 44, 0, 32, row - 3, 14, Color3.fromHex("E4572E"))
 		end
@@ -730,13 +742,13 @@ function Show.hud(app: any, q: any, parent: Instance, foot: number, rise: number
 		local top = if tall then 26 else 6 - math.min(rise, 24)
 		local size = if tall then 38 else 36
 		if part == "reveal" then
-			local text = if won then "정답자가 나왔어요!" else "아쉽지만 정답자가 없어요"
+			local text = if won then T("정답자가 나왔어요!") else T("아쉽지만 정답자가 없어요")
 			local label = banner(layer, text, 8, top, app.w - 16, size, if won then UI.gold else UI.white)
 			if not app.settings.reduce then
 				Effects.pop(label, 0.6)
 			end
 		elseif part == "stage" then
-			banner(layer, "정답", 8, top - 4, app.w - 16, if tall then 28 else 22, UI.white)
+			banner(layer, T("정답"), 8, top - 4, app.w - 16, if tall then 28 else 22, UI.white)
 			local answer = Topics[q.answer]
 			local long = (utf8.len(answer) or 0) > 12
 			local label = banner(
@@ -770,14 +782,16 @@ function Show.hud(app: any, q: any, parent: Instance, foot: number, rise: number
 				UI.paper,
 				16
 			)
-			local score = "+" .. line.gain .. "점"
-			local who = if own then line.place .. "등으로 맞혔어요!" else "1등  " .. line.name
+			local score = T("+%d점"):format(line.gain)
+			local who = if own
+				then T("%d등으로 맞혔어요!"):format(line.place)
+				else T("1등  ") .. Show.name(line)
 			UI.text(card, score, 8, 4, w - 16, 44, 36, Color3.fromHex("E4572E"))
 			UI.text(card, who, 8, 49, w - 16, 26, 18)
 			if own and q.paid > 0 then
 				local coin = UI.box(card, w - 84, -22, 88, 28, UI.gold, 14)
 				UI.outline(coin, 2.5)
-				UI.text(coin, "+" .. q.paid .. "코인", 4, 0, 80, 28, 17)
+				UI.text(coin, "+" .. q.paid .. T("코인"), 4, 0, 80, 28, 17)
 			end
 			if own and not app.settings.reduce then
 				Effects.confetti(layer, app.w / 2, app.h * 0.4, 230)

@@ -76,6 +76,20 @@ local function statue(rank: number, id: number): Model?
 		end
 	end
 	model:PivotTo(Hall.stand(rank) * CFrame.new(0, human.HipHeight + root.Size.Y / 2, 0))
+	if rank == 1 then
+		-- The golden brush takes the place of the avatar's own wings or bag.
+		for _, child in ipairs(model:GetChildren()) do
+			if child:IsA("Accessory") then
+				local handle = child:FindFirstChild("Handle")
+				if
+					child.AccessoryType == Enum.AccessoryType.Back
+					or handle and handle:FindFirstChild("BodyBackAttachment")
+				then
+					child:Destroy()
+				end
+			end
+		end
+	end
 	local rig = Wardrobe.read(model)
 	if rank == 1 and rig then
 		-- The winner of the week carries the golden brush, as they do in the plaza.

@@ -1,4 +1,5 @@
 --!strict
+local T = require(script.Parent.Locale).text
 -- Fills the two ranking boards in the Hall of Fame. Names, faces and counts only, never drawings.
 local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
@@ -14,8 +15,8 @@ local medals = {
 	{ back = Color3.fromHex("E3A06B"), row = Color3.fromHex("FBE3CF") },
 }
 local notes = {
-	week = "월요일 0시 초기화  ·  1위 보상은 황금 붓과 왕관 칭호 2종",
-	all = "TOP 10 보상  ·  황금 거장 의상, 빛의 고리, 명예의 전당 칭호",
+	week = T("월요일 0시 초기화  ·  1위 보상은 황금 붓과 왕관 칭호 2종"),
+	all = T("TOP 10 보상  ·  황금 거장 의상, 빛의 고리, 명예의 전당 칭호"),
 }
 
 local function draw(root: Frame, id: string, rows: { any }, sample: boolean)
@@ -25,10 +26,10 @@ local function draw(root: Frame, id: string, rows: { any }, sample: boolean)
 	local tall = math.floor((h - foot - 14) / 10)
 	if #rows == 0 then
 		UI.mark(root, "trophy", w / 2 - 70, h * 0.2, 140, UI.gold)
-		UI.text(root, "아직 비어 있어요", 20, h * 0.5, w - 40, 60, 50)
+		UI.text(root, T("아직 비어 있어요"), 20, h * 0.5, w - 40, 60, 50)
 		UI.text(
 			root,
-			"그림을 완성하고 추천을 받으면 여기에 올라와요.",
+			T("그림을 완성하고 추천을 받으면 여기에 올라와요."),
 			20,
 			h * 0.62,
 			w - 40,
@@ -66,7 +67,7 @@ local function draw(root: Frame, id: string, rows: { any }, sample: boolean)
 		UI.mark(pill, "thumb", 16, (tall - 19 - 25) / 2, 25, UI.gold)
 		UI.text(pill, tostring(row.value), 48, 0, 96, tall - 19, 28, UI.white)
 	end
-	local note = if sample then "Studio 예시 순위예요. 실제 기록이 쌓이면 바뀌어요." else notes[id]
+	local note = if sample then T("Studio 예시 순위예요. 실제 기록이 쌓이면 바뀌어요.") else notes[id]
 	UI.text(root, note, 16, h - foot, w - 32, foot - 6, 25, UI.muted)
 end
 
@@ -74,7 +75,7 @@ function Hall.mount(app: any): any
 	local split = app.w >= 780 or (app.w >= 520 and app.w > app.h)
 	local panel, w, h = UI.modal(
 		app,
-		"명예의 전당",
+		T("명예의 전당"),
 		if split then 950 else 610,
 		720,
 		app.close,
@@ -130,7 +131,7 @@ function Hall.mount(app: any): any
 		end
 	end
 	local tabW = (side - 46) / 3
-	for i, title in ipairs({ "이번 주", "역대 누적" }) do
+	for i, title in ipairs({ T("이번 주"), T("역대 누적") }) do
 		local selected = (i == 1) == weekly
 		UI.button(
 			panel,
@@ -147,17 +148,21 @@ function Hall.mount(app: any): any
 			if i == 1 then "star" else "trophy"
 		)
 	end
-	UI.button(panel, "그림", 13 + 2 * (tabW + 10), 70 + extra, tabW, 44, UI.lilac, function()
+	UI.button(panel, T("그림"), 13 + 2 * (tabW + 10), 70 + extra, tabW, 44, UI.lilac, function()
 		app.piece = nil
 		app.open("piece")
 	end, "works")
-	local personal = if rank then "내 순위 " .. rank .. "위" else "내 추천 " .. score .. "개"
+	local personal = if rank
+		then T("내 순위 ") .. rank .. (if require(script.Parent.Locale).code == "ko" then "위" else "")
+		else T("내 추천 ") .. score .. T("개")
 	local goal = if rank
-		then "추천 " .. score .. "개"
-		elseif sample then "Studio 예시 순위"
-		elseif not packet or not packet.weekId then "집계 중"
-		elseif #rows < Config.BoardSize then (if score > 0 then "순위 갱신 중" else "첫 추천으로 진입")
-		else "10위 " .. rows[Config.BoardSize].value .. "개"
+		then T("추천 ") .. score .. T("개")
+		elseif sample then T("Studio 예시 순위")
+		elseif not packet or not packet.weekId then T("집계 중")
+		elseif #rows < Config.BoardSize then (if score > 0
+			then T("순위 갱신 중")
+			else T("첫 추천으로 진입"))
+		else T("10위 ") .. rows[Config.BoardSize].value .. T("개")
 	local mine = UI.box(panel, 12, 122 + extra, side - 24, 32, UI.mint, 12)
 	UI.text(mine, personal .. "   ·   " .. goal, 4, 0, side - 32, 32, 16)
 	local rowH = 49
@@ -177,7 +182,7 @@ function Hall.mount(app: any): any
 	end)
 	local shine = Plate.tile(crest, Catalog.byId[itemId], 0, 0, showW, 96, app.settings.reduce)
 	local x, room = showW + 14, infoW - showW - 21
-	UI.text(prize, if weekly then "주간 1위" else "역대 TOP 10", x, 4, room, 23, 16, UI.gold)
+	UI.text(prize, if weekly then T("주간 1위") else T("역대 TOP 10"), x, 4, room, 23, 16, UI.gold)
 	local prizes = if weekly then { "champion", "goldBrush" } else { "master", "haloAura" }
 	for i, id in ipairs(prizes) do
 		UI.button(
@@ -193,10 +198,19 @@ function Hall.mount(app: any): any
 			end
 		)
 	end
-	UI.text(info, "눌러서 미리 보기  ·  순위를 유지하면 착용 가능", 6, 126, infoW, 22, 14, UI.ink2)
 	UI.text(
 		info,
-		"같은 작가에게 하루 " .. Config.LikesPerPair .. "표까지  ·  봇 제외",
+		T("눌러서 미리 보기  ·  순위를 유지하면 착용 가능"),
+		6,
+		126,
+		infoW,
+		22,
+		14,
+		UI.ink2
+	)
+	UI.text(
+		info,
+		T("같은 작가에게 하루 ") .. Config.LikesPerPair .. T("표까지  ·  봇 제외"),
 		6,
 		149,
 		infoW,
@@ -208,8 +222,8 @@ function Hall.mount(app: any): any
 		UI.text(
 			info,
 			if weekly
-				then "월요일 0시 초기화 (한국 시간)"
-				else "지금까지 받은 추천을 모두 합쳐요.",
+				then T("월요일 0시 초기화 (한국 시간)")
+				else T("지금까지 받은 추천을 모두 합쳐요."),
 			6,
 			175,
 			infoW,
@@ -219,7 +233,7 @@ function Hall.mount(app: any): any
 		)
 		UI.text(
 			info,
-			"내 도전 성공  " .. (app.profile.stats.challenges or 0) .. "회",
+			T("내 도전 성공  ") .. (app.profile.stats.challenges or 0) .. T("회"),
 			6,
 			199,
 			infoW,
@@ -229,7 +243,7 @@ function Hall.mount(app: any): any
 		)
 	end
 	if #rows == 0 then
-		UI.text(scroll, "첫 번째 주인공이 되어 보세요!", 4, offset + 8, listW - 12, 24, 16)
+		UI.text(scroll, T("첫 번째 주인공이 되어 보세요!"), 4, offset + 8, listW - 12, 24, 16)
 	end
 	local lineW = listW - 16
 	for i, row in ipairs(rows) do

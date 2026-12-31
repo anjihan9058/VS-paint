@@ -1,4 +1,5 @@
 --!strict
+local T = require(script.Parent.Locale).text
 local Input = game:GetService("UserInputService")
 local Shared = game:GetService("ReplicatedStorage"):WaitForChild("HalfDraw")
 local Ink = require(Shared.Ink)
@@ -7,15 +8,15 @@ local UI = require(script.Parent.UI)
 local Tools = {}
 
 local tools = {
-	{ "pen", "펜", "346BEC" },
-	{ "marker", "마커", "984DDA" },
-	{ "eraser", "지우개", "E34987" },
-	{ "fill", "채우기", "DB7900" },
-	{ "picker", "스포이트", "017B85" },
-	{ "line", "직선", "4964BF" },
-	{ "box", "도형", "DD4B5C" },
-	{ "move", "이동", "088E63" },
-	{ "grid", "격자", "60628B" },
+	{ "pen", T("펜"), "346BEC" },
+	{ "marker", T("마커"), "984DDA" },
+	{ "eraser", T("지우개"), "E34987" },
+	{ "fill", T("채우기"), "DB7900" },
+	{ "picker", T("스포이트"), "017B85" },
+	{ "line", T("직선"), "4964BF" },
+	{ "box", T("도형"), "DD4B5C" },
+	{ "move", T("이동"), "088E63" },
+	{ "grid", T("격자"), "60628B" },
 }
 local keymap: { [string]: string } = {
 	B = "pen",
@@ -41,7 +42,8 @@ local keymap: { [string]: string } = {
 	LeftBracket = "smaller",
 	RightBracket = "larger",
 }
-local shapeNames = { box = "사각형", ellipse = "타원", star = "별", marker = "마커", diamond = "마름모" }
+local shapeNames =
+	{ box = T("사각형"), ellipse = T("타원"), star = T("별"), marker = T("마커"), diamond = T("마름모") }
 
 function Tools.mount(root: Frame, app: any, layout: any)
 	local doc = app.doc
@@ -102,7 +104,7 @@ function Tools.mount(root: Frame, app: any, layout: any)
 		doc.panelOpen = false
 		if name == "clear" then
 			local index = doc.board.active
-			app.confirm(index .. "번 레이어의 그림을 지울까요?", doc.clear)
+			app.confirm(index .. T("번 레이어의 그림을 지울까요?"), doc.clear)
 		elseif name == "undo" or name == "redo" then
 			doc.history(name)
 		elseif name == "smaller" or name == "larger" then

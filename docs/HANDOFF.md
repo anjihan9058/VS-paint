@@ -2,6 +2,15 @@
 
 [작업 지침](../AGENTS.md) · [변경 기록](../CHANGELOG.md) · [검증 명령](../README.md#개발) · [열린 PR](https://github.com/anjihan9058/VS-paint/pulls)
 
+## 한국어·영어 플레이
+
+2027-01-01 05:55:12 KST · 기준 ec6e18f · [#31](https://github.com/anjihan9058/VS-paint/pull/31) · 생성 2027-01-01 05:55:57 KST
+
+- 주제 661개에 고정 영문 제목을 연결하고 주요 플레이 화면과 안내 문구를 번역했다. 첫 Hello가 세션 언어를 정하고 그림 퀴즈와 광장에서는 참가자별 언어로 힌트·길이·답을 처리한다. 한국어 외에는 영어를 사용한다.
+- StyLua, Selene, Lune 35개 모음(영어 전 제목 및 한영 광장 모의 테스트 포함), Rojo, git diff --check 통과. 릴과 상황극 렌더, 아이콘 7개 생성, 칭호 18개 검사 완료.
+- Studio 및 실기기, 실제 혼합 언어 서버, 원어민 감수 미확인. 일부 간판·아이템명·동적 알림·운영자 문구는 한국어다. Creator Dashboard 설정 변경과 Roblox 게시 없음.
+- [언어 운영](LOCALIZATION.md)의 두 계정 확인 절차를 따른다. 새 주제는 TopicsEn에도 같은 ID로 추가한다. 새 언어는 입력 정규화와 힌트까지 함께 개발한다.
+
 ## 25초 주제 업데이트
 
 2027-01-01 05:09:03 KST · [#25](https://github.com/anjihan9058/VS-paint/pull/25) · 생성 2027-01-01 05:09:41 KST
@@ -12,7 +21,7 @@
 
 ## 현재 상태
 
-2027-01-01 05:57:03 KST · `claude/project-thread-3e5h3w` · 기준 `6b5a6ad` · [#PRNUM](https://github.com/anjihan9058/VS-paint/pull/PRNUM)
+2027-01-01 05:57:03 KST · `claude/project-thread-3e5h3w` · 기준 `9bc6a24` · [#32](https://github.com/anjihan9058/VS-paint/pull/32)
 
 - 퀴즈 광장의 답 공개, 무대, 순위표는 `QuizShow`가 만든다. 단계는 서버가 보낸 결과 마감 시각으로 계산하고 길이는 `Config.QuizPlaza`의 `Reveal`, `Stage`, `Result`, `Missed`에 있다. Studio에서 확인할 것: 정답자 아바타가 앉은 자세로 복제되지 않고 서서 환호하는지(R6와 R15), 봇이 책상을 옮길 때 머리와 팔이 따라가는지, 문제에서 결과로 넘어갈 때 카메라가 한 번만 바뀌는지, 휴대폰에서 느려지지 않는지.
 - 사람 2명 이상으로 답판의 %, 표정과 누적 점수가 서로에게 보이는지 본다.
@@ -64,6 +73,7 @@
 2027-01-01 02:22:08 KST · `claude/project-thread-b4ts87` · 기준 `c5f2a1f` · [#18](https://github.com/anjihan9058/VS-paint/pull/18)
 
 - [전당의 그림](QUIZ.md#그림을-거는-전당)과 [내 작품 전시장](QUIZ.md#내-작품-전시장)은 Studio에서 아직 실행하지 않았다. 먼저 전당 안의 두 계단으로 2층에 올라가 난간과 천장에 걸리지 않는지, 그림을 누르면 확대되는지 본다. 그다음 작품을 11점 넘게 저장해 둥근 전시장에 두 줄로 걸리는지, 휴대폰 가로·세로에서 아래 띠가 가려지지 않는지 확인한다.
+- 그 뒤 전당을 넓히고 주간 1~3등 시상대를 광장 한가운데로 옮겼다. 넓어진 전당과 새 계단, 실제 아바타 동상의 크기와 동작도 Studio에서 아직 보지 못했다. 시상대 자리는 `ExhibitLayout.podium`이다.
 - 두 명 이상으로 승인작의 추천, 작가 지급, 신고 후 모두의 화면에서 내려가는지 본다. 순위는 1분에 한 번 다시 읽는다.
 - 부품이 약 1,060개 늘었다. 휴대폰에서 느리면 장식만 모은 `GalleryDecor`부터 줄인다. 걷기와 그림 걸기에는 영향이 없다.
 - 자리와 크기는 `ExhibitLayout`, 거는 장수와 주기는 `Config.Exhibit`에 있다. 퀴즈 광장과는 겹치지 않으며 테스트가 거리를 확인한다.

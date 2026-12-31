@@ -314,11 +314,44 @@ end
 
 -- Back gear -----------------------------------------------------------------------------------------
 
-local gear: { [string]: (any) -> () } = {}
+local gear: { [string]: (any, Vector3) -> () } = {}
 
-type Brush = { handle: string, tail: string, band: string, metal: string, rim: string, hair: string, tip: string }
+type Brush = {
+	handle: string,
+	tail: string,
+	band: string,
+	metal: string,
+	rim: string,
+	hair: string,
+	tip: string,
+	strap: string,
+}
 
-local function brush(back: any, look: Brush, shine: Enum.Material?)
+-- A flat belt from one shoulder to the other side of the waist. It lies on the body: one thick bar through the chest
+-- stuck out over the neck and the hip. `body` is the size of the torso.
+local function strap(back: any, body: Vector3, hex: string)
+	local wide, thick, gap = 0.26, 0.08, 0.03
+	local deep = body.Z / 2
+	-- The frame sits above the middle of a tall classic torso. See Wardrobe.frames.
+	local middleY = if body.Y > body.X * 0.95 then -0.2 else 0
+	local top = V(-0.52, middleY + body.Y / 2 + gap, 0)
+	local side = V(body.X / 2 + gap, middleY - body.Y / 2 + 0.36, 0)
+	local along = side - top
+	local lean = CFrame.Angles(0, 0, math.atan2(along.X, -along.Y))
+	local middle = (top + side) / 2
+	for face = -1, 1, 2 do
+		local at = C(middle.X, middle.Y, face * (deep + gap) - deep) * lean
+		back.block("Strap", V(wide, along.Magnitude, thick), at, hex, Material.Fabric)
+	end
+	local around = body.Z + (gap + thick / 2) * 2
+	back.block("Strap", V(wide * 1.35, thick, around), C(top.X, top.Y, -deep), hex, Material.Fabric)
+	back.block("Strap", V(thick, wide * 1.35, around), C(side.X, side.Y, -deep), hex, Material.Fabric)
+	local buckle = C(middle.X, middle.Y, -deep * 2 - gap - thick * 0.6) * lean
+	back.block("Buckle", V(wide + 0.12, 0.3, thick), buckle, gold, Material.Metal)
+	back.block("BuckleHole", V(wide - 0.08, 0.12, thick), buckle * C(0, 0, -0.02), hex)
+end
+
+local function brush(back: any, body: Vector3, look: Brush, shine: Enum.Material?)
 	local lean = C(0, 0.35, 0.3) * angles(0, 0, 38)
 	back.disc("Handle", 0.34, 3.6, lean * C(0, -1.5, 0), look.handle, shine)
 	back.disc("Handle", 0.42, 0.5, lean * C(0, -3.2, 0), look.tail, shine)
@@ -326,13 +359,13 @@ local function brush(back: any, look: Brush, shine: Enum.Material?)
 	back.disc("Ferrule", 0.62, 0.8, lean * C(0, 0.66, 0), look.metal, Material.Metal)
 	back.disc("FerruleBand", 0.68, 0.12, lean * C(0, 0.46, 0), look.rim, Material.Metal)
 	back.blob("Bristle", V(1, 1.7, 0.86), lean * C(0, 1.7, 0), look.hair)
-	back.block("StrapBack", V(0.3, 2.3, 1.16), C(0, -0.1, -0.52) * angles(0, 0, 38), ink)
+	strap(back, body, look.strap)
 	back.blob("Drop", V(0.26, 0.44, 0.24), lean * C(0.36, 1.5, 0), look.tip)
 	return back.blob("BristlePaint", V(1.06, 1.2, 0.92), lean * C(0, 2.2, 0), look.tip)
 end
 
-function gear.bigBrush(back)
-	brush(back, {
+function gear.bigBrush(back, body)
+	brush(back, body, {
 		handle = coral,
 		tail = "E8603F",
 		band = paper,
@@ -340,12 +373,13 @@ function gear.bigBrush(back)
 		rim = "9BA6BC",
 		hair = "F4DDB4",
 		tip = sky,
+		strap = ink,
 	})
 end
 
 -- The relic of the Hall of Fame. Only this week's most recommended artist carries it.
-function gear.goldBrush(back)
-	local tip = brush(back, {
+function gear.goldBrush(back, body)
+	local tip = brush(back, body, {
 		handle = "FFC83D",
 		tail = "E9A92F",
 		band = "FFF1B8",
@@ -353,6 +387,7 @@ function gear.goldBrush(back)
 		rim = "D99A2B",
 		hair = "FFE08A",
 		tip = "FFCF4A",
+		strap = "8C2F55",
 	}, Material.Metal)
 	tip.Material = Material.Neon
 	sparkle(tip, { "FFF6D0", "FFC845" }, 22, 0.42, 3.4, Enum.NormalId.Top)
@@ -606,7 +641,7 @@ function Wardrobe.dress(rig: Rig, outfit: string?, pack: string?, holder: Instan
 	end
 	if pack and gear[pack] then
 		local deep = rig.torso.size.Z / 2 + (if outfit == "halfcat" or outfit == "cubist" then 0.06 else 0)
-		gear[pack](kit(chest * C(0, 0, deep), rig.torso.part, bodyScale, holder))
+		gear[pack](kit(chest * C(0, 0, deep), rig.torso.part, bodyScale, holder), rig.torso.size / bodyScale)
 	end
 	if aura and auras[aura] then
 		auras[aura](kit(chest, rig.torso.part, bodyScale, holder))

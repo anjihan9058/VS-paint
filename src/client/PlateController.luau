@@ -1,4 +1,5 @@
 --!strict
+local T = require(script.Parent.Locale).text
 -- Name, title and rank above every head. Drawn on each client, so animated titles are never replicated.
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
@@ -56,7 +57,7 @@ function Plate.paint(root: Instance, name: string, worn: any, calm: boolean?, ag
 		local back = UI.box(root, wide / 2 - 69, top, 138, 34, UI.ink, 17)
 		UI.outline(back, 2.5, accent)
 		UI.mark(back, if best then "crown" else "trophy", 10, 7, 20, accent)
-		UI.text(back, if best then "주간 1위" else "역대 TOP 10", 33, 0, 96, 34, 17, accent)
+		UI.text(back, if best then T("주간 1위") else T("역대 TOP 10"), 33, 0, 96, 34, 17, accent)
 		local leftStar = UI.box(root, wide / 2 - 97, top + 7, 20, 20, nil)
 		local rightStar = UI.box(root, wide / 2 + 77, top + 7, 20, 20, nil)
 		UI.mark(leftStar, "star", 0, 0, 20, accent)
