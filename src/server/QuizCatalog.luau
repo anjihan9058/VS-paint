@@ -1,25 +1,33 @@
 --!strict
 -- Only references enter the quiz catalogue. Artwork stays in the participants' private profiles.
 local ProfileRules = if script then require(script.Parent.ProfileRules) else require("./ProfileRules")
+local Topics = if script
+	then require(game:GetService("ReplicatedStorage"):WaitForChild("HalfDraw").TopicRules)
+	else require("../shared/TopicRules")
 local Pool = {}
 local lifespan = 30 * 86400
-local capacity = 96
+local capacity = 256
 
 -- A fresh, per-work consent string makes an old moderation decision unusable after withdrawal.
 function Pool.entry(art: any, profiles: any, ticket: string, now: number): any
+	if (art.mode ~= 2 and art.mode ~= 4) or #art.participants ~= art.mode then
+		return nil
+	end
 	local owners, grants = {}, {}
 	for _, id in ipairs(art.participants) do
 		if id == 0 then
 			continue
 		end
 		local owner = profiles[id]
-		if not owner then
+		if not owner or table.find(owners, id) then
 			return nil
 		end
 		local saved = ProfileRules.find(owner, art.id)
 		if
 			not saved
 			or type(saved.quizConsent) ~= "string"
+			or saved.mode ~= art.mode
+			or table.concat(saved.participants, "/") ~= table.concat(art.participants, "/")
 			or saved.pixels ~= art.pixels
 			or saved.topicId ~= art.topicId
 		then
@@ -89,11 +97,13 @@ function Pool.list(
 	recent: { number }?
 ): { any }
 	-- Prefer fresh subjects inside each author group, even across consecutive games.
-	local groups: { { any } } = { {}, {}, {}, {} }
+	local groups: { { any } } = { {}, {}, {}, {}, {}, {}, {}, {} }
 	for _, row in ipairs(rows) do
 		if row.status == "approved" and Pool.available(row, viewer, profile, now) then
 			local repeatTopic = recent and table.find(recent, row.topic)
-			local list = groups[(if row.full then 1 else 3) + (if repeatTopic then 1 else 0)]
+			local simple = row.topic < Topics.firstFunny
+			local list =
+				groups[(if row.full then 1 else 5) + (if repeatTopic then 2 else 0) + (if simple then 1 else 0)]
 			table.insert(list, roll(#list + 1), row)
 		end
 	end
@@ -123,36 +133,74 @@ function Pool.find(rows: any, key: string): (any, number?)
 	return nil, nil
 end
 
+-- A report must survive a withdraw/re-submit cycle, without retaining the authors' IDs.
+function Pool.withdraw(rows: any, id: string): boolean
+	local row, index = Pool.find(rows, id)
+	if not index then
+		return false
+	end
+	if row.status == "flagged" or row.status == "hold" or row.status == "declined" then
+		rows[index] = { id = row.id, at = row.at, status = if row.status == "declined" then "declined" else "hold" }
+	else
+		table.remove(rows, index)
+	end
+	return true
+end
+
 function Pool.queue(rows: any, entry: any): boolean
 	local existing, index = Pool.find(rows, entry.id)
 	if existing and index then
-		if table.concat(existing.grants, "/") == table.concat(entry.grants, "/") then
+		if existing.status == "declined" then
+			return false
+		end
+		if existing.grants and table.concat(existing.grants, "/") == table.concat(entry.grants, "/") then
 			return true
+		end
+		if existing.status == "hold" or existing.status == "flagged" then
+			entry = table.clone(entry)
+			entry.status = "flagged"
+			entry.automatic = nil
 		end
 		table.remove(rows, index)
 	end
 	if #rows >= capacity then
-		return false
+		-- Rotate the oldest approved sample, never an unresolved report.
+		local oldest = nil
+		for i, item in ipairs(rows) do
+			if
+				item.status == "approved"
+				and item.at + 86400 <= entry.at
+				and (not oldest or item.at < rows[oldest].at)
+			then
+				oldest = i
+			end
+		end
+		if not oldest then
+			return false
+		end
+		table.remove(rows, oldest)
 	end
 	table.insert(rows, entry)
 	return true
 end
 
-function Pool.judge(rows: any, id: string, ticket: string, reviewer: number, accept: boolean): boolean
+function Pool.judge(rows: any, id: string, ticket: string, reviewer: number, accept: boolean, now: number?): boolean
 	local item, index = Pool.find(rows, id)
 	if
 		not item
 		or not index
 		or item.ticket ~= ticket
-		or item.status == "approved"
+		or (item.status ~= "pending" and item.status ~= "flagged")
 		or table.find(item.owners, reviewer)
 	then
 		return false
 	end
 	if accept then
 		item.status = "approved"
+		item.automatic = nil
+		item.reviewedAt = now or item.at
 	else
-		table.remove(rows, index)
+		rows[index] = { id = item.id, at = now or item.at, status = "declined" }
 	end
 	return true
 end

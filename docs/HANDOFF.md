@@ -4,6 +4,17 @@
 
 ## 현재 상태
 
+2027-01-01 01:53:25 KST · `feat/quiz-stories` · 기준 `0c45ffb` · PR 생성 후 링크 추가 예정
+
+- [주관식 퀴즈와 채택](QUIZ.md), [그림 40장](images/story-sketches.png), [실제 모바일 경로](QA.md#주관식과-작가-보상)를 먼저 본다. 이전 4지선다 계약은 끝났다. `Quiz`에는 문항 식별자와 문자열을 보내며 `QuizState`는 초성·단계별 힌트와 판정 결과를 보낸다. 원문 입력은 저장하거나 재전송하지 않는다.
+- [제목 판정](../src/server/QuizAnswer.luau)과 [작가 지급](../src/server/QuizCuration.luau)은 서버 전용이다. `SaveArtwork(id, true)`는 사용자가 저장과 출품에 명시적으로 동의했을 때만 쓴다. 관리자는 설정의 퀴즈 심사에서 신고와 대기작을 처리한다. 자동 선별은 내용의 적절성까지 판단하지 못한다.
+- [상황극 밑그림](../src/shared/StorySketches.luau)과 [제목](../src/shared/Topics.luau)은 같은 순서로 190번까지 있다. 새 항목은 뒤에만 추가한다. [시간 배정](../src/shared/TopicRules.luau)은 같은 서버에서 두 판 연속 상황극이 없었는지 확인한다. 새 40개는 그리기와 퀴즈 모두 60초다.
+- 다음 확인은 비공개 환경에서 실제 2·4인 동의, 신고 후 철회, 오프라인 작가 재접속과 저장 실패 복구, 실기기 한글 조합 입력이다. Git 원본으로만 빌드한다. Roblox에는 게시하지 않았다.
+
+## 이전 그림 퀴즈
+
+[#14](https://github.com/anjihan9058/VS-paint/pull/14) 머지 완료 · `0c45ffb` · 2027-01-01 00:20:36 KST
+
 2027-01-01 00:18:58 KST · `feat/drawing-quiz` · 기준 `2986c1f` · [#14](https://github.com/anjihan9058/VS-paint/pull/14) · 2027-01-01 00:19:59 KST 생성
 
 - [그림 퀴즈](QUIZ.md)와 [모바일 재현 기록](QA.md#그림-퀴즈)을 먼저 본다. 기본 Studio는 메모리 저장이므로 첫 실행에는 봇 문제부터 나온다. 실제 플레이어끼리 저장하고 전원 출품한 작품을 별도 운영자 계정으로 승인한 뒤 제삼자의 광장에서 확인한다.

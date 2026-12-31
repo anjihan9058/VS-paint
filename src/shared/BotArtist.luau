@@ -5,6 +5,7 @@ local Math = if script then require(script.Parent.CanvasMath) else require("./Ca
 local Ink = if script then require(script.Parent.Ink) else require("./Ink")
 local Sketches = if script then require(script.Parent.BotSketches) else require("./BotSketches")
 
+local Stories = if script then require(script.Parent.StorySketches) else require("./StorySketches")
 local Artist = {}
 type Path = { { x: number, y: number } }
 type Shape = { kind: string, color: number, path: Path, closed: boolean }
@@ -62,6 +63,19 @@ local function parse(source: string): { Shape }
 end
 
 function Artist.draw(topic: number, mode: number, slot: number, random: () -> number): buffer
+	if topic >= Stories.first then
+		local sheet = Stories.draw(topic, mode, slot, random)
+		local h = if mode == 2 then 128 else 64
+		local thumbnail = buffer.create(64 * h)
+		for y = 0, h - 1, 2 do
+			for x = 0, 63, 2 do
+				local c = buffer.readu8(sheet, (y * 128 / h + 1) * 128 + x * 2 + 1)
+				buffer.fill(thumbnail, y * 64 + x, c, 2)
+				buffer.fill(thumbnail, (y + 1) * 64 + x, c, 2)
+			end
+		end
+		return thumbnail
+	end
 	local source = Sketches[topic] or Sketches[1]
 	local pose = string.sub(source, 1, 1) == "!"
 	local region = Math.region(mode, slot, true)
@@ -185,6 +199,14 @@ end
 -- The plaza still uses the original indexed sketches. In a live game, enlarge
 -- each piece to a square, keeping the inner edge aligned with its neighbour.
 function Artist.tile(topic: number, mode: number, slot: number, random: () -> number): buffer
+	if topic >= Stories.first then
+		local sheet = Stories.draw(topic, mode, slot, random)
+		local rgba = buffer.create(128 * 128 * 4)
+		for i = 0, 128 * 128 - 1 do
+			buffer.writeu32(rgba, i * 4, Ink.opaque + Ink.palette[buffer.readu8(sheet, i)])
+		end
+		return rgba
+	end
 	local source = Artist.draw(topic, mode, slot, random)
 	local tile = buffer.create(128 * 128 * 4)
 	buffer.fill(tile, 0, 255)
@@ -195,6 +217,34 @@ function Artist.tile(topic: number, mode: number, slot: number, random: () -> nu
 		for x = 0, width - 1 do
 			local color = buffer.readu8(source, row * 64 + math.floor(x * 64 / width))
 			buffer.writeu32(tile, (y * 128 + start + x) * 4, Ink.opaque + Ink.palette[color])
+		end
+	end
+	return tile
+end
+
+-- Each side commits to a different nib and alignment. Nothing here reads the other half.
+function Artist.quizTile(topic: number, slot: number, random: () -> number): buffer
+	if topic >= Stories.first then
+		return Artist.tile(topic, 2, slot, random)
+	end
+	local function careful(): number
+		return 0.18 + random() * 0.68
+	end
+	local source = Artist.tile(topic, 2, slot, careful)
+	local tile = buffer.create(128 * 128 * 4)
+	buffer.fill(tile, 0, 255)
+	local offset = if topic == 123 then 0 else (if slot == 1 then -3 else 3)
+	for y = 0, 127 do
+		local sourceY = y - offset
+		if sourceY < 0 or sourceY >= 128 then
+			continue
+		end
+		for x = 0, 127 do
+			local pixel = buffer.readu32(source, (sourceY * 128 + x) * 4)
+			if slot == 2 and pixel == Ink.opaque + Ink.palette[2] then
+				pixel = Ink.opaque + Ink.palette[19]
+			end
+			buffer.writeu32(tile, (y * 128 + x) * 4, pixel)
 		end
 	end
 	return tile

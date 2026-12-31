@@ -125,6 +125,7 @@ function Rules.catalog(p: any): { any }
 			created = art.created,
 			mode = art.mode,
 			shared = art.quizConsent ~= nil,
+			quizBonus = art.quizBonus,
 		})
 	end
 	return items

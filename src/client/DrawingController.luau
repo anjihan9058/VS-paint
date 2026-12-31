@@ -42,14 +42,14 @@ function Drawing.mount(app: any): any
 				.. goal.target
 		)
 	end)
-	local sub = if layout.compact then 0 else math.floor(topic.h * 0.4)
+	local story = packet.topicId >= TopicRules.firstStory
+	local sub = if layout.compact or story then 0 else math.floor(topic.h * 0.4)
 	local title =
 		UI.text(hint, Topics[packet.topicId], 1, 0, topic.w - 2, topic.h - sub, math.clamp(topic.h * 0.5, 14, 26))
 	title.Name = "Topic"
-	-- Only the smallest screens need a second line for the longer themes.
-	title.TextWrapped = layout.compact
+	UI.wrap(title, 26)
 	local counter = UI.text(hint, "", 1, topic.h - sub, topic.w - 2, sub, math.min(15, sub - 1), P.blue)
-	counter.Visible = not layout.compact
+	counter.Visible = not layout.compact and not story
 	local track = UI.box(root, topic.x + 4, topic.y + topic.h + 1, topic.w - 8, 4, P.pale, 3)
 	local bar = UI.box(track, 0, 0, topic.w - 8, 4, UI.mint, 3)
 	local r = layout.clock

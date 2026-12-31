@@ -4,10 +4,27 @@ local Canvas = require("../src/shared/Canvas")
 local Match = require("../src/server/MatchService")
 local Sketches = require("../src/shared/BotSketches")
 local Topics = require("../src/shared/Topics")
+local Stories = require("../src/shared/StorySketches")
+local Rules = require("../src/shared/TopicRules")
 local Validate = require("../src/shared/StrokeValidation")
 
 return function()
-	assert(#Sketches == #Topics, "Every topic needs a bot sketch")
+	assert(#Sketches + 1 == Stories.first and Rules.firstStory == Stories.first and Stories.last == #Topics)
+	for topic = Stories.first, Stories.last do
+		for slot = 1, 2 do
+			local picture = Artist.quizTile(topic, slot, function()
+				return 0.5
+			end)
+			local ink = 0
+			for i = 0, 16383 do
+				local c = buffer.readu32(picture, i * 4)
+				if c ~= 0xFFFFFFFF then
+					ink += 1
+				end
+			end
+			assert(ink > 360 and ink < 15000, "Unreadable quiz half " .. topic)
+		end
+	end
 	local seed = 7
 	local function random(): number
 		seed = (seed * 16807) % 2147483647

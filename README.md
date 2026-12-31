@@ -6,7 +6,7 @@
 
 [상세 페이지용 40초 가로 영상](docs/discovery/half-draw-global-40s.mp4) · [‘숟가락과 포크의 춤’ 16초 영상](docs/discovery/half-draw-dance-ko.mp4) · [소개 이미지와 한영 문구](docs/discovery/README.md) · [신규 꾸미기 17종의 획득 조건](docs/SHOWPIECES.md)
 
-주제 150개 중 25초 판은 ‘졸린 별’처럼 짧게 그릴 수 있는 소재를, 60초 판은 ‘라면 한 가닥 결투’나 ‘식빵 네 장의 아파트’처럼 합치면 웃긴 장면을 주로 고릅니다. 60초 판에서는 웃긴 주제를 95% 확률로 뽑습니다.
+주제는 190개입니다. 25초에는 ‘졸린 별’처럼 금방 그릴 수 있는 소재가 나옵니다. 60초에는 ‘새벽에 카페인 중독에 걸린 해골이 노래방에서 노래를 부른다’ 같은 장면을 만납니다. [새 상황극 40개와 봇 그림](docs/images/story-sketches.png)은 모두 60초 판에 배정됩니다. 같은 서버에서 새 상황극이 두 판 연속 빠지면 다음 판에 반드시 등장합니다.
 
 ![섬 위에서 본 광장](docs/images/island.jpg)
 
@@ -37,9 +37,9 @@ Roblox에서 함께 그리려면 아래 개발 절차로 장소 파일을 빌드
 
 ## 그림 퀴즈
 
-광장 위의 **그림 퀴즈**에서 다른 사람이 그린 그림의 주제를 맞혀 보세요. 문제당 15초, 보기 4개입니다. 5문제를 끝내면 정답당 3코인에 만점 보너스 5코인을 더해 하루 최대 60코인을 받습니다. 한국 시간 자정에 한도가 초기화됩니다.
+광장 위의 **그림 퀴즈**에서 다른 사람이 그린 그림의 주제를 맞혀 보세요. 글자 수와 초성을 보고 제목 전체를 직접 입력합니다. 띄어쓰기는 자유롭고 핵심 단어만 적으면 오답입니다. 퀴즈 제한 시간은 짧은 제목 15초, 긴 제목 25초, 새 상황극 60초입니다. 5문제를 끝내면 정답당 3코인에 만점 보너스 5코인을 더해 하루 최대 60코인을 받습니다. 한국 시간 자정에 한도가 초기화됩니다.
 
-참여자 모두 동의하고 심사를 통과한 그림 중 사람끼리 그린 작품을 먼저 보여 줍니다. 다음은 사람과 봇의 합작이고, 부족한 문제만 봇 그림으로 채웁니다. 결과에서 그림을 저장한 뒤 **퀴즈 출품**을 누르세요. **내 작품 → 상세 보기**에서도 동의하거나 취소할 수 있습니다. [퀴즈 규칙과 출품 방법](docs/QUIZ.md)
+참여자 모두 동의하고 심사를 통과한 그림 중 사람끼리 그린 작품을 먼저 보여 줍니다. 다음은 사람과 봇의 합작이고, 부족한 문제만 봇 그림으로 채웁니다. 결과에서 **저장하고 출품**을 선택하세요. 채택되면 그린 사람 모두에게 작품당 한 번씩 5코인을 지급합니다. 개인 저장만 해도 되고 **내 작품 → 상세 보기**에서 출품하거나 취소할 수 있습니다. [퀴즈 규칙과 출품 방법](docs/QUIZ.md)
 
 ## 그림판
 
@@ -82,10 +82,11 @@ Roblox에서 함께 그리려면 아래 개발 절차로 장소 파일을 빌드
 
 ~~~sh
 rokit install
-stylua --check --verify src tests tools/PromoDance.luau tools/RenderCrests.luau tools/ReelBoards.luau tools/RenderReel.luau
-selene src tests tools/PromoDance.luau tools/RenderCrests.luau tools/ReelBoards.luau tools/RenderReel.luau
+stylua --check --verify src tests tools/PromoDance.luau tools/RenderCrests.luau tools/ReelBoards.luau tools/RenderReel.luau tools/RenderStories.luau
+selene src tests tools/PromoDance.luau tools/RenderCrests.luau tools/ReelBoards.luau tools/RenderReel.luau tools/RenderStories.luau
 lune run tests/run.luau
 lune run tools/RenderReel.luau
+lune run tools/RenderStories.luau
 node tools/PassIcons.mjs
 node tools/BakeCrests.mjs --check
 rojo build default.project.json -o dist/HalfDraw.rbxlx

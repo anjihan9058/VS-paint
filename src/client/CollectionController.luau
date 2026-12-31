@@ -46,6 +46,7 @@ function Collection.works(app: any): any
 	local title = if r.compact
 		then UI.text(panel, "", 245, 5, w - 430, 46, 19)
 		else UI.text(frame, "", 14, r.height - 56, r.width - 134, 48, 19, UI.white, true)
+	UI.wrap(title, 19)
 	local scroll = UI.scroll(panel, r.listX, r.listY, r.listW, r.listH, #works * 79 + 6)
 	local rows: { TextButton } = {}
 	local selected, version = 1, 0
@@ -141,10 +142,24 @@ function Collection.works(app: any): any
 			end
 			left = 55
 		end
-		UI.text(row, Topics[art.topicId], left, 4, width - left - 6, 29, 17, nil, true)
+		UI.wrap(UI.text(row, Topics[art.topicId], left, 3, width - left - 6, 31, 17, nil, true), 17)
 		local date = DateTime.fromUnixTimestamp(art.created)
 			:FormatLocalTime(if width < 187 then "MM.DD" else "YY.MM.DD  HH:mm", "ko-kr")
-		UI.text(row, art.mode .. "인  ·  " .. date, left, 34, width - left - 6, 22, 13, UI.ink2, true)
+		local detail = if art.quizBonus
+			then "퀴즈 채택  +" .. art.quizBonus .. "코인"
+			elseif art.shared then "퀴즈 출품 동의"
+			else art.mode .. "인  ·  " .. date
+		UI.text(
+			row,
+			detail,
+			left,
+			35,
+			width - left - 6,
+			22,
+			13,
+			if art.quizBonus then Color3.fromHex("00614C") else UI.ink2,
+			true
+		)
 		UI.button(scroll, "삭제", width + 12, y + 9, 47, 46, UI.paper, function()
 			app.confirm("‘" .. Topics[art.topicId] .. "’ 작품을 삭제할까요?", function()
 				app.send("DeleteArtwork", art.id)

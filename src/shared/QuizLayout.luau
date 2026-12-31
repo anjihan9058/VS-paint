@@ -1,5 +1,5 @@
 --!strict
--- Keep choices on screen while the picture keeps its true aspect ratio.
+-- Keep the title field on screen while the picture keeps its true aspect ratio.
 local Layout = {}
 function Layout.minimum(w: number, h: number): number
 	return if w >= 572 and w > 1.1 * h then 290 else 472
@@ -9,30 +9,30 @@ function Layout.compute(w: number, h: number, aspect: number): any
 	local side = w >= 550 and w > h * 1.1
 	local top = 72
 	local height = h - top - 15
-	local choicesW = if side then math.clamp(math.floor(w * 0.38), 250, 390) else w - 28
-	local choiceH = if side then height else math.clamp(math.floor(height * 0.48), 176, 310)
-	local x = if side then w - choicesW - 14 else 14
-	local y = h - choiceH - 15
+	local controlsW = if side then math.clamp(math.floor(w * 0.38), 250, 390) else w - 28
+	local controlsH = if side then height else math.clamp(math.floor(height * 0.48), 176, 310)
+	local x = if side then w - controlsW - 14 else 14
+	local y = h - controlsH - 15
 	local spaceW = if side then x - 32 else w - 32
 	local spaceH = if side then height - 14 else y - top - 68
 	local pw = math.floor(math.min(spaceW - 6, spaceH * aspect))
 	local ph = math.floor(pw / aspect)
-	local columns = if choiceH >= 313 then 1 else 2
-	local rows = 4 / columns
-	local gap = if choiceH < 238 then 8 else 12
-	local before = if choiceH < 230 then 41 else 57
-	local after = if choiceH < 230 then 32 else 44
-	local bh = math.min(73, math.floor((choiceH - before - after - (rows - 1) * gap) / rows))
-	local bw = math.floor((choicesW - gap * (columns - 1)) / columns)
-	local buttons = {}
-	for i = 1, 4 do
-		table.insert(buttons, {
-			x = x + (i - 1) % columns * (bw + gap),
-			y = y + before + math.floor((i - 1) / columns) * (bh + gap),
-			w = bw,
-			h = bh,
-		})
-	end
+	-- Keep a complete text field and two touch targets even in a 280px landscape safe area.
+	local compact = controlsH < 236
+	local before = if compact then 31 else 44
+	local gap = if compact then 6 else 11
+	local buttonH = if compact then 44 else 54
+	local fieldH = if compact then 44 else 57
+	local hintH = math.min(92, controlsH - before - buttonH - fieldH - 2 * gap)
+	local blockH = before + hintH + buttonH + fieldH + 2 * gap
+	local topPad = math.max(0, math.floor((controlsH - blockH) / 2))
+	local fieldY = y + topPad + before + hintH + gap
+	local submitY = fieldY + fieldH + gap
+	local skipW = math.floor(controlsW * 0.35)
+	local buttons = {
+		{ x = x, y = submitY, w = skipW, h = buttonH },
+		{ x = x + skipW + gap, y = submitY, w = controlsW - skipW - gap, h = buttonH },
+	}
 	return {
 		side = side,
 		frameX = math.floor(16 + (spaceW - pw) / 2),
@@ -44,11 +44,14 @@ function Layout.compute(w: number, h: number, aspect: number): any
 		sourceW = spaceW,
 		x = x,
 		y = y,
-		w = choicesW,
-		h = choiceH,
+		w = controlsW,
+		h = controlsH,
 		gap = gap,
 		before = before,
-		after = after,
+		pad = topPad,
+		fieldY = fieldY,
+		fieldH = fieldH,
+		hintH = hintH,
 		buttons = buttons,
 	}
 end
