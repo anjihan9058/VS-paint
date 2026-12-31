@@ -62,6 +62,8 @@ local function parse(source: string): { Shape }
 end
 
 function Artist.draw(topic: number, mode: number, slot: number, random: () -> number): buffer
+	local source = Sketches[topic] or Sketches[1]
+	local pose = string.sub(source, 1, 1) == "!"
 	local region = Math.region(mode, slot, true)
 	local pixels = buffer.create(region.w * region.h)
 	buffer.fill(pixels, 0, 1)
@@ -88,11 +90,17 @@ function Artist.draw(topic: number, mode: number, slot: number, random: () -> nu
 	local scale, dx, dy = 1 + around(0.07), around(3), around(3)
 	local nib = if random() < 0.35 then 4 else 2
 	local shake = 1.1 + random() * 1.1
+	if pose then
+		scale, dx, dy, shake, nib = 1, 0, 0, 0.32, 2
+	end
 
 	-- Split long edges and push the points with slow waves, like an unsteady hand.
 	local function unsteady(shape: Shape): Path
 		local result: Path = {}
 		local ox, oy = around(1.4), around(1.4)
+		if pose then
+			ox, oy = 0, 0
+		end
 		local a, b, c, d = random() * 6.3, random() * 6.3, random() * 6.3, random() * 6.3
 		local travelled = 0
 		local count = #shape.path
@@ -142,9 +150,9 @@ function Artist.draw(topic: number, mode: number, slot: number, random: () -> nu
 		end
 	end
 
-	local shapes = parse(Sketches[topic] or Sketches[1])
+	local shapes = parse(if pose then string.sub(source, 2) else source)
 	for index, shape in ipairs(shapes) do
-		local detail = index > 2
+		local detail = not pose and index > 2
 		if not (detail and random() < 0.07) then
 			local path = unsteady(shape)
 			local color = shape.color
@@ -162,7 +170,7 @@ function Artist.draw(topic: number, mode: number, slot: number, random: () -> nu
 				end
 				if outlined then
 					-- Sometimes the pen lifts before the loop is closed.
-					local stop = if random() < 0.3 then math.floor(#path * 0.93) else #path
+					local stop = if not pose and random() < 0.3 then math.floor(#path * 0.93) else #path
 					for i = 1, stop do
 						local from, to = path[i], path[i % #path + 1]
 						segment(from.x, from.y, to.x, to.y, nib, 2)

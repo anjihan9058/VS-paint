@@ -328,13 +328,20 @@ function UI.modal(
 	width: number,
 	height: number,
 	close: () -> (),
-	accent: Color3?
+	accent: Color3?,
+	minHeight: number?
 ): (Frame, number, number)
-	local w = math.min(app.w - 22, width)
-	local h = math.min(app.h - 20, height)
+	local fit = if minHeight then math.min(1, math.max(1, app.h - 20) / minHeight) else 1
+	local w = math.min(math.floor((app.w - 22) / fit), width)
+	local h = math.min(math.floor((app.h - 20) / fit), height)
 	UI.backdrop(app, UI.ink, true).BackgroundTransparency = 0.4
 	local shade = UI.box(app.root, 0, 0, app.w, app.h, nil)
-	local panel = UI.card(shade, (app.w - w) / 2, (app.h - h) / 2, w, h, UI.paper, 22)
+	if fit < 1 then
+		local scale = Instance.new("UIScale")
+		scale.Scale = fit
+		scale.Parent = shade
+	end
+	local panel = UI.card(shade, (app.w / fit - w) / 2, (app.h / fit - h) / 2, w, h, UI.paper, 22)
 	-- Coloured header band. The lower strip squares off its rounded bottom corners.
 	UI.box(panel, 0, 0, w, 57, accent or UI.gold, 20)
 	UI.box(panel, 0, 32, w, 25, accent or UI.gold)

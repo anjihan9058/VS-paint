@@ -175,13 +175,13 @@ function app.render()
 	elseif phase == "Reveal" or app.page == "art" then
 		view = Result.mount(app)
 	elseif app.page == "hall" then
-		Hall.mount(app)
+		view = Hall.mount(app)
 	elseif app.page == "shop" then
 		view = Shop.mount(app)
 	elseif app.page == "peek" then
 		view = Peek.mount(app)
 	elseif app.page == "works" then
-		Collection.works(app)
+		view = Collection.works(app)
 	elseif app.page == "settings" then
 		Collection.settings(app)
 	elseif app.page == "flags" then
@@ -215,6 +215,9 @@ function app.open(page: string, about: any)
 		else
 			app.send("Admin", "open")
 		end
+	end
+	if page ~= "art" and page ~= "works" then
+		app.workId = nil
 	end
 	app.page = page
 	app.report = nil
@@ -272,6 +275,7 @@ event("MatchState").OnClientEvent:Connect(function(packet)
 	app.state = packet
 	app.page = "lobby"
 	app.art = nil
+	app.workId = nil
 	app.report = nil
 	if packet.state == "Drawing" then
 		if packet.missing and not wasMissing then
@@ -356,10 +360,12 @@ event("Trial").OnClientEvent:Connect(function(id, ends)
 	end
 end)
 event("Artwork").OnClientEvent:Connect(function(art)
-	if
-		app.state.state == "Lobby"
-		and ((app.page == "works" and not art.review) or (app.page == "admin" and art.review))
-	then
+	if app.state.state ~= "Lobby" then
+		return
+	end
+	if app.page == "works" and not art.review and view and view.preview then
+		view.preview(art)
+	elseif app.page == "admin" and art.review then
 		app.art = art
 		app.open("art")
 	end

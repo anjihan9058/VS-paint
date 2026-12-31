@@ -57,4 +57,24 @@ function Layout.compute(w: number, h: number, free: { left: number, right: numbe
 	}
 end
 
+-- The private gallery shows one original at a time, beside the list on landscape
+-- screens and above it in portrait. Dimensions are inside the modal.
+function Layout.gallery(w: number, h: number)
+	local side = w >= 600 or w > h
+	local compact = w >= 590 and h <= 480
+	local room = h - 104
+	local listW = if side then math.clamp(math.floor(w * 0.29), 192, 335) else w - 20
+	local frameW = if side then w - listW - 30 else w - 24
+	local frameH = if side then room else math.floor(room * 0.57)
+	return {
+		width = frameW,
+		height = if compact then h - 80 else frameH,
+		compact = compact,
+		listX = if side then frameW + 19 else 10,
+		listY = if side then 70 else 80 + frameH,
+		listW = listW,
+		listH = if side then room else room - frameH - 10,
+	}
+end
+
 return table.freeze(Layout)

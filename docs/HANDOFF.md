@@ -4,6 +4,15 @@
 
 ## 현재 상태
 
+2026-12-31 22:06:47 KST · `feat/dance-reveal` · 기준 `ac4f6e3` · [#12](https://github.com/anjihan9058/VS-paint/pull/12) · 2026-12-31 22:18:07 KST 생성
+
+- [세로 광고](discovery/half-draw-dance-ko.mp4)와 [재촬영 절차](discovery/README.md), [무료 꾸미기 17종](SHOWPIECES.md), [작품함과 전당 화면](QA.md#꾸미기와-내-작품)을 확인한다. 광고에 쓴 123번은 2인 전용이다. 150개 주제의 기존 순서와 이름은 유지하고 새 항목은 뒤에 추가한다.
+- [검사 명령](../README.md#개발)으로 빌드한다. 칭호 원본을 수정할 때만 `node tools/BakeCrests.mjs`로 10개 파일을 새로 만들고 `--check`로 대조한다. Studio 편집본과 Rojo 산출물의 스크립트 94개가 로컬 코드와 일치했다. 별도 QA 스크립트와 촬영 스크립트는 게임에 넣지 않는다.
+- 서버의 기존 통계와 순위로 착용 권한을 결정한다. 저장 형식과 Remote 계약은 유지했다. 이전 버전으로 되돌릴 때도 저장된 작품의 주제 번호 123~150을 해석할 수 있게 [주제표](../src/shared/Topics.luau)를 보존하고 [판정 규칙](../src/shared/TopicRules.luau)과 [봇 밑그림](../src/shared/BotSketches.luau)을 함께 확인한다.
+- **먼저 확인할 것**은 저사양 휴대폰에서 12명 이상이 동시에 꾸미기를 켠 상태의 프레임과 메모리, 실제 2인·4인 추천 후 순위 진입·이탈 시의 권한이다. 이번에는 R15 복제 모델과 Studio 메모리로 확인했다. 실판매, Roblox 게시, 광고 업로드와 성과 측정은 진행하지 않았다.
+
+## 앞선 작업 이력
+
 2026-12-31 08:22:35 KST · [게임 소개 자료](discovery/README.md)에서 한영 문구와 공용 이미지 6개를 확인한다. [#7](https://github.com/anjihan9058/VS-paint/pull/7) · 2026-12-31 08:23:45 KST 생성. Roblox에는 아직 적용하지 않았다. 대표 후보 01과 03을 먼저 비교한다.
 
 2026-12-31 03:57:16 KST에 생성한 [새 그림판 PR #6](https://github.com/anjihan9058/VS-paint/pull/6)은 `feat/canvas-studio`에서 작업했다. 기준은 [#3](https://github.com/anjihan9058/VS-paint/pull/3) 반영 후의 `6a39703`이다. 새 작업은 [작업 지침](../AGENTS.md)에 따라 최신 `origin/main`과 열린 PR을 확인하고 시작한다.
@@ -23,9 +32,11 @@
 | 모바일 화면과 도화지 | [LobbyLayout](../src/shared/LobbyLayout.luau), [DrawingLayout](../src/shared/DrawingLayout.luau), [DrawingPaper](../src/client/DrawingPaper.luau), [PaintPanel](../src/client/PaintPanel.luau), [PaintTools](../src/client/PaintTools.luau) | 노치, 종이 끝, 2배 확대와 지도 이동, 도형 미리보기, 대체 렌더러 |
 | 편집과 동기화 | [DrawingSession](../src/client/DrawingSession.luau), [Canvas](../src/shared/Canvas.luau), [StrokeValidation](../src/shared/StrokeValidation.luau), [CanvasService](../src/server/CanvasService.luau) | 반투명 획, 레이어 복제·숨김·복원, ACK 유실, 마감 직전의 제출, 흰 여백 없는 그림의 보상 |
 | 결과와 저장 | [CanvasMath](../src/shared/CanvasMath.luau), [ColorCodec](../src/shared/ColorCodec.luau), [ResultController](../src/client/ResultController.luau) | 좌우·사분면 접합, 구형 정사각형, 4,096색 경계, 작품 확대 중 자동 복귀 |
+| 내 작품 | [CollectionController](../src/client/CollectionController.luau), [ArtworkViewer](../src/client/ArtworkViewer.luau), [LobbyLayout](../src/shared/LobbyLayout.luau) | 빠른 목록 선택 중 이전 응답 무시, 확대 후 닫기, 상세 보기 후 선택 유지, 삭제 취소, 숨긴 작품 제외 |
+| 광고 | [촬영 절차](discovery/README.md), [PromoDance](../tools/PromoDance.luau) | Studio Play의 Client에서만 실행. 9.6초 합체와 마지막 게임 이름 확인 |
 | 이름 옆 국기 | [Flags](../src/shared/Flags.luau), [CollectionController](../src/client/CollectionController.luau), [PlateController](../src/client/PlateController.luau) | 고르기·바꾸기·떼기, 재접속 뒤 유지, Windows와 휴대폰의 국기 이모지. 접속 위치 조회는 쓰지 않는다 |
 | 주제와 난이도 | [Topics](../src/shared/Topics.luau), [TopicRules](../src/shared/TopicRules.luau), [BotSketches](../src/shared/BotSketches.luau), [Config](../src/shared/Config.luau) | 주제는 뒤에만 추가, 주제마다 봇 밑그림, 이름 11자 이하, 난이도와 시계 일치, 2인·4인 전용 주제 |
-| 화려한 꾸미기와 칭호 | [설명](SHOWPIECES.md), [Showpieces](../src/shared/Showpieces.luau), [Crests](../src/shared/Crests.luau), [Meshes](../src/client/Meshes.luau) | 아직 상점과 획득 조건에 연결하지 않음. 연결 전에 여러 명이 입은 속도와 휴대폰 확인 |
+| 화려한 꾸미기와 칭호 | [설명](SHOWPIECES.md), [Showpieces](../src/shared/Showpieces.luau), [Crests](../src/shared/Crests.luau), [Meshes](../src/client/Meshes.luau) | [상점](../src/client/ShopController.luau)의 8개 탭과 오라 동시 착용, [칭호 로딩](../src/client/Banners.luau)과 이미지 사용 불가 시 기본 표시 확인 |
 | 라운드 도전 | [Challenge](../src/shared/Challenge.luau), [MatchService](../src/server/MatchService.luau), [ProfileRules](../src/server/ProfileRules.luau) | 연속 도전 배정, 중복 보상 방지, 봇전 제외, 5회·25회 칭호 |
 | 명예의 전당 | [HonorRules](../src/server/HonorRules.luau), [HonorService](../src/server/HonorService.luau), [HallController](../src/client/HallController.luau) | 추천 일일 한도, 주간 전환, TOP 10 권한, Studio 예시와 실제 기록 구분 |
 

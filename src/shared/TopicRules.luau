@@ -67,6 +67,30 @@ local hard: { [string]: boolean } = {
 	["손전등에 놀란 사슴"] = true,
 	["패션쇼 나간 냉장고"] = true,
 	["무지개 탑 오르기"] = true,
+	["숟가락과 포크의 춤"] = true,
+	["라면 한 가닥 결투"] = true,
+	["고양이와 쥐의 탱고"] = true,
+	["마늘과 흡혈귀 소개팅"] = true,
+	["자석의 밀당"] = true,
+	["달과 해의 하이파이브"] = true,
+	["우유에 빠진 쿠키"] = true,
+	["새우와 고래의 팔씨름"] = true,
+	["신발 끈으로 줄넘기"] = true,
+	["도넛에 낀 고양이"] = true,
+	["지각한 나무늘보"] = true,
+	["김밥 타고 서핑"] = true,
+	["알람을 끄는 좀비"] = true,
+	["구름이 빤 양말"] = true,
+	["비행기 타는 새"] = true,
+	["번개 맞은 팝콘"] = true,
+	["배달 가는 거북이"] = true,
+	["풍선껌에 뜬 공룡"] = true,
+	["냄비 속 온천 달걀"] = true,
+	["치즈 늘리는 생쥐"] = true,
+	["피자에 꽂힌 깃발"] = true,
+	["4단 햄버거 합체"] = true,
+	["펭귄 네 마리 썰매"] = true,
+	["식빵 네 장의 아파트"] = true,
 }
 -- Two halves that face each other or clash.
 local pairOnly: { [string]: boolean } = {
@@ -85,6 +109,15 @@ local pairOnly: { [string]: boolean } = {
 	["럭키블록 차는 토끼"] = true,
 	["변기 낚은 낚시꾼"] = true,
 	["손전등에 놀란 사슴"] = true,
+	["숟가락과 포크의 춤"] = true,
+	["라면 한 가닥 결투"] = true,
+	["고양이와 쥐의 탱고"] = true,
+	["마늘과 흡혈귀 소개팅"] = true,
+	["자석의 밀당"] = true,
+	["달과 해의 하이파이브"] = true,
+	["우유에 빠진 쿠키"] = true,
+	["새우와 고래의 팔씨름"] = true,
+	["신발 끈으로 줄넘기"] = true,
 }
 -- Tall or stacked pictures where the top and bottom rows have different jobs.
 local squadOnly: { [string]: boolean } = {
@@ -103,6 +136,10 @@ local squadOnly: { [string]: boolean } = {
 	["땅속 거대 당근"] = true,
 	["패션쇼 나간 냉장고"] = true,
 	["무지개 탑 오르기"] = true,
+	["피자에 꽂힌 깃발"] = true,
+	["4단 햄버거 합체"] = true,
+	["펭귄 네 마리 썰매"] = true,
+	["식빵 네 장의 아파트"] = true,
 }
 
 function Rules.level(topic: number): Level
@@ -118,10 +155,10 @@ function Rules.fits(topic: number, mode: number): boolean
 	return if mode == 2 then not squadOnly[name] else not pairOnly[name]
 end
 
--- Both levels come up equally often, and most rounds get a silly theme.
+-- Keep the clocks equally frequent. Long rounds favour comic scenes.
 function Rules.pool(mode: number, random: (number) -> number): { number }
 	local level: Level = if random(2) == 1 then "easy" else "hard"
-	local funny = random(Config.FunnyOutOf) <= Config.FunnyRounds
+	local funny = random(100) <= Config.FunnyPercent[level]
 	local pool = {}
 	for topic = 1, #Topics do
 		if Rules.level(topic) == level and (topic >= Rules.firstFunny) == funny and Rules.fits(topic, mode) then

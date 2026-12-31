@@ -48,6 +48,18 @@ return function()
 		end
 	end
 
+	-- The dance bot never omits the partner-facing arm and never reads a human board.
+	for _ = 1, 20 do
+		for side = 1, 2 do
+			local edge = if side == 1 then 63 else 0
+			local dance = Artist.draw(123, 2, side, random)
+			local hand = false
+			for y = 66, 73 do
+				hand = hand or buffer.readu8(dance, y * 64 + edge) == 2
+			end
+			assert(hand, "Missing dance partner's hand")
+		end
+	end
 	for _, mode in ipairs({ 2, 4 }) do
 		local match = Match.withBots({ 77 }, mode, "bots", 1, 0, function(n)
 			return n

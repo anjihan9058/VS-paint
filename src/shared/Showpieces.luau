@@ -5,7 +5,7 @@
 -- Pieces with a motion turn around their pivot.
 local Sculpt = require(if script then script.Parent.Sculpt else "./Sculpt")
 local Show = {}
-local V, C, V2 = Vector3.new, CFrame.new, Vector2.new
+local V, C = Vector3.new, CFrame.new
 local sin, cos, rad, pi = math.sin, math.cos, math.rad, math.pi
 local mix = Sculpt.mix
 
@@ -172,15 +172,6 @@ local function twinkle(clay: any, at: CFrame, wide: number, tone: string?)
 end
 
 local function crescent(clay: any, at: CFrame, wide: number)
-	local outline = {}
-	for i = 0, 12 do
-		local a = rad(50 + i * 260 / 12)
-		table.insert(outline, V2(cos(a) * wide / 2, sin(a) * wide / 2))
-	end
-	for i = 0, 10 do
-		local a = rad(296 - i * 232 / 10)
-		table.insert(outline, V2(cos(a) * wide * 0.37 + wide * 0.17, sin(a) * wide * 0.37))
-	end
 	local path = {}
 	-- A plump tube reads better than a flat plate: thick in the middle, sharp at the horns.
 	for i = 0, 16 do

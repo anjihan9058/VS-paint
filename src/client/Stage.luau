@@ -5,7 +5,8 @@ local Wardrobe = require(Shared.Wardrobe)
 local Costume = require(script.Parent.CostumeController)
 local Dress = require(script.Parent.Dress)
 local Art = require(script.Parent.PassArt)
-local Plates = require(script.Parent.Plates)
+local Plate = require(script.Parent.PlateController)
+local Meshes = require(script.Parent.Meshes)
 local Trail = require(script.Parent.TrailController)
 local UI = require(script.Parent.UI)
 local Stage = {}
@@ -19,6 +20,7 @@ Stage.marks = {
 	frame = "heart",
 	outfit = "shirt",
 	gear = "brush",
+	aura = "star",
 	trail = "paw",
 } :: { [string]: string }
 
@@ -27,16 +29,17 @@ function Stage.soft(tint: string): Color3
 end
 
 -- A copy of someone's avatar standing at the origin, or nil while it is still loading.
-local function copyOf(player: Player, outfit: string?, pack: string?): Model?
+local function copyOf(player: Player, worn: any): Model?
 	local character = player.Character
 	if not character or not Wardrobe.read(character) then
 		return nil
 	end
 	local copy: Model? = nil
 	Costume.without(player, function()
+		local before = character.Archivable
 		character.Archivable = true
 		copy = character:Clone()
-		character.Archivable = false
+		character.Archivable = before
 	end)
 	local root = copy and copy:FindFirstChild("HumanoidRootPart")
 	local human = copy and copy:FindFirstChildOfClass("Humanoid")
@@ -55,7 +58,7 @@ local function copyOf(player: Player, outfit: string?, pack: string?): Model?
 		then root.Size.Y * 1.5
 		else human.HipHeight + root.Size.Y / 2
 	copy:PivotTo(CFrame.new(0, tall, 0) * (root.CFrame:Inverse() * copy:GetPivot()))
-	Dress.put(copy, outfit, pack)
+	Dress.put(copy, worn.Outfit, worn.Gear, worn.Aura)
 	return copy
 end
 
@@ -81,26 +84,67 @@ function Stage.figure(
 	UI.place(view, x, y, w, h)
 	local world = Instance.new("WorldModel")
 	world.Parent = view
-	local prints = worn.Trail ~= nil and Trail.sample(worn.Trail, world)
+	local prints = worn.Trail ~= nil
 	local alone = prints and not who
-	if not alone then
-		local model = who and copyOf(who, worn.Outfit, worn.Gear)
+	local ids = { worn.Outfit, worn.Gear, worn.Aura }
+	local function draw()
+		world:ClearAllChildren()
+		if prints then
+			Trail.sample(worn.Trail, world)
+		end
+		if alone then
+			return
+		end
+		local model = who and copyOf(who, worn)
 		if model then
 			model.Parent = world
-		else
-			local rig = Wardrobe.mannequin(CFrame.new(), 1, worn.Outfit, world)
-			Wardrobe.dress(rig, worn.Outfit, worn.Gear, world)
+			return
 		end
+		local rig = Wardrobe.mannequin(CFrame.new(), 1, worn.Outfit, world)
+		if Meshes.sculpted(worn.Outfit) then
+			for _, part in ipairs(world:GetChildren()) do
+				if part:IsA("BasePart") and not table.find({ "Head", "Eye", "Smile" }, part.Name) then
+					part.Transparency = 1
+				end
+			end
+		end
+		local function plain(id: string?): string?
+			return if Meshes.sculpted(id) then nil else id
+		end
+		Wardrobe.dress(rig, plain(worn.Outfit), plain(worn.Gear), world, plain(worn.Aura))
+		Meshes.wear(rig, ids, world)
 	end
+	draw()
 	local camera = Instance.new("Camera")
 	camera.FieldOfView = 30
 	camera.Parent = view
 	view.CurrentCamera = camera
 	view.Parent = parent
+	-- Keep the block preview interactive while the shared mesh cache fills.
+	if not alone then
+		task.defer(function()
+			local changed = false
+			for i = 1, 3 do
+				local id = ids[i]
+				if id and not Meshes.ready(id) and view.Parent then
+					Meshes.prepare(id)
+					changed = true
+				end
+			end
+			if changed and view.Parent then
+				draw()
+			end
+		end)
+	end
 	-- Wings need more room than a costume. Narrow frames step back so nothing is cut off.
-	local winged = worn.Gear == "pencilWings"
-	local spread = if winged then 9.6 elseif prints then 8.6 elseif worn.Gear == "easelPack" then 7.2 else 6.9
-	local eye = if winged then 4.1 elseif prints then 2.5 else 3.25
+	local winged = worn.Gear == "pencilWings" or Meshes.knows(worn.Gear)
+	local costume = Meshes.knows(worn.Outfit)
+	local spread = if winged
+		then 11.8
+		elseif prints or worn.Aura or costume then 8.6
+		elseif worn.Gear == "easelPack" then 7.2
+		else 6.9
+	local eye = if winged then 4.1 elseif prints then 2.5 elseif costume then 3.65 else 3.25
 	local away = if alone then 11 else spread * math.max(1, h / w * 0.86) / (2 * math.tan(math.rad(15)))
 	local lift = if alone then 0.95 elseif prints then 0.42 else 0.12
 	local focus = if alone then V(0, 0, 2.9) else V(0, eye, if prints then 1.6 else 0)
@@ -121,10 +165,12 @@ function Stage.picture(app: any, parent: Instance, item: any, name: string, x: n
 		Stage.figure(parent, x, y, w, h, { Outfit = item.id }, nil, 0.45)
 	elseif item.kind == "gear" then
 		Stage.figure(parent, x, y, w, h, { Gear = item.id }, nil, 2.55)
+	elseif item.kind == "aura" then
+		Stage.figure(parent, x, y, w, h, { Aura = item.id }, nil, 0.35)
 	elseif item.kind == "trail" then
 		Stage.figure(parent, x, y, w, h, { Trail = item.id }, nil, 0.5)
 	elseif item.kind == "title" then
-		Plates.draw(parent, item, x + w / 2, y + h / 2, w - 8, math.min(34, h * 0.5), true)
+		Plate.tile(parent, item, x, y, w, h, true)
 	elseif item.kind == "plaza" then
 		local tall = math.min(32, h * 0.6)
 		local tag = UI.box(parent, x + 4, y + (h - tall) / 2, w - 8, tall, Color3.fromHex(item.tint), tall / 2)

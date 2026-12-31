@@ -5,6 +5,7 @@ local Players = game:GetService("Players")
 local UI = require(script.Parent.UI)
 local Config = require(game:GetService("ReplicatedStorage"):WaitForChild("HalfDraw").Config)
 local Catalog = require(game:GetService("ReplicatedStorage"):WaitForChild("HalfDraw").Catalog)
+local Plate = require(script.Parent.PlateController)
 local Hall = {}
 
 local medals = {
@@ -13,8 +14,8 @@ local medals = {
 	{ back = Color3.fromHex("E3A06B"), row = Color3.fromHex("FBE3CF") },
 }
 local notes = {
-	week = "매주 월요일 0시에 새로 시작해요. 1등은 황금 붓을 멜 수 있어요.",
-	all = "이 자리에 오르면 황금 거장 의상을 입을 수 있어요.",
+	week = "월요일 0시 초기화  ·  1위 보상은 황금 붓과 왕관 칭호 2종",
+	all = "TOP 10 보상  ·  황금 거장 의상, 빛의 고리, 명예의 전당 칭호",
 }
 
 local function draw(root: Frame, id: string, rows: { any }, sample: boolean)
@@ -69,9 +70,17 @@ local function draw(root: Frame, id: string, rows: { any }, sample: boolean)
 	UI.text(root, note, 16, h - foot, w - 32, foot - 6, 25, UI.muted)
 end
 
-function Hall.mount(app: any)
-	local split = app.w >= 558 and app.h <= 500
-	local panel, w, h = UI.modal(app, "명예의 전당", if split then 740 else 570, 620, app.close, UI.gold)
+function Hall.mount(app: any): any
+	local split = app.w >= 780 or (app.w >= 520 and app.w > app.h)
+	local panel, w, h = UI.modal(
+		app,
+		"명예의 전당",
+		if split then 950 else 610,
+		720,
+		app.close,
+		UI.gold,
+		if split then 330 else 510
+	)
 	local successes = app.profile.stats.challenges or 0
 	local first = Catalog.byId.challenge5
 	local item = if successes < (first.goal or 1) then first else Catalog.byId.challenge25
@@ -149,35 +158,47 @@ function Hall.mount(app: any)
 	UI.text(mine, personal .. "   ·   " .. goal, 4, 0, side - 32, 32, 16)
 	local rowH = 49
 	local listTop = if split then 66 else 159 + extra
-	local offset = if split then 0 else 90
+	local offset = if split then 0 else 178
 	local listX = if split then side else 8
 	local listW = w - listX - 8
-	local scroll = UI.scroll(panel, listX, listTop, listW, h - listTop - 8, offset + rowH * #rows + 8)
-	local info = if split then UI.scroll(panel, 8, 158, side - 16, h - 166, 126) else scroll
+	local scroll = UI.scroll(panel, listX, listTop, listW, h - listTop - 8, offset + rowH * math.max(1, #rows) + 8)
+	local info = if split then UI.scroll(panel, 8, 158, side - 16, h - 166, 229) else scroll
 	local infoW = side - 32
-	local prize = UI.box(info, 6, 4, infoW, 34, UI.ink, 10)
-	UI.mark(prize, "crown", 8, 8, 18, UI.gold)
-	UI.text(
-		prize,
-		if weekly then "1위  ·  황금 붓 + 거장 칭호" else "TOP 10  ·  황금 거장 의상 + 칭호",
-		30,
-		0,
-		infoW - 35,
-		34,
-		15,
-		UI.gold
-	)
-	UI.text(info, "완성 후 다른 작가 한 명을 추천해요.", 6, 40, infoW, 22, 14, nil, true)
+	local prize = UI.box(info, 6, 4, infoW, 118, UI.ink, 14)
+	prize.Name = "HallRewards"
+	local itemId = if weekly then "legendTitle" else "hallTitle"
+	local showW = math.floor(infoW * 0.53)
+	local crest = UI.button(prize, "", 6, 6, showW, 102, UI.ink2, function()
+		app.open("shop", itemId)
+	end)
+	local shine = Plate.tile(crest, Catalog.byId[itemId], 0, 0, showW, 96, app.settings.reduce)
+	local x, room = showW + 14, infoW - showW - 21
+	UI.text(prize, if weekly then "주간 1위" else "역대 TOP 10", x, 4, room, 23, 16, UI.gold)
+	local prizes = if weekly then { "champion", "goldBrush" } else { "master", "haloAura" }
+	for i, id in ipairs(prizes) do
+		UI.button(
+			prize,
+			Catalog.byId[id].label,
+			x,
+			28 + (i - 1) * 42,
+			room,
+			37,
+			if weekly then UI.gold else UI.sky,
+			function()
+				app.open("shop", id)
+			end
+		)
+	end
+	UI.text(info, "눌러서 미리 보기  ·  순위를 유지하면 착용 가능", 6, 126, infoW, 22, 14, UI.ink2)
 	UI.text(
 		info,
 		"같은 작가에게 하루 " .. Config.LikesPerPair .. "표까지  ·  봇 제외",
 		6,
-		62,
+		149,
 		infoW,
 		22,
 		14,
-		UI.muted,
-		true
+		UI.muted
 	)
 	if split then
 		UI.text(
@@ -186,23 +207,21 @@ function Hall.mount(app: any)
 				then "월요일 0시 초기화 (한국 시간)"
 				else "지금까지 받은 추천을 모두 합쳐요.",
 			6,
-			84,
+			175,
 			infoW,
 			22,
 			14,
-			UI.muted,
-			true
+			UI.muted
 		)
 		UI.text(
 			info,
 			"내 도전 성공  " .. (app.profile.stats.challenges or 0) .. "회",
 			6,
-			105,
+			199,
 			infoW,
 			20,
 			14,
-			UI.ink2,
-			true
+			UI.ink2
 		)
 	end
 	if #rows == 0 then
@@ -227,6 +246,13 @@ function Hall.mount(app: any)
 		UI.mark(line, "thumb", lineW - 75, 12, 18)
 		UI.text(line, tostring(row.value), lineW - 56, 0, 51, 42, 17)
 	end
+	return {
+		tick = function()
+			if not app.settings.reduce then
+				shine(os.clock())
+			end
+		end,
+	}
 end
 
 function Hall.start(app: any, gui: Instance)

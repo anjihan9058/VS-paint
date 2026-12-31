@@ -14,7 +14,7 @@ local Plate = {}
 local wide, tall = 330, 124
 -- Crests are taller than pills, so the board leaves room above.
 local space = 230
-local watched = { "Title", "Plate", "Rank", "Outfit", "Gear", "Flag" }
+local watched = { "Title", "Plate", "Rank", "Outfit", "Gear", "Aura", "Flag" }
 
 type Sign = { board: BillboardGui, scale: UIScale, head: BasePart, tick: ((number) -> ())? }
 
@@ -52,11 +52,91 @@ function Plate.paint(root: Instance, name: string, worn: any, calm: boolean?, ag
 	if worn.Rank then
 		local top = tall - (if crested then 222 elseif title then 118 else 74)
 		local best = worn.Rank == "champion"
-		local back = UI.box(root, wide / 2 - 19, top, 38, 38, UI.ink, 19)
-		UI.outline(back, 2.5, UI.gold)
-		UI.mark(back, if best then "crown" else "trophy", 9, 9, 20, UI.gold)
+		local accent = if best then UI.gold else Color3.fromHex("8FEDFF")
+		local back = UI.box(root, wide / 2 - 69, top, 138, 34, UI.ink, 17)
+		UI.outline(back, 2.5, accent)
+		UI.mark(back, if best then "crown" else "trophy", 10, 7, 20, accent)
+		UI.text(back, if best then "주간 1위" else "역대 TOP 10", 33, 0, 96, 34, 17, accent)
+		local leftStar = UI.box(root, wide / 2 - 97, top + 7, 20, 20, nil)
+		local rightStar = UI.box(root, wide / 2 + 77, top + 7, 20, 20, nil)
+		UI.mark(leftStar, "star", 0, 0, 20, accent)
+		UI.mark(rightStar, "star", 0, 0, 20, accent)
+		if not calm then
+			local animate = tick
+			tick = function(t: number)
+				if animate then
+					animate(t)
+				end
+				leftStar.Rotation = math.sin(3 * t) * 21
+				rightStar.Rotation = -leftStar.Rotation
+			end
+		end
 	end
 	return tick
+end
+
+-- The crest is painted asynchronously. Replace only the requesting tile,
+-- never the whole shop or a newer selection in the same slot.
+function Plate.tile(
+	parent: Instance,
+	item: any,
+	x: number,
+	y: number,
+	w: number,
+	h: number,
+	calm: boolean?
+): (number) -> ()
+	local tile = UI.box(parent, x, y, w, h, nil)
+	local tick: ((number) -> ())? = nil
+	local function draw()
+		if not tile.Parent then
+			return
+		end
+		tile:ClearAllChildren()
+		if Banners.knows(item.id) and Banners.ready(item.id, draw) then
+			tick = Banners.draw(tile, item.id, item.label, w / 2, h / 2, math.min(w / 340, h / 156), calm)
+		else
+			tick = Plates.draw(tile, item, w / 2, h / 2, w - 8, math.min(34, h * 0.5), calm)
+		end
+	end
+	draw()
+	return function(t)
+		if tick then
+			tick(t)
+		end
+	end
+end
+
+function Plate.preview(
+	parent: Instance,
+	name: string,
+	worn: any,
+	width: number,
+	height: number,
+	calm: boolean?
+): (number) -> ()
+	local crested = Banners.knows(worn.Title)
+	local extent = if crested then (if worn.Rank then space else 188) elseif worn.Rank then tall else 82
+	local root = UI.box(parent, 0, 0, wide, tall, nil)
+	root.AnchorPoint = Vector2.new(0.5, 1)
+	root.Position = UDim2.fromOffset(width / 2, height)
+	local scale = Instance.new("UIScale")
+	scale.Scale = math.min(1, width / 350, height / extent)
+	scale.Parent = root
+	local canvas = UI.box(root, 0, 0, wide, tall, nil)
+	local tick: ((number) -> ())? = nil
+	local function draw()
+		if canvas.Parent then
+			canvas:ClearAllChildren()
+			tick = Plate.paint(canvas, name, worn, calm, draw)
+		end
+	end
+	draw()
+	return function(t)
+		if tick then
+			tick(t)
+		end
+	end
 end
 
 function Plate.start(app: any, gui: Instance)
@@ -87,7 +167,11 @@ function Plate.start(app: any, gui: Instance)
 		for _, name in ipairs(watched) do
 			worn[name] = player:GetAttribute(name)
 		end
-		local extra = math.max(Wardrobe.height[worn.Outfit or ""] or 0, Wardrobe.height[worn.Gear or ""] or 0)
+		local extra = math.max(
+			Wardrobe.height[worn.Outfit or ""] or 0,
+			Wardrobe.height[worn.Gear or ""] or 0,
+			Wardrobe.height[worn.Aura or ""] or 0
+		)
 		local board = Instance.new("BillboardGui")
 		board.Name = "NamePlate"
 		board.Adornee = head
@@ -105,7 +189,8 @@ function Plate.start(app: any, gui: Instance)
 		root.Position = UDim2.fromScale(0.5, 1)
 		local scale = Instance.new("UIScale")
 		scale.Parent = root
-		local tick = Plate.paint(root, player.DisplayName, worn, app.settings.reduce, function()
+		-- The heartbeat checks Reduce Motion live, including after a settings change.
+		local tick = Plate.paint(root, player.DisplayName, worn, false, function()
 			if signs[player] and signs[player].board == board then
 				build(player)
 			end

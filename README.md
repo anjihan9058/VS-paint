@@ -4,11 +4,15 @@
 
 같은 주제를 서로 보지 않고 나눠 그린 다음 한 장으로 공개하는 Roblox 협동 그림 게임입니다. 쉬운 주제는 25초, 어려운 주제는 60초이고 그리기 전에 화면에 알려 줍니다. 모든 참가자는 128×128 정사각형을 한 장씩 받습니다. 완성하면 2인은 256×128, 4인은 256×256으로 이어집니다. 1픽셀 펜부터 레이어까지 모든 그리기 도구가 무료입니다. 상점의 장식은 원본 픽셀을 바꾸지 않습니다.
 
+[‘숟가락과 포크의 춤’ 16초 영상](docs/discovery/half-draw-dance-ko.mp4) · [소개 이미지와 한영 문구](docs/discovery/README.md) · [신규 꾸미기 17종의 획득 조건](docs/SHOWPIECES.md)
+
+주제 150개 중 25초 판은 ‘졸린 별’처럼 짧게 그릴 수 있는 소재를, 60초 판은 ‘라면 한 가닥 결투’나 ‘식빵 네 장의 아파트’처럼 합치면 웃긴 장면을 주로 고릅니다. 60초 판에서는 웃긴 주제를 95% 확률로 뽑습니다.
+
 ![섬 위에서 본 광장](docs/images/island.jpg)
 
 - **섬 광장**: 2인·4인 포털, 봇, 분수와 상점이 있고 풍차, 등대와 선착장까지 걸어갈 수 있습니다.
 - **명예의 전당**: 결과 화면에서 받은 추천으로 주간·누적 순위를 매깁니다. 주간 1~3등은 시상대에 서고, 추천을 많이 받으면 살 수 없는 칭호와 의상을 얻습니다.
-- **꾸미기**: 칭호, 의상, 화구, 발자국을 광장의 모두가 봅니다. 상점, 오늘의 꾸미기 무대, 다른 사람의 구경하기 카드에서 25초 동안 입어볼 수 있습니다.
+- **꾸미기**에서 의상과 날개, 오라를 함께 착용할 수 있습니다. 빙글빙글 색연필은 처음부터 무료입니다. 전당 보상을 누르면 잠긴 보상도 상점에서 미리 볼 수 있습니다. 입어보기가 허용된 상품은 광장에서 25초 동안 입어 볼 수 있습니다.
 
 위 그림과 아래 두 장은 게임 모듈을 그대로 실행해 그린 미리보기이며 Roblox 화면이 아닙니다.
 
@@ -47,6 +51,10 @@ Roblox에서 함께 그리려면 아래 개발 절차로 장소 파일을 빌드
 4. **세밀한 부분은 `2×`로 확대합니다.** 이동 도구로 종이를 밀거나 작은 지도를 눌러 이동하세요. `1×`로 돌아와도 편집 기록은 유지됩니다. 접속 중에는 인원별 마지막 배율을 기억합니다.
 5. **완성작을 눌러 크게 봅니다.** 결과 화면과 내 작품에서 모두 가능합니다. 저장하면 보이는 레이어를 합친 한 장이 남습니다. 편집 내역은 저장되지 않습니다.
 
+광장의 **내 작품**을 열면 선택한 한 장을 목록 옆에 크게 보여 줍니다. 그림을 누르면 전체 화면으로 펼쳐집니다. 상세 보기를 눌러 참여자를 확인하고 목록으로 돌아와도 선택을 기억합니다.
+
+![휴대폰 가로 화면에서 내 작품을 연 모습](docs/images/gallery-mobile.jpg)
+
 | PC 단축키 | 동작 |
 |---|---|
 | B / 1, M / 2, E / 3 | 펜, 마커, 지우개 |
@@ -64,14 +72,15 @@ Roblox에서 함께 그리려면 아래 개발 절차로 장소 파일을 빌드
 
 ## 개발
 
-저장소 루트에서 [Rokit](https://github.com/rojo-rbx/rokit) 또는 Aftman으로 `aftman.toml`에 고정된 도구를 설치합니다. 아이콘 생성에는 Node.js가 필요합니다.
+저장소 루트에서 [Rokit](https://github.com/rojo-rbx/rokit) 또는 Aftman으로 `aftman.toml`에 고정된 도구를 설치합니다. 아이콘 생성에는 Node.js가 필요합니다. 칭호 그림을 만들거나 대조할 때는 Zstd를 지원하는 Node.js 22.15 이상을 사용합니다.
 
 ~~~sh
 rokit install
-stylua --check --verify src tests
-selene src tests
+stylua --check --verify src tests tools/PromoDance.luau tools/RenderCrests.luau
+selene src tests tools/PromoDance.luau tools/RenderCrests.luau
 lune run tests/run.luau
 node tools/PassIcons.mjs
+node tools/BakeCrests.mjs --check
 rojo build default.project.json -o dist/HalfDraw.rbxlx
 rojo serve default.project.json
 ~~~
@@ -84,6 +93,8 @@ rojo serve default.project.json
 | src/server | ServerScriptService/HalfDraw |
 | src/client | StarterPlayer/StarterPlayerScripts/HalfDraw |
 | tests | Lune 전용 테스트. 플레이어에게 복제하지 않음 |
+| tools/RenderCrests.luau, tools/BakeCrests.mjs | [칭호 그림 생성 및 검증](docs/SHOWPIECES.md) |
+| tools/PromoDance.luau | [Studio 광고 촬영용](docs/discovery/README.md). 장소 파일에 포함하지 않음 |
 | tools/PassIcons.mjs | 도구·그림판 상품 아이콘 7개. node tools/PassIcons.mjs로 PNG 재생성 |
 
 ## 판매·관리

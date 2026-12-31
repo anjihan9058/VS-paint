@@ -57,8 +57,17 @@ return function()
 
 	local Stencil = open("Stencil", {})
 	local Crests = open("Crests", { ["./Stencil"] = Stencil })
+	local Catalog = require("../src/shared/Catalog")
+	for id in pairs(Show.build) do
+		local item = assert(Catalog.byId[id], id)
+		assert(Catalog.worn[item.kind] and not item.cost and not item.pass, id)
+	end
 	local count = 0
 	for id, crest in pairs(Crests.all) do
+		local item = assert(Catalog.byId[id], id)
+		local baked = fs.readFile("src/client/CrestArt/" .. id .. ".txt")
+		assert(#baked > 0 and string.match(baked, "^[%w+/=]+%s*$"), id)
+		assert(item.kind == "title" and not item.cost and not item.pass, id)
 		local sheet = Stencil.new(Crests.width, Crests.height, 0.5)
 		crest.paint(sheet)
 		local pixels = Stencil.pixels(sheet)
@@ -67,5 +76,5 @@ return function()
 		assert(buffer.readu8(pixels, (sheet.h // 2 * sheet.w + sheet.w // 2) * 4 + 3) > 200, id)
 		count += 1
 	end
-	assert(count == 8)
+	assert(count == 10)
 end

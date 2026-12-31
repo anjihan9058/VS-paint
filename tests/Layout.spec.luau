@@ -24,6 +24,15 @@ return function()
 		{ 1920, 1000 },
 	}) do
 		local w, h = viewport[1], viewport[2]
+		local gallery = Lobby.gallery(math.min(1240, w - 22), math.max(300, math.min(810, h - 20)))
+		assert(gallery.width >= 226 and gallery.height >= 158)
+		if gallery.compact then
+			assert(gallery.height >= 220 and gallery.listX >= gallery.width + 12)
+		end
+		assert(gallery.listX >= gallery.width + 12 or gallery.listY >= gallery.height + 70)
+		assert(gallery.listW >= 192 and gallery.listH >= 110)
+		assert(gallery.listX + gallery.listW <= w - 22)
+		assert(gallery.listY + gallery.listH <= math.max(300, h - 20) - 30)
 		-- Without a free top bar, with a normal one, and with one that is mostly taken.
 		for _, free in ipairs({
 			false,

@@ -1,31 +1,56 @@
-# 화려한 꾸미기와 칭호
+# 꾸미기와 명예의 전당 보상
 
-의상 3벌(`galaxy`, `dragon`, `crystal`)과 날개, 몸 주위 효과 3개, 칭호 그림 8개이다. 외부 에셋 없이 모두 코드로 만든다. 상점과 획득 조건에 연결하기 전까지는 게임에 나타나지 않는다. 연결은 꾸미기 담당자가 이어서 한다.
+![은하수, 드래곤, 수정 의상과 함께 착용한 날개, 오라와 전당 칭호](discovery/wardrobe.jpg)
 
-## 파일
+의상, 등에 메는 화구, 오라, 칭호를 따로 고른다. 위 사진은 Studio에서 R15 모델 세 명에 각 조합을 입혀 촬영했다. 처음 들어온 사람은 **상점 → 오라 → 빙글빙글 색연필 → 착용하기**로 바로 써 볼 수 있다. 미리보기에서 잠긴 물건의 모습과 남은 조건을 확인할 수 있다.
 
-- `src/shared/Sculpt.luau`, `Showpieces.luau`: 곡면을 만드는 도구와 의상, 날개, 효과의 모양.
-- `src/shared/Stencil.luau`, `Crests.luau`: 그림을 그리는 도구와 칭호 8개.
-- `src/shared/ShowBlocks.luau`: 메시를 만들 수 없는 게임에서 대신 쓰는 단순한 모양.
-- `src/client/Meshes.luau`, `Sparks.luau`, `Banners.luau`: 메시, 입자와 궤적, 칭호를 화면에 붙인다.
-- `Dress`, `CostumeController`, `PlateController`, `Wardrobe`: 위 모듈을 쓰도록 고친 기존 파일.
+## 새로 연결한 17종
 
-## 연결하는 방법
+모두 무료다. 사람 한 명과 봇만 있는 판에서는 기록과 보상이 쌓이지 않는다. 도전은 다른 플레이어와 판을 마치고 해당 도전에 성공한 횟수다. Roblox 친구 등록 여부는 보지 않는다.
 
-1. **의상과 날개** `Catalog`의 items에 아래 이름을 `id`로 하는 항목을 넣는다. `kind`는 의상이 `outfit`, 날개가 `gear`이다. 장착하면 서버의 `LookService`가 `Outfit`, `Gear` 속성으로 알리고, 각 기기가 옷을 만들어 입힌다.
-   - 의상: `galaxy`, `dragon`, `crystal`
-   - 날개: `galaxyWings`, `dragonWings`, `crystalWings`
-2. **칭호** `kind = "title"`이고 `id`가 `Crests.all`의 이름인 항목을 넣는다. 그림이 준비될 때까지는 기존 알약 모양이 보인다.
-   - `eraserThief` 지우개 도둑, `footArt` 발로 그린 명작, `galaxyTitle` 은하수 화가, `dragonTitle` 물감 드래곤
-   - `crystalTitle` 수정 붓, `heartTitle` 심장을 훔친 그림, `squadTitle` 4인방의 전설, `legendTitle` 전설의 반쪽
-3. **몸 주위 효과** `pencilAura`, `swirlAura`, `haloAura`는 새 종류라서 `Catalog.kinds`, `names`, `worn`(예: `aura = "Aura"`)과 상점 탭에 종류부터 추가해야 한다. 화면 쪽은 이미 `Aura` 속성을 읽는다.
-4. **상점 미리보기** `Stage`는 아직 단순한 모양(`ShowBlocks`)과 기존 칭호 알약으로 그린다. 그림대로 보이려면 `Meshes.prepare`와 `Banners`를 쓰도록 바꿔야 한다.
-5. **게시한 게임** 경험 설정에서 Mesh / Image API를 허용해야 한다. 허용하지 않으면 단순한 모양과 알약으로 보인다.
+| 종류 | 이름 | 저장 키 | 획득 조건 |
+| --- | --- | --- | --- |
+| 의상 | 은하수 탐험가 | `galaxy` | 3회 완성 |
+| 의상 | 물감 드래곤 | `dragon` | 도전 3회 성공 |
+| 의상 | 수정 기사 | `crystal` | 추천 10개 받기 |
+| 화구 | 은하수 날개 | `galaxyWings` | 12회 완성 |
+| 화구 | 화염의 날개 | `dragonWings` | 도전 8회 성공 |
+| 화구 | 프리즘 날개 | `crystalWings` | 추천 25개 받기 |
+| 오라 | 빙글빙글 색연필 | `pencilAura` | 처음부터 착용 가능 |
+| 오라 | 물감 소용돌이 | `swirlAura` | 5회 완성 |
+| 오라 | 빛의 고리 | `haloAura` | 누적 추천 TOP 10 |
+| 칭호 | 지우개 도둑 | `eraserThief` | 2회 완성 |
+| 칭호 | 발로 그린 명작 | `footArt` | 4인 1회 완성 |
+| 칭호 | 은하수 화가 | `galaxyTitle` | 20회 완성 |
+| 칭호 | 물감 드래곤 | `dragonTitle` | 도전 12회 성공 |
+| 칭호 | 수정 붓 | `crystalTitle` | 4인 최고의 조각 3회 |
+| 칭호 | 심장을 훔친 그림 | `heartTitle` | 추천 5개 받기 |
+| 칭호 | 4인방의 전설 | `squadTitle` | 4인 25회 완성 |
+| 칭호 | 전설의 반쪽 | `legendTitle` | 이번 주 추천 1등 |
 
-Studio에서 잠깐 보려면 플레이 중 클라이언트에서 `game.Players.LocalPlayer:SetAttribute("Outfit", "dragon")`처럼 속성을 넣는다. 칭호는 `Catalog` 항목이 있어야 보인다.
+## 전당에서 보상 확인하기
 
-## 확인한 것과 남은 것
+| 이번 주 순위와 보상 | 칭호를 누르면 열리는 상점 |
+| --- | --- |
+| ![가상 이름으로 만든 Studio 예시 주간 순위](images/hall-mobile.jpg) | ![전설의 반쪽 칭호의 왕관과 날개](images/title-mobile.jpg) |
 
-- 첫 메시 버전(커밋 a43a7e4)을 Studio(R15)에서 확인했고 스크립트 오류는 없었다.
-- 그 버전은 12명이 의상, 날개, 효과를 모두 입었을 때 평균 프레임 시간이 21.0ms에서 38.7ms로 늘었다. 노트북에서 한 번 잰 값이다.
-- 그 뒤 고친 것(먼 사람의 부품 줄이기, Motor6D 움직임, 긴 다리와 관절에 맞추기, 빛 줄이기, 칭호 글자색)은 Studio에서 확인하지 않았다. 실제 휴대폰에서도 재지 않았다. **판매하거나 지급하기 전에 여러 명이 입은 상태의 속도를 먼저 잰다.** 무거우면 `CostumeController`의 `closeBy`, `crowd`를 줄인다.
+- 주간 추천 1등은 **이번 주의 거장**과 **전설의 반쪽** 중 하나를 고르고 황금 붓을 함께 착용할 수 있다. 월요일 0시(한국 시간)에 집계를 새로 시작한다.
+- 누적 추천 TOP 10은 **명예의 전당** 칭호, 황금 거장 의상, 빛의 고리를 쓸 수 있다. 두 탭 모두 칭호 그림이나 보상 이름을 누르면 해당 물건의 미리보기가 열린다.
+- 순위 조건을 벗어나면 서버가 착용 목록에서 순위 보상을 제외한다. Studio 예시 순위는 권한을 주지 않는다. 별도 관리자 지급과 일반 플레이 획득은 구분한다.
+
+## 다음 변경 시 확인할 코드
+
+- [Catalog](../src/shared/Catalog.luau)에서 종류와 조건을 정하고 서버의 [Economy](../src/server/Economy.luau)에서 보유와 착용을 판정한다. [LookService](../src/server/LookService.luau)는 `Outfit`, `Gear`, `Aura`, `Title` 등의 속성을 전달한다. 새 Remote는 없다.
+- [Showpieces](../src/shared/Showpieces.luau)와 [Meshes](../src/client/Meshes.luau)가 의상과 효과를 만들고 [Stage](../src/client/Stage.luau)가 상점과 구경하기 화면을 그린다. 준비 중이거나 메시를 만들 수 없으면 [ShowBlocks](../src/shared/ShowBlocks.luau)의 단순한 모양이 보인다.
+- [Crests](../src/shared/Crests.luau)와 [Stencil](../src/shared/Stencil.luau)이 칭호 그림 원본이다. [Banners](../src/client/Banners.luau)가 해당 칭호를 처음 볼 때만 그림을 풀어 표시하고 재사용한다. 글자는 별도로 그린다. 그림을 쓸 수 없을 때는 기존 색상 이름표를 유지한다. 동작 줄이기를 켜면 칭호의 반짝임을 멈춘다.
+- 그림을 바꿨다면 Lune과 Node.js 22.15 이상을 설치하고 저장소 루트에서 아래 명령을 실행한다. 평소 Rojo 빌드는 저장된 그림을 그대로 쓴다. `CrestArt`의 텍스트 파일은 생성물이므로 직접 수정하지 않는다.
+
+~~~sh
+node tools/BakeCrests.mjs
+node tools/BakeCrests.mjs --check
+lune run tests/run.luau
+~~~
+
+[생성기](../tools/BakeCrests.mjs)는 [렌더러](../tools/RenderCrests.luau)로 510×234 RGBA 그림을 만든 뒤 Zstd와 Base64로 저장한다. Rojo는 각 파일을 클라이언트의 StringValue로 만든다. `--check`는 원본을 다시 그려 각 픽셀을 대조하고 누락되거나 남은 파일을 찾는다. 중간 결과는 `dist/crests/`에만 둔다.
+
+[검증 기록](QA.md#꾸미기와-내-작품)에는 Studio 화면과 처리 시간이 있다. 실제 모바일 및 게시 환경의 메시·이미지 권한, 여러 사람이 동시에 입었을 때의 비용은 별도로 측정한다.
