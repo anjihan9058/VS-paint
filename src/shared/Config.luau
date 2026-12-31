@@ -6,8 +6,10 @@ return table.freeze({
 	Prepare = 3,
 	-- Drawing seconds by theme difficulty, for two and four players alike. See TopicRules.
 	Draw = table.freeze({ easy = 25, hard = 60 }),
-	-- Leave short rounds mostly for simple objects. Use scenes for nearly every long round.
-	FunnyPercent = table.freeze({ easy = 40, hard = 95 }),
+	-- Keep short prompts playful. Long rounds mostly use full story scenes.
+	HardPercent = 65,
+	StoryPercent = 65,
+	FunnyPercent = table.freeze({ easy = 80, hard = 97 }),
 	Finalizing = 0.35,
 	Reveal = 15,
 	-- Seconds in the queue before bots take the seats nobody claimed. The very first round starts sooner.
@@ -18,16 +20,27 @@ return table.freeze({
 	MaxSaved = 20,
 	BlockLimit = 100,
 	Reward = 10,
-	Quiz = table.freeze({ Count = 5, Seconds = 15, Coins = 3, Perfect = 5, Daily = 60 }),
+	Quiz = table.freeze({
+		Count = 5,
+		Seconds = 15,
+		PhraseSeconds = 25,
+		StorySeconds = 60,
+		Coins = 3,
+		Perfect = 5,
+		Daily = 60,
+		ArtistCoins = 5,
+	}),
 	-- The shared quiz in the plaza. Answers there earn Quiz.Coins and count towards Quiz.Daily.
 	-- Once everybody has stood on a pad for Settled seconds (Look longer without moving), the bell rings Hurry seconds later.
-	-- Artists earn when people play their drawing and again for each recommendation, up to AuthorDaily.
+	-- Artists get their adoption bonus once (Quiz.ArtistCoins) and here Like coins per recommendation, up to AuthorDaily.
 	QuizPlaza = table.freeze({
+		Seconds = 15,
+		StorySeconds = 25,
+		StoryPercent = 35,
 		Settled = 3,
 		Look = 5,
 		Hurry = 3,
 		Result = 7,
-		Post = 3,
 		Like = 3,
 		AuthorDaily = 60,
 		LikeMemory = 120,

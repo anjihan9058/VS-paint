@@ -9,6 +9,8 @@ local Profile = require(script.Parent.ProfileService)
 local Accounts = require(script.Parent.Accounts)
 local Play = require(script.Parent.PlayService)
 local Rules = require(script.Parent.QuizRules)
+local Answer = require(script.Parent.QuizAnswer)
+local Topics = require(shared.Topics)
 local Pool = require(script.Parent.QuizPool)
 
 local Quiz = {}
@@ -45,7 +47,7 @@ local function ask(p: Player, gameplay: any)
 		return
 	end
 	art = art or Pool.bot(Rules.bot(gameplay, roll), rng)
-	Rules.ask(gameplay, art.topic, art.source, token(), clock(), roll)
+	Rules.ask(gameplay, art.topic, art.source, token(), clock())
 	recent[p] = gameplay.recent
 	gameplay.row = art.row
 	local packet: any = Rules.view(gameplay)
@@ -54,6 +56,25 @@ local function ask(p: Player, gameplay: any)
 	packet.pixels = art.pixels
 	packet.mode = art.mode
 	send(p, packet)
+	local current = gameplay.current
+	for stage, fraction in ipairs({ 0.38, 0.7 }) do
+		task.delay(current.duration * fraction, function()
+			if
+				sessions[p] == gameplay
+				and gameplay.current == current
+				and not current.picked
+				and ready(p)
+				and clock() < current.deadline
+			then
+				send(p, {
+					phase = "hint",
+					token = current.token,
+					hint = Answer.hint(Topics[current.topic], stage),
+					stage = stage,
+				})
+			end
+		end)
+	end
 end
 
 local function finish(p: Player, round: any)
@@ -86,6 +107,28 @@ local function finish(p: Player, round: any)
 	send(p, packet)
 end
 
+local function payArtists(row: any)
+	if not row then
+		return
+	end
+	for _, id in ipairs(row.owners) do
+		task.defer(function()
+			if not Pool.credit(id, row) then
+				return
+			end
+			local author = Players:GetPlayerByUserId(id)
+			if author then
+				Accounts.send(author)
+				Net.notice(
+					author,
+					"내 그림이 퀴즈에 채택됐어요!  +" .. Q.ArtistCoins .. "코인",
+					"quizConsent"
+				)
+			end
+		end)
+	end
+end
+
 local function manage(p: Player, action: string, key: any, value: any)
 	if action == "share" then
 		if type(key) ~= "string" or #key ~= 36 or type(value) ~= "boolean" then
@@ -96,9 +139,10 @@ local function manage(p: Player, action: string, key: any, value: any)
 			return
 		end
 		lastShare[p] = clock()
-		local msg = Pool.share(p, key, value)
+		local msg, approved = Pool.share(p, key, value)
 		Accounts.send(p)
 		Net.notice(p, msg, "quizConsent")
+		payArtists(approved)
 		return
 	end
 	if not Admin.allowed(p) then
@@ -110,7 +154,9 @@ local function manage(p: Player, action: string, key: any, value: any)
 			return
 		end
 		reviews[p] = nil
-		Net.notice(p, Pool.judge(p, row, value))
+		local msg, approved = Pool.judge(p, row, value)
+		Net.notice(p, msg)
+		payArtists(approved)
 	end
 	local art, msg = Pool.inbox(p)
 	if not ready(p) then
@@ -129,6 +175,13 @@ local function manage(p: Player, action: string, key: any, value: any)
 		})
 	else
 		send(p, { phase = "empty", message = msg })
+	end
+end
+
+-- Only called by the server after saving the author's own active reveal.
+function Quiz.afterSave(p: Player, key: string)
+	if p.Parent == Players and Accounts.canPlay(p) then
+		manage(p, "share", key, true)
 	end
 end
 
@@ -176,8 +229,8 @@ local function handle(p: Player, action: any, key: any, value: any)
 		return
 	end
 	local q = round.current
-	if action == "answer" then
-		if Rules.pick(round, key, value, clock()) then
+	if action == "answer" or action == "skip" then
+		if Rules.pick(round, key, if action == "skip" then "" else value, clock(), action == "skip") then
 			finish(p, round)
 		end
 	elseif action == "next" and q.picked ~= nil and round.index < Q.Count then

@@ -133,6 +133,17 @@ function UI.text(
 	return label
 end
 
+-- Story prompts can wrap inside the existing safe area without shrinking the canvas.
+function UI.wrap(label: TextLabel, maximum: number): TextLabel
+	label.TextTruncate = Enum.TextTruncate.None
+	label.TextWrapped = true
+	label.TextScaled = true
+	local limit = Instance.new("UITextSizeConstraint")
+	limit.MaxTextSize = maximum
+	limit.Parent = label
+	return label
+end
+
 -- Fat outlined lettering for the logo, countdowns and big moments.
 function UI.sticker(label: TextLabel, thickness: number, color: Color3?): TextLabel
 	local edge = Instance.new("UIStroke")

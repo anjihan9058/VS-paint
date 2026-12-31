@@ -42,7 +42,8 @@ function Layout.compute(w: number, h: number, free: { left: number, right: numbe
 	local tall = above or w < 480
 	local peekH = math.floor(math.min(if tall then (w - 24) / 2 else 124, 150, bottom - 52 - 10 - y))
 	local peek: any = { x = if tall then math.floor(w / 2) - peekH else 14, y = y, w = peekH * 2, h = peekH }
-	peek.choices = {}
+	peek.choices, peek.sentences = {}, {}
+	local step = math.min(34, math.floor((bottom - 52 - y - peekH - 12) / 4))
 	for i = 0, 3 do
 		-- Under the picture on upright screens, beside it on wide ones.
 		local row = math.floor(i / 2)
@@ -53,6 +54,15 @@ function Layout.compute(w: number, h: number, free: { left: number, right: numbe
 				x = peek.x + peek.w + 12,
 				y = y + i * math.floor(peekH / 4),
 				w = 92,
+				h = math.floor(peekH / 4) - 3,
+			}
+		-- Whole sentences: one under another, as wide as they need for two lines.
+		peek.sentences[i + 1] = if tall
+			then { x = peek.x, y = y + peekH + 12 + i * step, w = peek.w, h = step - 4 }
+			else {
+				x = peek.x + peek.w + 12,
+				y = y + i * math.floor(peekH / 4),
+				w = math.min(230, w - 14 - peek.x - peek.w - 12),
 				h = math.floor(peekH / 4) - 3,
 			}
 	end

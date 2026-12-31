@@ -4,6 +4,7 @@ local shared = if script then game:GetService("ReplicatedStorage"):WaitForChild(
 local Topics = if shared then require(shared.Topics) else require("../shared/Topics")
 local Theme = if shared then require(shared.TopicRules) else require("../shared/TopicRules")
 local Config = if shared then require(shared.Config) else require("../shared/Config")
+local Answer = if script then require(script.Parent.QuizAnswer) else require("./QuizAnswer")
 local Q = Config.Quiz
 local Quiz = {}
 
@@ -20,46 +21,38 @@ function Quiz.new(id: string, recent: { number }): any
 	}
 end
 
-local function swapPick(pool: { number }, roll: (number) -> number): number
-	local i = roll(#pool)
-	local selected = pool[i]
-	pool[i] = pool[#pool]
-	table.remove(pool)
-	return selected
+-- Player art has priority. For empty seats start with a story and rarely use a simple noun.
+local function group(id: number): number
+	return if id >= Theme.firstStory then 1 elseif id >= Theme.firstFunny then 2 else 3
 end
 
--- Keep bot questions distinct from both human entries and earlier bot questions.
-function Quiz.bot(round: any, roll: (number) -> number): number
-	local new, old = {}, {}
-	for id = 1, Theme.firstFunny - 1 do
+function Quiz.bot(round: any, roll: (number) -> number, wanted: number?): number
+	local groups: { { number } } = { {}, {}, {}, {}, {}, {} }
+	for id = 1, #Topics do
 		if not round.used[id] and Theme.fits(id, 2) then
-			table.insert(if table.find(round.recent, id) then old else new, id)
+			table.insert(groups[group(id) + (if table.find(round.recent, id) then 3 else 0)], id)
 		end
 	end
-	-- A large sequence of reports can exhaust the simple subjects without advancing the score.
-	if #new == 0 and #old == 0 then
-		for id = Theme.firstFunny, #Topics do
-			if not round.used[id] and Theme.fits(id, 2) then
-				table.insert(new, id)
-			end
+	local toss = roll(100)
+	local preferred = wanted or if round.index == 0 or toss <= 65 then 1 elseif toss <= 94 or round.simple then 2 else 3
+	for _, i in ipairs({ preferred, 1, 2, 4, 5, 3, 6 }) do
+		local pool = groups[i]
+		if #pool > 0 then
+			return pool[roll(#pool)]
 		end
 	end
-	return swapPick(if #new > 0 then new else old, roll)
+	error("No unused quiz topics")
 end
 
-function Quiz.ask(round: any, topic: number, source: string, token: string, now: number, roll: (number) -> number)
+function Quiz.ask(round: any, topic: number, source: string, token: string, now: number)
 	assert(round.index < Q.Count and not round.used[topic] and Topics[topic])
-	local others, labels = {}, { [Topics[topic]] = true }
-	for i, label in ipairs(Topics) do
-		if (i >= Theme.firstFunny) == (topic >= Theme.firstFunny) and not labels[label] then
-			table.insert(others, i)
-			labels[label] = true
-		end
-	end
-	local answer = roll(4)
-	local options = {}
-	for i = 1, 4 do
-		options[i] = if i == answer then topic else swapPick(others, roll)
+	local length = Answer.length(Topics[topic])
+	local duration = if topic >= Theme.firstStory
+		then Q.StorySeconds
+		elseif length >= 5 then Q.PhraseSeconds
+		else Q.Seconds
+	if topic < Theme.firstFunny then
+		round.simple = true
 	end
 	round.index += 1
 	round.used[topic] = true
@@ -69,32 +62,27 @@ function Quiz.ask(round: any, topic: number, source: string, token: string, now:
 	end
 	round.current = {
 		topic = topic,
-		answer = answer,
-		options = options,
 		token = token,
 		source = source,
-		deadline = now + Q.Seconds,
+		length = length,
+		duration = duration,
+		deadline = now + duration,
 	}
 end
 
-function Quiz.pick(round: any, token: any, choice: any, now: number): boolean
+function Quiz.pick(round: any, token: any, guess: any, now: number, skip: boolean?): boolean
 	local q = round.current
-	if
-		not q
-		or q.token ~= token
-		or q.picked ~= nil
-		or type(choice) ~= "number"
-		or choice % 1 ~= 0
-		or choice < 0
-		or choice > 4
-	then
+	if not q or q.token ~= token or q.picked ~= nil or not Answer.valid(guess) then
 		return false
 	end
-	if choice == 0 and now < q.deadline then
+	local expired = now >= q.deadline
+	if not expired and not skip and Answer.length(guess) == 0 then
 		return false
 	end
-	q.picked = if now >= q.deadline then 0 else choice
-	q.correct = q.picked == q.answer
+	q.picked = true
+	q.timedOut = expired
+	q.skipped = not expired and skip == true
+	q.correct = not expired and not skip and Answer.matches(Topics[q.topic], guess)
 	if q.correct then
 		round.score += 1
 		round.streak += 1
@@ -112,7 +100,9 @@ function Quiz.view(round: any): any
 		phase = if q.picked ~= nil then "result" else "question",
 		index = round.index,
 		token = q.token,
-		choices = table.clone(q.options),
+		length = q.length,
+		duration = q.duration,
+		hint = if not q.picked then Answer.hint(Topics[q.topic], 0) else nil,
 		deadline = q.deadline,
 		source = q.source,
 		score = round.score,
@@ -120,7 +110,10 @@ function Quiz.view(round: any): any
 		best = round.best,
 		history = table.clone(round.history),
 		picked = q.picked,
-		answer = if q.picked ~= nil then q.answer else nil,
+		correct = q.correct,
+		timedOut = q.timedOut,
+		skipped = q.skipped,
+		answer = if q.picked then q.topic else nil,
 	}
 	return packet
 end
@@ -163,6 +156,33 @@ function Quiz.pay(profile: any, round: any, day: number): string
 	return "ok"
 end
 
+-- One question for the whole plaza. Everybody answers by standing on a pad, so it has four choices of the same kind:
+-- a whole sentence among short nouns would give itself away.
+function Quiz.board(topic: number, now: number, roll: (number) -> number): any
+	local P = Config.QuizPlaza
+	local pool = {}
+	for id = 1, #Topics do
+		if id ~= topic and group(id) == group(topic) and Theme.fits(id, 2) then
+			table.insert(pool, id)
+		end
+	end
+	local choices = {}
+	for i = 1, 3 do
+		choices[i] = table.remove(pool, roll(#pool)) :: number
+	end
+	local answer = roll(4)
+	table.insert(choices, answer, topic)
+	local duration = if topic >= Theme.firstStory then P.StorySeconds else P.Seconds
+	return { choices = choices, answer = answer, duration = duration, deadline = now + duration }
+end
+
+-- What a bot draws there. Stories are fun but slow to read, so they take turns with the short funny themes.
+function Quiz.plaza(recent: { number }, roll: (number) -> number): number
+	local toss = roll(100)
+	local story = Config.QuizPlaza.StoryPercent
+	return Quiz.bot({ used = {}, recent = recent }, roll, if toss <= story then 1 elseif toss <= 94 then 2 else 3)
+end
+
 -- One correct answer on the plaza pads. It shares the daily limit and the receipts with the private quiz.
 function Quiz.award(profile: any, key: string, day: number): string
 	local record = profile.quiz
@@ -198,7 +218,8 @@ function Quiz.like(profile: any, art: string): string
 	return "ok"
 end
 
--- What an artist earns once their drawing has been played in the plaza. `key` belongs to that one showing.
+-- What an artist earns from the recommendations of one showing, which is `key`. Being picked for the quiz is paid
+-- once per drawing when it is adopted, so being shown again adds nothing by itself.
 function Quiz.royalty(profile: any, key: string, voters: { number }, day: number): string
 	local P = Config.QuizPlaza
 	local record = profile.quizFame
@@ -212,7 +233,7 @@ function Quiz.royalty(profile: any, key: string, voters: { number }, day: number
 	if record.receipts[key] ~= nil then
 		return "ok"
 	end
-	local amount = P.Post
+	local amount = 0
 	for _, voter in ipairs(voters) do
 		-- The same daily limit per pair as recommendations after a round.
 		local from = tostring(voter)

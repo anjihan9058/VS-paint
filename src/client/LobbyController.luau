@@ -239,7 +239,7 @@ function Lobby.intermission(app: any): any
 		UI.text(tag, time, 6, 0, 104, 30, 17, UI.ink)
 	end
 	local topicH = height - 168
-	local topic = UI.text(note, Topics[packet.topicId], 16, 48, width - 32, topicH, 68)
+	local topic = UI.wrap(UI.text(note, Topics[packet.topicId], 16, 48, width - 32, topicH, 68), 68)
 	local goal = Challenge.goals[packet.challenge]
 	local mission = UI.box(note, 14, height - 130, width - 28, 28, UI.ink, 14)
 	UI.text(mission, goal.title .. "  ·  " .. goal.hint, 6, 0, width - 40, 28, 15, UI.gold)

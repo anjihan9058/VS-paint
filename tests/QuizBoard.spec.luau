@@ -4,6 +4,8 @@ local fs = require("@lune/fs")
 local luau = require("@lune/luau")
 local Config = require("../src/shared/Config")
 local Place = require("../src/shared/QuizPlaza")
+local Topics = require("../src/shared/Topics")
+local Theme = require("../src/shared/TopicRules")
 local Rules = require("../src/server/QuizRules")
 local Catalog = require("../src/server/QuizCatalog")
 local Profiles = require("../src/server/ProfileRules")
@@ -243,13 +245,14 @@ local function money()
 	assert(Rules.award(p, "next", 6) == "ok" and p.coins == Q.Daily + Q.Coins)
 	assert(Rules.award(p, "old", 5) ~= "ok")
 	local artist = Profiles.make()
-	assert(Rules.royalty(artist, "one", { 7, 8 }, 5) == "ok" and artist.coins == P.Post + P.Like * 2)
-	assert(Rules.royalty(artist, "one", { 7, 8 }, 5) == "ok" and artist.coins == P.Post + P.Like * 2)
+	assert(Rules.royalty(artist, "one", { 7, 8 }, 5) == "ok" and artist.coins == P.Like * 2)
+	assert(Rules.royalty(artist, "one", { 7, 8 }, 5) == "ok" and artist.coins == P.Like * 2)
 	for i = 1, 60 do
-		assert(Rules.royalty(artist, "s" .. i, { 7 }, 5) == "ok")
+		assert(Rules.royalty(artist, "s" .. i, { 7, 100 + i }, 5) == "ok")
 	end
 	assert(artist.coins == P.AuthorDaily and (artist.stats.likes or 0) == 0)
 	assert(artist.quizFame.from["7"] == Config.LikesPerPair)
+	assert(Rules.royalty(artist, "quiet", {}, 6) == "ok" and artist.coins == P.AuthorDaily)
 	assert(Rules.like(p, "art") == "ok" and Rules.like(p, "art") ~= "ok")
 	for i = 1, P.LikeMemory + 5 do
 		Rules.like(p, "art" .. i)
@@ -257,10 +260,41 @@ local function money()
 	assert(#p.quizLikes == P.LikeMemory and Profiles.valid(p) and Profiles.valid(artist))
 end
 
+-- Four different answers of one kind, wherever the right one lands.
+local function questions()
+	local rng = 7
+	local function roll(n: number): number
+		rng = (rng * 16807) % 2147483647
+		return rng % n + 1
+	end
+	for topic = 1, #Topics do
+		local q = Rules.board(topic, 50, roll)
+		local story = topic >= Theme.firstStory
+		assert(#q.choices == 4 and q.choices[q.answer] == topic)
+		assert(q.duration == (if story then P.StorySeconds else P.Seconds) and q.deadline == 50 + q.duration)
+		for i, id in ipairs(q.choices) do
+			assert((id >= Theme.firstStory) == story and (id >= Theme.firstFunny) == (topic >= Theme.firstFunny))
+			assert(table.find(q.choices, id) == i)
+		end
+	end
+	local recent, stories = {}, 0
+	for _ = 1, 400 do
+		local topic = Rules.plaza(recent, roll)
+		assert(not table.find(recent, topic))
+		stories += if topic >= Theme.firstStory then 1 else 0
+		table.insert(recent, topic)
+		if #recent > 10 then
+			table.remove(recent, 1)
+		end
+	end
+	assert(stories > 90 and stories < 190)
+end
+
 return function()
 	assert(Net.QuizPlaza > 0 and Net.QuizBoard == 0)
 	geometry()
 	money()
+	questions()
 	local first, second = Place.pads[1], Place.pads[2]
 	-- Nobody on the floor: no question, and somebody far away hears nothing.
 	local quiet = setup(nil)
@@ -273,7 +307,7 @@ return function()
 	bots.join(2, spot(second.x, second.z))
 	bots.run(3)
 	local ask = bots.last(1)
-	assert(ask.phase == "question" and ask.pixels == "bot" and #ask.choices == 4)
+	assert(ask.phase == "question" and ask.pixels == "bot" and #ask.choices == 4 and ask.duration == P.StorySeconds)
 	assert(ask.answer == nil and ask.picked == nil and ask.right == nil)
 	-- Both have chosen, so the bell comes early. The picture is not sent again.
 	bots.run(P.Look + P.Settled)
@@ -296,7 +330,7 @@ return function()
 	-- Everybody walks off: the board rests and nobody is paid.
 	bots.online[1].busy = true
 	bots.online[2].body.Position = { X = 0, Y = 3, Z = 68 }
-	bots.run(Q.Seconds * 2)
+	bots.run(P.StorySeconds * 2)
 	assert(bots.last(1).phase == "idle" and bots.last(2).phase == "idle" and bots.profiles[1].coins == Q.Coins)
 
 	local function entry(): any
@@ -328,7 +362,7 @@ return function()
 	people.listeners.QuizPlaza(people.online[2], "like", shown.token)
 	people.run(P.Result)
 	assert(people.likes == 1)
-	assert(people.profiles[1].coins == P.Post + P.Like and people.profiles[9].coins == P.Post + P.Like)
+	assert(people.profiles[1].coins == P.Like and people.profiles[9].coins == P.Like)
 	-- A report clears the board for everybody, and pays nobody.
 	local before = people.profiles[1].coins
 	local again = people.last(2)
@@ -366,6 +400,8 @@ return function()
 	end
 	assert(#Catalog.crowd({ row }, viewers, 11, roll, {}) == 1)
 	assert(#Catalog.crowd({ row }, viewers, 11, roll, { 3 }) == 0)
+	-- Declined entries are only an id and a date.
+	assert(#Catalog.crowd({ { id = "x", at = 10, status = "declined" }, row }, viewers, 11, roll, {}) == 1)
 	row.status = "pending"
 	assert(#Catalog.crowd({ row }, viewers, 11, roll, {}) == 0)
 end

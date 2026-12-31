@@ -10,7 +10,6 @@ local Sound = require(script.Parent.Sound)
 local Q = Config.Quiz
 local Quiz = {}
 local names = { people = "플레이어 작품", mixed = "플레이어 + 봇", bot = "봇 작품" }
-local colors = { UI.gold, UI.sky, UI.lilac, UI.mint }
 
 -- Every completion packet refers to a view already held here. No second pixel transfer on answer.
 local function send(app: any, action: string, key: string?, value: any?)
@@ -41,6 +40,13 @@ function Quiz.receive(app: any, packet: any)
 	if phase ~= "error" and (app.page == "quizReview") ~= (phase == "review" or phase == "empty") then
 		return
 	end
+	if phase == "hint" then
+		if previous.phase == "question" and previous.token == packet.token and packet.stage > (previous.stage or 0) then
+			previous.hint = packet.hint
+			previous.stage = packet.stage
+		end
+		return
+	end
 	if phase == "result" or phase == "hidden" then
 		if previous.token ~= packet.token and previous.phase ~= "loading" then
 			return
@@ -52,7 +58,7 @@ function Quiz.receive(app: any, packet: any)
 			packet.pixels = previous.pixels
 			packet.mode = previous.mode
 			if previous.phase ~= "result" then
-				Sound.play(if packet.answer == packet.picked then "go" else "hurry")
+				Sound.play(if packet.correct then "go" else "hurry")
 			end
 		end
 	elseif phase == "question" then
@@ -106,6 +112,26 @@ local function picture(app: any, panel: Frame, r: any, q: any, review: boolean)
 			app.settings.fallback
 		)
 		image.write(q.pixels)
+		-- The divider lives above the preview only. It never alters a saved work.
+		if not old then
+			local function seam(vertical: boolean, length: number)
+				for i = 0, length - 1, 10 do
+					local line = UI.box(
+						frame,
+						if vertical then 5 + math.floor(r.pw / 2) else 5 + i,
+						if vertical then 5 + i else 5 + math.floor(r.ph / 2),
+						if vertical then 1 else math.min(5, length - i),
+						if vertical then math.min(5, length - i) else 1,
+						UI.ink
+					)
+					line.BackgroundTransparency = 0.49
+				end
+			end
+			seam(true, r.ph)
+			if q.mode == 4 then
+				seam(false, r.pw)
+			end
+		end
 	else
 		label(canvas, "숨긴 작품", 3, 0, r.pw - 6, r.ph, 18, UI.muted)
 	end
@@ -143,7 +169,7 @@ local function judge(app: any, panel: Frame, r: any, q: any)
 		18,
 		if q.flagged then UI.red else UI.muted
 	)
-	label(panel, Topics[q.topic], x, top + 31, w, 47, 25)
+	UI.wrap(label(panel, Topics[q.topic], x, top + 31, w, 47, 25), 25)
 	UI.text(panel, "주제와 내용이 적절한지 확인해 주세요", x, top + 81, w, 24, 15, UI.ink2)
 	for i, caption in ipairs({ "제외", "승인" }) do
 		local bw = (w - 12) / 2
@@ -172,7 +198,8 @@ local function progress(panel: Frame, r: any, q: any)
 	for i = 1, Q.Count do
 		local v = q.history[i]
 		local c = if v == true then UI.mint elseif v == false then UI.coral elseif i == q.index then UI.gold else UI.faint
-		local slot = UI.box(panel, x + (i - 1) * (side + 6), r.y + math.floor((r.before - 18) / 2), side, 14, c, 7)
+		local slot =
+			UI.box(panel, x + (i - 1) * (side + 6), r.y + r.pad + math.floor((r.before - 21) / 2), side, 14, c, 7)
 		if i == q.index then
 			UI.outline(slot, 2, UI.ink)
 		end
@@ -182,17 +209,21 @@ end
 local function result(app: any, panel: Frame, r: any, q: any)
 	local x, y, w, h = r.x, r.y, r.w, r.h
 	local done = q.index == Q.Count
-	local right = q.picked == q.answer
-	local title = if q.picked == 0
-		then "시간 끝!"
+	local right = q.correct
+	local title = if q.skipped
+		then "다음엔 맞힐 수 있어요!"
+		elseif q.timedOut then "시간 끝!"
 		elseif right then (if q.streak > 1 then q.streak .. "연속 정답!" else "정답!")
 		else "아쉬워요!"
 	local top = y + math.max(0, math.floor((h - 238) / 2))
 	local dense = h < 238
 	local tag = UI.box(panel, x, top, w, if dense then 32 else 42, if right then UI.mint else UI.coral, 12)
 	UI.text(tag, title, 5, 0, w - 10, if dense then 32 else 42, if dense then 19 else 24)
-	local answer = Topics[q.choices[q.answer]]
-	label(panel, answer, x, top + (if dense then 33 else 49), w, if dense then 41 else 57, if dense then 23 else 29)
+	local answer = Topics[q.answer]
+	local solution =
+		label(panel, answer, x, top + (if dense then 33 else 45), w, if dense then 42 else 60, if dense then 23 else 29)
+	solution.Name = "QuizSolution"
+	UI.wrap(solution, if dense then 23 else 29)
 	local line = if done
 		then (if q.retry
 			then "코인을 저장하지 못했어요"
@@ -202,7 +233,7 @@ local function result(app: any, panel: Frame, r: any, q: any)
 			.. "개 정답   ·   "
 			.. math.min(Q.Daily - q.today, q.score * Q.Coins)
 			.. "코인 적립 중"
-		elseif q.picked ~= 0 then "내 선택   " .. Topics[q.choices[q.picked]]
+		elseif not q.timedOut then "지금까지 " .. q.score .. "개 정답"
 		else "다음 그림에 도전해 보세요"
 	local lineY = top + (if dense then 75 else 108)
 	UI.text(panel, line, x, lineY, w, if dense then 22 else 31, if dense then 16 else 21)
@@ -255,38 +286,103 @@ local function result(app: any, panel: Frame, r: any, q: any)
 end
 local function question(app: any, panel: Frame, r: any, q: any)
 	progress(panel, r, q)
-	local meter = UI.box(panel, r.x, r.y + r.before - 11, r.w, 5, UI.faint, 3)
-	local bar = UI.box(meter, 0, 0, r.w, 5, UI.mint, 3)
-	local timer = UI.text(panel, "", r.x + r.w - 45, r.y, 45, r.before - 8, 17, UI.ink)
-	for i, choice in ipairs(q.choices) do
-		local b = r.buttons[i]
-		local option = UI.button(panel, "", b.x, b.y, b.w, b.h, UI.white, function()
-			if app.quiz ~= q or app.quizBusy then
-				return
-			end
-			q.selection = i
-			send(app, "answer", q.token, i)
-			app.render()
-		end)
-		option.Name = "QuizOption" .. i
-		local d = math.min(34, math.floor(b.h * 0.57))
-		if b.w < 185 then
-			d = 21
+	local x, y, w = r.x, r.y + r.pad, r.w
+	local meter = UI.box(panel, x, y + r.before - 7, w, 5, UI.faint, 3)
+	local bar = UI.box(meter, 0, 0, w, 5, UI.mint, 3)
+	local timer = UI.text(panel, "", x + w - 45, y, 45, r.before - 6, 17, UI.ink)
+	local tip = UI.box(panel, x, y + r.before + 2, w, r.hintH - 2, UI.warm, 10)
+	local clue = label(tip, q.hint, 6, 0, w - 12, r.hintH - 2, 26, UI.ink)
+	clue.Name = "QuizHint"
+	UI.wrap(clue, if r.hintH < 52 then 21 else 27)
+	local field = UI.box(panel, x, r.fieldY, w, r.fieldH, UI.white, 11)
+	local border = UI.outline(field, 2, UI.ink)
+	local count = UI.text(field, "", w - 60, 0, 56, r.fieldH, 14, UI.muted)
+	local box = Instance.new("TextBox")
+	box.Name = "QuizAnswer"
+	box.ClearTextOnFocus = false
+	box.MultiLine = false
+	box.FontFace = UI.font
+	box.TextColor3 = UI.ink
+	box.TextSize = if w < 290 then 16 else 19
+	box.TextXAlignment = Enum.TextXAlignment.Left
+	box.PlaceholderText = "제목 전체 입력"
+	box.PlaceholderColor3 = UI.muted
+	box.BackgroundTransparency = 1
+	box.Text = q.draft or ""
+	UI.place(box, 10, 2, w - 73, r.fieldH - 4)
+	box.Parent = field
+	local function changed()
+		if app.quiz ~= q then
+			return
 		end
-		local badge = UI.box(option, 7, math.floor((b.h - d) / 2), d, d, colors[i], math.ceil(d / 3))
-		UI.text(badge, string.char(64 + i), 0, 0, d, d, math.min(18, d - 4))
-		local text = label(option, Topics[choice], d + 13, 1, b.w - d - 19, b.h - 4, if b.w < 185 then 15 else 19)
-		text.TextXAlignment = Enum.TextXAlignment.Center
-		if q.selection == i then
-			option.BackgroundColor3 = UI.gold
+		local value = box.Text
+		if #value > 240 then
+			local endIndex = utf8.offset(value, 0, 241)
+			box.Text = string.sub(value, 1, (endIndex or 1) - 1)
+			return
 		end
+		q.draft = value
+		local clean = string.gsub(value, "[%s!,%.%?]", "")
+		clean = string.gsub(clean, "　", "")
+		local n = utf8.len(clean) or 0
+		count.Text = n .. "/" .. q.length
+		count.TextColor3 = if n > q.length then UI.red elseif n == q.length then Color3.fromHex("007A63") else UI.muted
 	end
-	local info = if q.today >= Q.Daily
-		then "오늘 보상 완료 · 연습 중"
-		else "정답 +" .. Q.Coins .. "코인  ·  만점 +" .. Q.Perfect .. "  ·  완주 시 지급"
-	UI.text(panel, info, r.x, r.y + r.h - r.after + 2, r.w, r.after, 15, UI.muted)
+	box:GetPropertyChangedSignal("Text"):Connect(changed)
+	changed()
+	local function submit()
+		if app.quiz ~= q or app.quizBusy or not box.Parent then
+			return
+		end
+		local value = box.Text:gsub("　", "")
+		if not value:find("[^%s!,%.%?]") then
+			box:CaptureFocus()
+			return
+		end
+		send(app, "answer", q.token, value)
+		box:ReleaseFocus()
+	end
+	box.Focused:Connect(function()
+		border.Color = UI.ink2
+	end)
+	box.FocusLost:Connect(function(enter)
+		border.Color = UI.ink
+		if enter then
+			submit()
+		end
+	end)
+	box.ReturnPressedFromOnScreenKeyboard:Connect(submit)
+	local a, b = r.buttons[1], r.buttons[2]
+	UI.button(panel, "넘기기", a.x, a.y, a.w, a.h, UI.white, function()
+		if app.quiz == q then
+			send(app, "skip", q.token)
+		end
+	end)
+	UI.button(panel, "정답 제출", b.x, b.y, b.w, b.h, UI.gold, submit, "done")
+	if r.pad >= 25 then
+		UI.text(panel, "띄어쓰기 없이도 정답 · 제목 전체를 맞혀요", x, y - 29, w, 25, 16, UI.muted)
+		UI.text(
+			panel,
+			if q.today >= Q.Daily
+				then "오늘 보상 완료 · 연습 중"
+				else "정답 +" .. Q.Coins .. "코인  ·  만점 +" .. Q.Perfect .. "  ·  완주 시 지급",
+			x,
+			b.y + b.h + 3,
+			w,
+			24,
+			15,
+			UI.muted
+		)
+	end
 	local old = -1
 	return function()
+		if clue.Text ~= q.hint then
+			clue.Text = q.hint
+			tip.BackgroundColor3 = if q.stage == 2 then UI.mint else UI.gold
+			if not app.settings.reduce then
+				Effects.pop(tip, 0.96)
+			end
+		end
 		local t = q.deadline - workspace:GetServerTimeNow()
 		local left = math.ceil(math.max(0, t))
 		if old ~= left then
@@ -297,10 +393,11 @@ local function question(app: any, panel: Frame, r: any, q: any)
 				Sound.play("count")
 			end
 		end
-		bar.Size = UDim2.new(math.clamp(t / Q.Seconds, 0, 1), 0, 1, 0)
+		bar.Size = UDim2.new(math.clamp(t / q.duration, 0, 1), 0, 1, 0)
 		bar.BackgroundColor3 = if left <= 4 then UI.coral else UI.mint
 		if t < -0.12 and not app.quizBusy then
-			send(app, "answer", q.token, 0)
+			send(app, "answer", q.token, "")
+			box:ReleaseFocus()
 		end
 	end
 end

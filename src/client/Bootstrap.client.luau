@@ -270,7 +270,7 @@ event("Profile").OnClientEvent:Connect(function(packet)
 		app.state.state == "Lobby"
 		and (
 			(app.page == "art" and app.art and not app.art.review and not app.report)
-			or (app.page ~= "art" and app.page ~= "admin")
+			or (app.page ~= "art" and app.page ~= "admin" and app.page ~= "quiz" and app.page ~= "quizReview")
 		)
 	then
 		app.render()

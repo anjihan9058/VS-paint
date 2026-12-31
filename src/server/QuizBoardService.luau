@@ -70,6 +70,7 @@ local function view(show: any, p: Player): any
 		token = show.token,
 		choices = show.choices,
 		deadline = show.deadline,
+		duration = show.duration,
 		source = show.source,
 		mode = show.mode,
 		mine = show.row ~= nil and table.find(show.row.owners, p.UserId) ~= nil,
@@ -146,9 +147,9 @@ local function judge(show: any)
 	end
 end
 
--- Artists are paid once per showing, wherever they are. Nobody earns from an empty plaza or a reported drawing.
+-- Artists are paid for recommendations once per showing, wherever they are. A reported drawing earns nothing.
 local function settle(show: any)
-	if not show.row or show.pulled or show.players == 0 then
+	if not show.row or show.pulled or not next(show.votes) then
 		return
 	end
 	local day = Rules.day(os.time())
@@ -161,9 +162,10 @@ local function settle(show: any)
 			table.insert(voters, id)
 		end
 	end
-	if #voters > 0 then
-		Pool.like(show.row, #voters)
+	if #voters == 0 then
+		return
 	end
+	Pool.like(show.row, #voters)
 	for _, id in ipairs(show.row.owners) do
 		local gain = 0
 		local ok = Profile.update(id, function(profile)
@@ -176,8 +178,14 @@ local function settle(show: any)
 		if ok and artist then
 			Accounts.send(artist)
 			if gain > 0 and Play.inLobby(artist) then
-				local cheer = if #voters > 0 then " 추천 " .. #voters .. "개!" else ""
-				Net.notice(artist, "내 그림이 퀴즈 광장에 나왔어요!" .. cheer .. "  +" .. gain .. "코인")
+				Net.notice(
+					artist,
+					"퀴즈 광장에서 내 그림이 추천 "
+						.. #voters
+						.. "개를 받았어요!  +"
+						.. gain
+						.. "코인"
+				)
 			end
 		end
 	end
@@ -234,16 +242,18 @@ local function cycle()
 		task.wait(0.5)
 		return
 	end
-	local round = Rules.new("plaza", recent)
-	local art = Pool.shared(viewers, roll, recent) or Pool.bot(Rules.bot(round, roll), rng)
-	Rules.ask(round, art.topic, art.source, HttpService:GenerateGUID(false), clock(), roll)
-	recent = round.recent
-	local q = round.current
+	local art = Pool.shared(viewers, roll, recent) or Pool.bot(Rules.plaza(recent, roll), rng)
+	table.insert(recent, art.topic)
+	if #recent > Q.Count * 2 then
+		table.remove(recent, 1)
+	end
+	local q = Rules.board(art.topic, clock(), roll)
 	local show: any = {
 		phase = "question",
-		token = q.token,
-		choices = q.options,
+		token = HttpService:GenerateGUID(false),
+		choices = q.choices,
 		answer = q.answer,
+		duration = q.duration,
 		deadline = q.deadline,
 		source = art.source,
 		mode = art.mode,
@@ -262,6 +272,7 @@ local function cycle()
 	if hold(show, grace) then
 		judge(show)
 		show.phase = "result"
+		show.duration = P.Result
 		show.deadline = clock() + P.Result
 		hold(show, 0)
 		task.spawn(settle, show)

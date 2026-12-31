@@ -4,12 +4,24 @@
 
 ## 현재 상태
 
-2027-01-01 01:46:21 KST · `claude/project-thread-3e5h3w` · 기준 `0c45ffb` · [#15](https://github.com/anjihan9058/VS-paint/pull/15)
+2027-01-01 02:05:35 KST · `claude/project-thread-3e5h3w` · 기준 `9b7bc4e` · [#15](https://github.com/anjihan9058/VS-paint/pull/15)
 
 - [퀴즈 광장](QUIZ.md#퀴즈-광장)은 Studio에서 아직 실행하지 않았다. 먼저 광장 왼쪽으로 걸어가 봇 문제 한 바퀴를 돌고, 발판 판정과 코인, 휴대폰 가로·세로에서 아래 띠와 발판 글자가 겹치지 않는지 본다. 그다음 두 명 이상으로 승인작의 출제, 추천, 신고와 작가 지급을 확인한다.
 - 자리는 `QuizPlaza`의 좌표 하나로 옮길 수 있다. 땅의 높이와 나무가 비켜서는 범위도 이 값을 따른다.
+- 광장은 발판으로 답하므로 4지선다를 유지한다. 보기는 `QuizRules.board`가 같은 종류의 주제에서 고른다. 상황극처럼 긴 제목은 종이에 2×2로 쓰고 발판 위에는 글자만 띄운다.
 
-## 직전 퀴즈 작업
+## 주관식 퀴즈와 작가 보상
+
+2027-01-01 01:53:25 KST · `feat/quiz-stories` · 기준 `0c45ffb` · [#16](https://github.com/anjihan9058/VS-paint/pull/16) · 2027-01-01 01:55:10 KST 생성
+
+- [주관식 퀴즈와 채택](QUIZ.md), [그림 40장](images/story-sketches.png), [실제 모바일 경로](QA.md#주관식과-작가-보상)를 먼저 본다. 이전 4지선다 계약은 끝났다. `Quiz`에는 문항 식별자와 문자열을 보내며 `QuizState`는 초성·단계별 힌트와 판정 결과를 보낸다. 원문 입력은 저장하거나 재전송하지 않는다.
+- [제목 판정](../src/server/QuizAnswer.luau)과 [작가 지급](../src/server/QuizCuration.luau)은 서버 전용이다. `SaveArtwork(id, true)`는 사용자가 저장과 출품에 명시적으로 동의했을 때만 쓴다. 관리자는 설정의 퀴즈 심사에서 신고와 대기작을 처리한다. 자동 선별은 내용의 적절성까지 판단하지 못한다.
+- [상황극 밑그림](../src/shared/StorySketches.luau)과 [제목](../src/shared/Topics.luau)은 같은 순서로 190번까지 있다. 새 항목은 뒤에만 추가한다. [시간 배정](../src/shared/TopicRules.luau)은 같은 서버에서 두 판 연속 상황극이 없었는지 확인한다. 새 40개는 그리기와 퀴즈 모두 60초다.
+- 다음 확인은 비공개 환경에서 실제 2·4인 동의, 신고 후 철회, 오프라인 작가 재접속과 저장 실패 복구, 실기기 한글 조합 입력이다. Git 원본으로만 빌드한다. Roblox에는 게시하지 않았다.
+
+## 이전 그림 퀴즈
+
+[#14](https://github.com/anjihan9058/VS-paint/pull/14) 머지 완료 · `0c45ffb` · 2027-01-01 00:20:36 KST
 
 2027-01-01 00:18:58 KST · `feat/drawing-quiz` · 기준 `2986c1f` · [#14](https://github.com/anjihan9058/VS-paint/pull/14) · 2027-01-01 00:19:59 KST 생성
 

@@ -2,10 +2,10 @@
 -- RemoteEvent direction and per-player sustained inbound calls/second. Zero is server-only.
 return table.freeze({
 	Hello = 0.5,
-	Quiz = 3,
-	QuizState = 0,
-	QuizPlaza = 2,
-	QuizBoard = 0,
+	Quiz = 3, -- answer(questionId, rawGuess), skip(questionId), share(workId, consent)
+	QuizState = 0, -- question and hints only carry clues. Results use the fixed topic ID.
+	QuizPlaza = 2, -- visit(), like(token), report(token)
+	QuizBoard = 0, -- four topics; the right one only after the bell
 	QueueJoin = 1,
 	QueueLeave = 2,
 	ExitMatch = 2,
@@ -17,7 +17,7 @@ return table.freeze({
 	Report = 0.5,
 	Block = 1,
 	Flag = 1,
-	SaveArtwork = 0.5,
+	SaveArtwork = 0.5, -- current work ID, optional explicit quiz opt-in (default false)
 	DeleteArtwork = 0.5,
 	OpenArtwork = 2,
 	Shop = 2,

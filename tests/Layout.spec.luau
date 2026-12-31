@@ -84,7 +84,8 @@ return function()
 					assert(peek.x >= 0 and peek.x + peek.w <= w and peek.h >= 90)
 					assert(peek.y >= start.moneyY + 36 or peek.x + peek.w <= start.moneyX)
 					assert(peek.y + peek.h <= start.queue.y)
-					for _, c in ipairs(peek.choices) do
+					for i = 1, 8 do
+						local c = peek.choices[i] or peek.sentences[i - 4]
 						assert(c.x >= 0 and c.x + c.w <= w and c.y + c.h <= start.queue.y and c.h >= 19 and c.w >= 90)
 						assert(c.x >= peek.x + peek.w + 7 or c.y >= peek.y + peek.h + 7)
 						assert(c.y >= start.moneyY + 36 or c.x + c.w <= start.moneyX)

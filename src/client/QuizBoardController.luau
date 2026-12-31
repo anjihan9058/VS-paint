@@ -18,7 +18,7 @@ local density = 900 / Place.board.w
 local names = { people = "플레이어 작품", mixed = "플레이어 + 봇", bot = "봇 작품" }
 local grey = Color3.fromHex("C9C6D3")
 
-type Pad = { part: BasePart, color: Color3, choice: number, gui: BillboardGui, text: TextLabel }
+type Pad = { part: BasePart, color: Color3, choice: number, gui: BillboardGui, text: TextLabel, pill: Frame }
 local root: Frame? = nil
 local pads: { [Instance]: Pad } = {}
 local clocks: { (number) -> () } = {}
@@ -43,6 +43,16 @@ local function letter(i: number): string
 	return string.char(64 + i)
 end
 
+-- Whole-sentence themes need more room than nouns everywhere they are written.
+local function long(q: any): boolean
+	for _, topic in ipairs(q.choices) do
+		if (utf8.len(Topics[topic]) or 0) > 14 then
+			return true
+		end
+	end
+	return false
+end
+
 -- The picture at its true proportions, as large as the room allows.
 local function paint(app: any, parent: Instance, q: any, x: number, y: number, w: number, h: number)
 	local old = q.pixels and buffer.len(q.pixels) == 16384
@@ -55,6 +65,18 @@ local function paint(app: any, parent: Instance, q: any, x: number, y: number, w
 		local image =
 			Renderer.new(canvas, if old then 128 else 256, if old or wide then 128 else 256, app.settings.fallback)
 		image.write(q.pixels)
+		-- Where one drawer's part ends. Only over the preview, as in the private quiz.
+		if not old then
+			local dash = math.max(5, math.floor(pw / 60))
+			for i = 0, ph - dash, dash * 2 do
+				UI.box(canvas, pw / 2, i, 1, dash, UI.ink).BackgroundTransparency = 0.49
+			end
+			if q.mode == 4 then
+				for i = 0, pw - dash, dash * 2 do
+					UI.box(canvas, i, ph / 2, dash, 1, UI.ink).BackgroundTransparency = 0.49
+				end
+			end
+		end
 	else
 		UI.text(canvas, "볼 수 없는 그림이에요", 10, ph / 2 - 40, pw - 20, 80, 44, UI.muted)
 	end
@@ -126,31 +148,40 @@ local function draw(app: any)
 	local result = q.phase == "result"
 	-- Header: what this is, and how long is left.
 	UI.box(sheet, 0, 0, w, 66, UI.ink)
+	local wordy = long(q)
 	local title = if result then "정답은  " .. Topics[q.choices[q.answer]] else "이 그림의 주제는?"
-	UI.text(sheet, title, 26, 4, w - 330, 58, 46, if result then UI.gold else UI.white, true)
+	local head = UI.text(sheet, title, 26, 4, w - 330, 58, 46, if result then UI.gold else UI.white, true)
+	if result and wordy then
+		head.TextWrapped = true
+		UI.fit(head, 25)
+	end
 	UI.text(sheet, names[q.source] or "", w - 300, 4, 178, 58, 26, UI.lilac)
 	local time = UI.text(sheet, "", w - 118, 4, 100, 58, 46, UI.gold)
 	local bar = UI.box(sheet, 0, 66, w, 10, UI.mint)
 	table.insert(clocks, function(left: number)
 		time.Text = tostring(math.ceil(left))
-		bar.Size =
-			UDim2.fromOffset(w * math.clamp(left / (if result then Config.QuizPlaza.Result else Q.Seconds), 0, 1), 10)
+		bar.Size = UDim2.fromOffset(w * math.clamp(left / q.duration, 0, 1), 10)
 		bar.BackgroundColor3 = if left <= 4 and not result then UI.coral else UI.mint
 	end)
 	-- Two halves make a wide picture and four quarters a square one.
-	local room = h - 76 - 102
-	paint(app, sheet, q, 20, 76 + 8, w - 40, room - 16)
-	local gap = 14
-	local cw = (w - gap * 5) / 4
+	-- Four answers in a row, or two by two when they are sentences.
+	local columns = if wordy then 2 else 4
+	local gap = if wordy then 10 else 14
+	local ch = if wordy then 80 else 78
+	local cw = (w - gap * (columns + 1)) / columns
+	local foot = (ch + gap) * 4 / columns
+	paint(app, sheet, q, 20, 76 + 8, w - 40, h - 76 - foot - 26)
 	for i, topic in ipairs(q.choices) do
 		local right = result and i == q.answer
 		local color = if result and not right then grey else Color3.fromHex(Place.colors[i])
-		local chip = UI.box(sheet, gap + (i - 1) * (cw + gap), h - 92, cw, 78, color, 16)
+		local column, row = (i - 1) % columns, math.floor((i - 1) / columns)
+		local chip = UI.box(sheet, gap + column * (cw + gap), h - foot + row * (ch + gap), cw, ch, color, 16)
 		UI.outline(chip, if right then 7 else 3)
-		UI.text(UI.box(chip, 10, 12, 54, 54, UI.ink, 14), letter(i), 0, 0, 54, 54, 38, UI.white)
-		local text = UI.text(chip, Topics[topic], 70, 2, cw - 78, 74, 34)
+		UI.text(UI.box(chip, 10, (ch - 54) / 2, 54, 54, UI.ink, 14), letter(i), 0, 0, 54, 54, 38, UI.white)
+		local text = UI.text(chip, Topics[topic], 70, 2, cw - 78, ch - 4, 34)
 		text.TextWrapped = true
-		UI.fit(text, 34)
+		-- Small enough for two lines when one would not do.
+		UI.fit(text, if (utf8.len(Topics[topic]) or 0) > 5 then 29 else 34)
 	end
 end
 
@@ -162,6 +193,11 @@ local function label(app: any)
 		local dim = live and q.phase == "result" and not right
 		pad.part.Color = if dim then grey else pad.color
 		if live then
+			-- A sentence does not fit over a pad. The letter does, and the sentence is on the sheet and the strip.
+			local wordy = long(q)
+			pad.text.Visible = not wordy
+			pad.pill.Size = UDim2.fromOffset(if wordy then 32 else 100, 38)
+			pad.pill.Position = UDim2.fromOffset(if wordy then 36 else 2, 2)
 			pad.text.Text = Topics[q.choices[pad.choice]]
 			UI.fit(pad.text, 15)
 		end
@@ -267,7 +303,8 @@ function Board.strip(app: any, layout: any, down: number): () -> boolean
 			box.Name = "QuizPeek"
 			box.Visible = not sheetInView()
 			paint(app, box, q, p.x, p.y + down, p.w, p.h)
-			for i, c in ipairs(p.choices) do
+			local wordy = long(q)
+			for i, c in ipairs(if wordy then p.sentences else p.choices) do
 				local best = q.phase == "result" and i == q.answer
 				local color = if q.phase == "result" and not best then grey else Color3.fromHex(Place.colors[i])
 				local chip = UI.box(box, c.x, c.y + down, c.w, c.h, color, 8)
@@ -275,7 +312,7 @@ function Board.strip(app: any, layout: any, down: number): () -> boolean
 				UI.text(chip, letter(i), 4, 0, 16, c.h, 14)
 				local text = UI.text(chip, Topics[q.choices[i]], 21, 0, c.w - 24, c.h, 13)
 				text.TextWrapped = true
-				UI.fit(text, 13)
+				UI.fit(text, if wordy then 12 else 13)
 			end
 			peek = box
 		end
@@ -289,6 +326,17 @@ function Board.strip(app: any, layout: any, down: number): () -> boolean
 		mark = UI.text(badge, "", 0, 0, 38, 38, 24, UI.ink)
 		status = UI.text(card, "", 53, 5, right - 57, 23, 16, nil, true)
 		tip = UI.text(card, "", 53, 28, right - 57, 18, 13, UI.ink2, true)
+	end
+	-- What the player stands on. A sentence takes two smaller lines.
+	local function say(value: string)
+		local wordy = (utf8.len(value) or 0) > 14
+		status.TextWrapped = wordy
+		status.Position = UDim2.fromOffset(53, if wordy then 2 else 5)
+		status.Size = UDim2.fromOffset(status.Size.X.Offset, if wordy then 32 else 23)
+		tip.Position = UDim2.fromOffset(53, if wordy then 34 else 28)
+		tip.Size = UDim2.fromOffset(tip.Size.X.Offset, if wordy then 15 else 18)
+		status.Text = value
+		UI.fit(status, if wordy then 13 else 16)
 	end
 	local lastCount = -1
 	return function(): boolean
@@ -338,7 +386,7 @@ function Board.strip(app: any, layout: any, down: number): () -> boolean
 				status.Text = "이 그림은 볼 수 없어요"
 				tip.Text = left .. "초 뒤 다음으로 넘어가요."
 			else
-				status.Text = if pad > 0 then Topics[q.choices[pad]] else "정답 발판에 서세요"
+				say(if pad > 0 then Topics[q.choices[pad]] else "정답 발판에 서세요")
 				tip.Text = left
 					.. "초  ·  "
 					.. (
@@ -408,7 +456,7 @@ function Board.start(app: any, parent: Instance)
 		UI.text(UI.box(pill, 4, 6, 24, 26, color, 8), letter(choice), 0, 0, 24, 26, 17)
 		local text = UI.text(pill, "", 30, 1, 67, 36, 15)
 		text.TextWrapped = true
-		pads[part] = { part = part, color = color, choice = choice, gui = gui, text = text }
+		pads[part] = { part = part, color = color, choice = choice, gui = gui, text = text, pill = pill }
 		label(app)
 	end
 	CollectionService:GetInstanceAddedSignal("HalfDrawQuizBoard"):Connect(addBoard)

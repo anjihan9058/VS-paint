@@ -39,6 +39,7 @@ local function screen(app: any, sheet: BasePart, gui: Instance)
 	local caption = UI.box(surface, size * 0.27, size * 0.88, size * 0.46, size * 0.09, UI.ink, size * 0.03)
 	caption.ZIndex = 4
 	local name = UI.text(caption, "", 6, 0, size * 0.46 - 12, size * 0.09, math.floor(size * 0.062), UI.gold)
+	UI.wrap(name, math.max(12, math.floor(size * 0.062)))
 	return function(topic: number, split: boolean)
 		local calm = app.settings.reduce or not split
 		if not calm then

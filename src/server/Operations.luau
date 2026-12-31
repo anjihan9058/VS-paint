@@ -14,6 +14,7 @@ local Net = require(script.Parent.Network)
 local Play = require(script.Parent.PlayService)
 local Moderation = require(script.Parent.ModerationService)
 local QuizPool = require(script.Parent.QuizPool)
+local Quiz = require(script.Parent.QuizService)
 local Look = require(script.Parent.LookService)
 local log = require(script.Parent.Analytics)
 
@@ -63,7 +64,7 @@ local function picture(player: Player, art: any, review: boolean)
 end
 
 local function library()
-	Net.listen("SaveArtwork", function(player, key)
+	Net.listen("SaveArtwork", function(player, key, submit)
 		local art, m = resultFor(player, key)
 		if not m or not art or m.hidden[player.UserId] or m.reported then
 			Net.notice(player, "현재 이 작품은 저장할 수 없어요.", "saveFailed")
@@ -81,6 +82,9 @@ local function library()
 			end
 		end
 		Net.notice(player, if ok then "내 작품에 저장했어요." else msg, if ok then "saved" else "saveFailed")
+		if ok and fresh and submit == true and not m.reported and not m.hidden[player.UserId] then
+			Quiz.afterSave(player, key)
+		end
 	end)
 	Net.listen("OpenArtwork", function(player, key)
 		local art, m = resultFor(player, key)

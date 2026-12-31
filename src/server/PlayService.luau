@@ -93,7 +93,8 @@ end
 local function start(ids: { number }, mode: number)
 	local stamp = now()
 	local key = HttpService:GenerateGUID(false)
-	local topic = Match.topic(ids, recent, TopicRules.pool(mode, roll), roll)
+	local due = TopicRules.storyDue(ids, recent)
+	local topic = Match.topic(ids, recent, TopicRules.pool(mode, roll, due), roll)
 	local m = if #ids < mode
 		then Match.withBots(ids, mode, key, topic, stamp, roll)
 		else Match.new(ids, key, topic, stamp, roll)

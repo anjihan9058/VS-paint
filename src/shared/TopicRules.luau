@@ -8,6 +8,7 @@ export type Level = "easy" | "hard"
 
 -- Themes from here on are the silly ones. Everything before is a plain subject.
 Rules.firstFunny = 54
+Rules.firstStory = 151
 Rules.labels = table.freeze({ easy = "쉬움", hard = "어려움" })
 
 -- Several parts or a small scene. Anything not listed is easy.
@@ -143,7 +144,7 @@ local squadOnly: { [string]: boolean } = {
 }
 
 function Rules.level(topic: number): Level
-	return if hard[Topics[topic]] then "hard" else "easy"
+	return if topic >= Rules.firstStory or hard[Topics[topic]] then "hard" else "easy"
 end
 
 function Rules.seconds(topic: number): number
@@ -155,13 +156,30 @@ function Rules.fits(topic: number, mode: number): boolean
 	return if mode == 2 then not squadOnly[name] else not pairOnly[name]
 end
 
--- Keep the clocks equally frequent. Long rounds favour comic scenes.
-function Rules.pool(mode: number, random: (number) -> number): { number }
-	local level: Level = if random(2) == 1 then "easy" else "hard"
-	local funny = random(100) <= Config.FunnyPercent[level]
+-- Each player sees a full scene at least once in three consecutive rounds in this server.
+function Rules.storyDue(ids: { number }, recent: { [number]: { number } }): boolean
+	for _, id in ipairs(ids) do
+		local seen = recent[id]
+		if seen and #seen >= 2 and seen[#seen] < Rules.firstStory and seen[#seen - 1] < Rules.firstStory then
+			return true
+		end
+	end
+	return false
+end
+
+-- Archive IDs stay stable. Split the long-story pool so new prompts show up regularly.
+function Rules.pool(mode: number, random: (number) -> number, due: boolean?): { number }
+	local level: Level = if due or random(100) <= Config.HardPercent then "hard" else "easy"
+	local funny = due or random(100) <= Config.FunnyPercent[level]
+	local story = due or (level == "hard" and funny and random(100) <= Config.StoryPercent)
 	local pool = {}
 	for topic = 1, #Topics do
-		if Rules.level(topic) == level and (topic >= Rules.firstFunny) == funny and Rules.fits(topic, mode) then
+		if
+			Rules.level(topic) == level
+			and (topic >= Rules.firstFunny) == funny
+			and (topic >= Rules.firstStory) == story
+			and Rules.fits(topic, mode)
+		then
 			table.insert(pool, topic)
 		end
 	end
