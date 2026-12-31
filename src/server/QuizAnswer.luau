@@ -94,14 +94,27 @@ function Answer.hint(title: string, stage: number): string
 		end
 	end
 	if not korean then
-		-- Only Hangul gets initial consonants. Hide Thai marks with their base letter.
+		-- Only Hangul gets initial consonants. Hide Thai and Devanagari marks with their base letter.
 		local out = {}
 		local i = 0
 		local reveal = false
+		local joined = false
 		for _, cp in utf8.codes(title) do
 			if space(cp) then
 				table.insert(out, " ")
-			elseif cp == 0xe31 or (cp >= 0xe34 and cp <= 0xe3a) or (cp >= 0xe47 and cp <= 0xe4e) then
+			elseif
+				joined
+				or (cp >= 0x900 and cp <= 0x903)
+				or (cp >= 0x93a and cp <= 0x93c)
+				or (cp >= 0x93e and cp <= 0x94f)
+				or (cp >= 0x951 and cp <= 0x957)
+				or cp == 0x962
+				or cp == 0x963
+				or cp == 0xe31
+				or (cp >= 0xe34 and cp <= 0xe3a)
+				or (cp >= 0xe47 and cp <= 0xe4e)
+			then
+				joined = cp == 0x94d
 				if reveal then
 					table.insert(out, utf8.char(cp))
 				end

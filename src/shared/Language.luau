@@ -3,13 +3,30 @@ local Korean = if script then require(script.Parent.Topics) else require("./Topi
 local English = if script then require(script.Parent.TopicsEn) else require("./TopicsEn")
 local Language = {}
 local packs: { [string]: { string } } = { ko = Korean, en = English }
-local supported: { [string]: boolean } =
-	{ ko = true, en = true, pt = true, es = true, fr = true, de = true, id = true, ja = true, th = true }
+Language.extra = table.freeze(string.split("pt es fr de id ja th ru tr vi zh zt tl it pl ms nl hi", " "))
+local supported: { [string]: boolean } = { ko = true, en = true }
+for _, code in ipairs(Language.extra) do
+	supported[code] = true
+end
 function Language.supports(code: any): boolean
 	return type(code) == "string" and supported[code] == true
 end
 function Language.code(locale: string): string
-	local code = string.lower(string.sub(locale, 1, 2))
+	local tag = string.gsub(string.lower(locale), "_", "-")
+	local code = string.match(tag, "^[^-]+") or ""
+	if code == "fil" then
+		return "tl"
+	end
+	if code == "zh" then
+		for part in string.gmatch(tag, "[^-]+") do
+			if part == "hans" then
+				return "zh"
+			end
+			if part == "hant" or part == "tw" or part == "mo" or part == "hk" then
+				return "zt"
+			end
+		end
+	end
 	if code == "in" then
 		code = "id"
 	end
