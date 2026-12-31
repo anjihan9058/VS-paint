@@ -4,7 +4,7 @@
 
 ## 현재 상태
 
-2027-01-01 02:10:17 KST · `claude/project-thread-b4ts87` · 기준 [#15](https://github.com/anjihan9058/VS-paint/pull/15)의 `a485ed8` · @@PR@@
+2027-01-01 02:10:17 KST · `claude/project-thread-b4ts87` · 기준 [#15](https://github.com/anjihan9058/VS-paint/pull/15)의 `a485ed8` · [#18](https://github.com/anjihan9058/VS-paint/pull/18)
 
 - [전당의 그림](QUIZ.md#그림을-거는-전당)과 [내 작품 전시장](QUIZ.md#내-작품-전시장)은 Studio에서 아직 실행하지 않았다. 먼저 전당 안의 두 계단으로 2층에 올라가 난간과 천장에 걸리지 않는지, 그림을 누르면 확대되는지 본다. 그다음 작품을 11점 넘게 저장해 둥근 전시장에 두 줄로 걸리는지, 휴대폰 가로·세로에서 아래 띠가 가려지지 않는지 확인한다.
 - 두 명 이상으로 승인작의 추천, 작가 지급, 신고 후 모두의 화면에서 내려가는지 본다. 순위는 1분에 한 번 다시 읽는다.
