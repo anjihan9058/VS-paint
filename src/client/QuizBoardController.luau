@@ -47,6 +47,27 @@ local function onFloor(): boolean
 	return spot ~= nil and Place.inside(spot.X, spot.Z)
 end
 
+-- On one of the stools here.
+local function atDesk(): boolean
+	local character = Players.LocalPlayer.Character
+	local human = character and character:FindFirstChildOfClass("Humanoid")
+	local seat = human and human.SeatPart
+	return seat ~= nil and seat.Name == "QuizSeat"
+end
+
+-- Every stool has a player on it. Bots give theirs up.
+local function full(): boolean
+	local n = 0
+	for _, p in ipairs(Players:GetPlayers()) do
+		local human = p.Character and p.Character:FindFirstChildOfClass("Humanoid")
+		local seat = human and human.SeatPart
+		if seat and seat.Name == "QuizSeat" then
+			n += 1
+		end
+	end
+	return n >= #Place.desks
+end
+
 -- Cold blue, then warmer and warmer.
 local function heat(near: number): Color3
 	return if near >= 100
@@ -221,6 +242,15 @@ local function head(id: number): BasePart?
 	return if top and top:IsA("BasePart") then top else nil
 end
 
+-- The name over a bot, while no score stands there.
+local function label(id: number, on: boolean)
+	local part = if id < 0 then bots[-id] else nil
+	local sign = part and part:FindFirstChild("BotName")
+	if sign and sign:IsA("BillboardGui") then
+		sign.Enabled = on
+	end
+end
+
 -- How close everybody is, live. Percentages only: typed text stays with whoever typed it.
 local function float(app: any, live: boolean)
 	local q = app.quizBoard
@@ -229,7 +259,7 @@ local function float(app: any, live: boolean)
 	if live and parent then
 		for _, line in ipairs(q.scores or {}) do
 			local part = head(line.id)
-			if not part then
+			if not part or not (line.near or line.place) then
 				continue
 			end
 			keep[line.id] = true
@@ -237,19 +267,22 @@ local function float(app: any, live: boolean)
 			if not b then
 				local gui = Instance.new("BillboardGui")
 				gui.Name = "QuizScore"
-				gui.Size = UDim2.fromOffset(66, 34)
+				-- A bot has its name in the pill, in place of the one over its head.
+				local w = if line.id < 0 then 126 else 60
+				gui.Size = UDim2.fromOffset(w + 6, 34)
 				gui.StudsOffsetWorldSpace = Vector3.new(0, 3.6, 0)
 				gui.AlwaysOnTop = true
 				gui.ResetOnSpawn = false
 				gui.MaxDistance = 130
 				gui.Parent = parent
-				local pill = UI.box(gui, 3, 3, 60, 28, UI.white, 14)
+				local pill = UI.box(gui, 3, 3, w, 28, UI.white, 14)
 				UI.outline(pill, 2.5)
-				b = { gui = gui, pill = pill, text = UI.text(pill, "", 2, 0, 56, 28, 17), shown = "" }
+				b = { gui = gui, pill = pill, text = UI.text(pill, "", 2, 0, w - 4, 28, 17), shown = "" }
 				bubbles[line.id] = b
+				label(line.id, false)
 			end
 			b.gui.Adornee = part
-			local value = standing(line)
+			local value = if line.id < 0 then line.name .. " " .. standing(line) else standing(line)
 			if b.shown ~= value then
 				b.shown = value
 				b.text.Text = value
@@ -267,6 +300,7 @@ local function float(app: any, live: boolean)
 		if not keep[id] then
 			b.gui:Destroy()
 			bubbles[id] = nil
+			label(id, true)
 		end
 	end
 end
@@ -520,13 +554,43 @@ function Board.strip(app: any, layout: any, down: number, menus: { GuiObject }):
 	local place: () -> () = function() end
 	local cover: () -> boolean = sheetInView
 	local filmed = false
-	-- Typing on the glass covers the lower half. Until the keyboard says where it starts, take a little over half.
+	local join = UI.button(
+		app.root,
+		"앉아서 맞히기",
+		layout.answer.x + layout.answer.w / 2 - 95,
+		layout.answer.y,
+		190,
+		50,
+		UI.gold,
+		function()
+			app.send("QuizPlaza", "visit")
+		end
+	)
+	join.Visible = false
+	-- Typing on the glass covers the lower half. If the keyboard never says where it starts, take a little over half.
 	local function edge(): number
 		local whole = app.h + layout.rise
 		local guess = whole * (if layout.tall then 0.55 else 0.48) - layout.rise
 		local at = Input.OnScreenKeyboardVisible and Input.OnScreenKeyboardPosition.Y or 0
 		return if at > whole * 0.25 and at < whole then math.floor(at - layout.rise) else math.floor(guess)
 	end
+	-- iPhones push the whole picture up until the answer box, where it was when it got tapped, clears the keyboard.
+	-- Positions still count from the top of the picture, so that top is this far out of view.
+	local function pushed(): number
+		local whole = app.h + layout.rise
+		local at = Input.OnScreenKeyboardVisible and Input.OnScreenKeyboardPosition.Y or 0
+		if at <= whole * 0.25 or at >= whole then
+			return 0
+		end
+		local size = Input.OnScreenKeyboardSize.Y
+		if size < whole * 0.2 or size > whole * 0.8 then
+			size = whole * (if layout.tall then 0.4 else 0.57)
+		end
+		local shift = math.floor(at + size - whole)
+		return if shift > 12 then math.min(shift, math.floor(at - 150)) else 0
+	end
+	-- Moving before the keyboard has settled would put the box where it is about to scroll away.
+	local settled = false
 	local function build(q: any)
 		holder:ClearAllChildren()
 		peek, refresh, ranks, writing = nil, nil, nil, false
@@ -600,8 +664,26 @@ function Board.strip(app: any, layout: any, down: number, menus: { GuiObject }):
 		if open then
 			badge.Visible, status.Visible, tip.Visible = false, false, false
 			refresh, size = field(app, card, a.w, q, function(on)
-				writing = on and Input.TouchEnabled
-				place()
+				if on then
+					writing = Input.TouchEnabled
+					settled = Input.OnScreenKeyboardVisible
+					task.delay(0.7, function()
+						if writing and not settled and holder.Parent then
+							settled = true
+							place()
+						end
+					end)
+					place()
+					return
+				end
+				-- A press on the button ends the typing too. The button stays put until that press is over.
+				task.delay(0.2, function()
+					local focus = Input:GetFocusedTextBox()
+					if holder.Parent and not (focus and focus:IsDescendantOf(holder)) then
+						writing = false
+						place()
+					end
+				end)
 			end)
 		end
 		if asking then
@@ -617,8 +699,13 @@ function Board.strip(app: any, layout: any, down: number, menus: { GuiObject }):
 		end
 		cover = covered
 		place = function()
-			local fit = if writing and open then Layout.typing(app.w, layout.tall, layout.rise, edge(), wide) else nil
-			local onBoard = filming and layout.tall and wide
+			local shift = pushed()
+			local fit = if writing
+					and settled
+					and open
+				then Layout.typing(app.w, layout.tall, layout.rise, edge(), wide, shift)
+				else nil
+			local onBoard = filming and layout.tall and wide and shift == 0
 			local row = if fit then (if onBoard then edge() - a.h - 8 else fit.bar.y) else a.y
 			ceiling = if fit and onBoard then row else nil
 			local w = if fit then fit.bar.w else a.w
@@ -672,15 +759,21 @@ function Board.strip(app: any, layout: any, down: number, menus: { GuiObject }):
 		status.Text = value
 		UI.fit(status, if wordy then 14 else 19)
 	end
-	Input:GetPropertyChangedSignal("OnScreenKeyboardPosition"):Connect(function()
-		if writing and holder.Parent then
-			place()
-		end
-	end)
+	for _, name in ipairs({ "OnScreenKeyboardPosition", "OnScreenKeyboardSize", "OnScreenKeyboardVisible" }) do
+		Input:GetPropertyChangedSignal(name):Connect(function()
+			if writing and holder.Parent and Input.OnScreenKeyboardVisible then
+				settled = true
+				place()
+			end
+		end)
+	end
 	local lastCount = -1
 	return function(): boolean
 		local show = onFloor()
-		holder.Visible = show
+		-- Somebody passing through gets a way to join in. The answer row waits at the desks, unless those are all taken.
+		local seated = show and (atDesk() or full())
+		holder.Visible = seated
+		join.Visible = show and not seated
 		if os.clock() - checked > 0.3 then
 			checked = os.clock()
 			if peek then
@@ -688,12 +781,12 @@ function Board.strip(app: any, layout: any, down: number, menus: { GuiObject }):
 			end
 		end
 		-- From a desk the board has the whole width of the screen, so the menus step aside.
-		leave.Visible = filming
+		leave.Visible = filming and not writing
 		for _, item in ipairs(menus) do
 			item.Visible = not filming
 		end
-		if not show then
-			return false
+		if not seated then
+			return show
 		end
 		local q = app.quizBoard
 		local liked = q ~= nil and q.liked == true
@@ -870,7 +963,9 @@ function Board.start(app: any, parent: Instance)
 		local live = q ~= nil and (q.phase == "question" or q.phase == "result")
 		local idle = app.state.state == "Lobby" and app.page == "lobby"
 		local spot = feet()
-		float(app, live and idle and spot ~= nil and Place.distance(spot.X, spot.Z) < Place.near)
+		-- Whoever stands around sees the sheet through these, so during a question they are for the desks.
+		local clear = q ~= nil and q.phase == "question" and not atDesk()
+		float(app, live and idle and not clear and spot ~= nil and Place.distance(spot.X, spot.Z) < Place.near)
 		if live then
 			local left = math.max(0, q.deadline - workspace:GetServerTimeNow())
 			for _, tick in ipairs(clocks) do
