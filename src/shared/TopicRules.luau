@@ -1,4 +1,5 @@
 --!strict
+local Quick = if script then require(script.Parent.QuickTopics) else require("./QuickTopics")
 -- Difficulty and party size of every theme. The theme decides how long a round lasts.
 local Config = if script then require(script.Parent.Config) else require("./Config")
 local Topics = if script then require(script.Parent.Topics) else require("./Topics")
@@ -32,7 +33,6 @@ local hard: { [string]: boolean } = {
 	["닌자"] = true,
 	["인어"] = true,
 	["광대"] = true,
-	["오이 싫어하는 고양이"] = true,
 	["베이컨 머리 캐릭터"] = true,
 	["용암 점프맵 뉴비"] = true,
 	["로켓 탄 달팽이"] = true,
@@ -143,8 +143,12 @@ local squadOnly: { [string]: boolean } = {
 	["식빵 네 장의 아파트"] = true,
 }
 
+function Rules.isStory(topic: number): boolean
+	return topic >= Rules.firstStory and topic < Quick.first
+end
+
 function Rules.level(topic: number): Level
-	return if topic >= Rules.firstStory or hard[Topics[topic]] then "hard" else "easy"
+	return if Rules.isStory(topic) or hard[Topics[topic]] then "hard" else "easy"
 end
 
 function Rules.seconds(topic: number): number
@@ -160,7 +164,7 @@ end
 function Rules.storyDue(ids: { number }, recent: { [number]: { number } }): boolean
 	for _, id in ipairs(ids) do
 		local seen = recent[id]
-		if seen and #seen >= 2 and seen[#seen] < Rules.firstStory and seen[#seen - 1] < Rules.firstStory then
+		if seen and #seen >= 2 and not Rules.isStory(seen[#seen]) and not Rules.isStory(seen[#seen - 1]) then
 			return true
 		end
 	end
@@ -177,7 +181,7 @@ function Rules.pool(mode: number, random: (number) -> number, due: boolean?): { 
 		if
 			Rules.level(topic) == level
 			and (topic >= Rules.firstFunny) == funny
-			and (topic >= Rules.firstStory) == story
+			and (Rules.isStory(topic)) == story
 			and Rules.fits(topic, mode)
 		then
 			table.insert(pool, topic)

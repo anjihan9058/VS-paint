@@ -8,11 +8,17 @@ local Stories = require("../src/shared/StorySketches")
 local Rules = require("../src/shared/TopicRules")
 local Validate = require("../src/shared/StrokeValidation")
 
+local Quick = require("../src/shared/QuickTopics")
 return function()
+	for i, item in ipairs(Quick.items) do
+		local id = Quick.first + i - 1
+		assert(Sketches[item.base] and Topics[id] == item.title and Rules.seconds(id) == 25)
+		assert(Rules.fits(id, 2) and Rules.fits(id, 4))
+	end
 	assert(
 		#Sketches + 1 == Stories.first
 			and Rules.firstStory == Stories.first
-			and Stories.last + #require("../src/shared/ScenePairs") == #Topics
+			and Stories.last + #require("../src/shared/ScenePairs") == Quick.first - 1
 	)
 	local seen = {}
 	for _, pair in ipairs(require("../src/shared/ScenePairs")) do
