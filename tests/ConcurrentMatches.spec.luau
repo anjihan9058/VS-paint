@@ -15,7 +15,7 @@ return function()
 			return true
 		end)
 		if ids then
-			local m = Match.new(ids, tostring(id), 1, 0, function(i)
+			local m = Match.new(ids, tostring(id), if mode == 2 then 1 else 3, 0, function(i)
 				return math.max(1, i - 1)
 			end)
 			for _, uid in ipairs(ids) do
@@ -43,11 +43,11 @@ return function()
 	end
 	for _, m in ipairs(rounds) do
 		local pieces = {}
-		assert(Match.advance(m, 38) == (m.mode == 2))
+		assert(Match.advance(m, 28) == (m.mode == 2))
 		if m.mode == 4 then
-			assert(Match.advance(m, 48))
+			assert(Match.advance(m, 63))
 		end
-		assert(Match.advance(m, 49) and m.state == "Reveal")
+		assert(Match.advance(m, 64) and m.state == "Reveal")
 		for i, id in ipairs(m.participants) do
 			assert(Canvas.eligible(m.boards[id]))
 			pieces[i] = m.boards[id].board.pixels

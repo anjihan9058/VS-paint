@@ -1,0 +1,134 @@
+--!strict
+-- Difficulty and party size of every theme. The theme decides how long a round lasts.
+local Config = if script then require(script.Parent.Config) else require("./Config")
+local Topics = if script then require(script.Parent.Topics) else require("./Topics")
+
+local Rules = {}
+export type Level = "easy" | "hard"
+
+-- Themes from here on are the silly ones. Everything before is a plain subject.
+Rules.firstFunny = 54
+Rules.labels = table.freeze({ easy = "쉬움", hard = "어려움" })
+
+-- Several parts or a small scene. Anything not listed is easy.
+local hard: { [string]: boolean } = {
+	["우주인"] = true,
+	["로봇"] = true,
+	["공룡"] = true,
+	["마법사"] = true,
+	["공작새"] = true,
+	["유니콘"] = true,
+	["용"] = true,
+	["잠수함"] = true,
+	["해적선"] = true,
+	["성"] = true,
+	["나무집"] = true,
+	["꽃다발"] = true,
+	["크리스마스트리"] = true,
+	["산타"] = true,
+	["괴물"] = true,
+	["기사"] = true,
+	["닌자"] = true,
+	["인어"] = true,
+	["광대"] = true,
+	["오이 싫어하는 고양이"] = true,
+	["베이컨 머리 캐릭터"] = true,
+	["용암 점프맵 뉴비"] = true,
+	["로켓 탄 달팽이"] = true,
+	["피자 먹는 티라노"] = true,
+	["서핑하는 핫도그"] = true,
+	["보드 타는 할머니"] = true,
+	["치과 간 상어"] = true,
+	["노래하는 문어"] = true,
+	["요가하는 코끼리"] = true,
+	["우주로 간 닭다리"] = true,
+	["인터넷 끊긴 외계인"] = true,
+	["반은 고양이 반은 개"] = true,
+	["반은 천사 반은 악마"] = true,
+	["포크와 숟가락 결혼식"] = true,
+	["풍선 안은 선인장"] = true,
+	["박치기하는 염소"] = true,
+	["네 동물 합체 괴물"] = true,
+	["말 탄 말"] = true,
+	["동물 네 마리 탑"] = true,
+	["근육맨 병아리"] = true,
+	["냉장고 속 펭귄"] = true,
+	["하이힐 신은 타조"] = true,
+	["L 춤추는 치킨"] = true,
+	["키보드 위 달리기"] = true,
+	["알 훔쳐 튀는 도둑"] = true,
+	["샤와르마 파는 유령"] = true,
+	["숲속 99일째 캠핑"] = true,
+	["꿀 먹다 걸린 곰"] = true,
+	["계단 구르는 뉴비"] = true,
+	["쓰나미 피하는 오리"] = true,
+	["럭키블록 차는 토끼"] = true,
+	["변기 낚은 낚시꾼"] = true,
+	["손전등에 놀란 사슴"] = true,
+	["패션쇼 나간 냉장고"] = true,
+	["무지개 탑 오르기"] = true,
+}
+-- Two halves that face each other or clash.
+local pairOnly: { [string]: boolean } = {
+	["머리 둘 달린 뱀"] = true,
+	["엄청 긴 강아지"] = true,
+	["뽀뽀하는 물고기"] = true,
+	["눈싸움하는 달걀"] = true,
+	["반은 해 반은 달"] = true,
+	["반은 고양이 반은 개"] = true,
+	["반은 천사 반은 악마"] = true,
+	["포크와 숟가락 결혼식"] = true,
+	["풍선 안은 선인장"] = true,
+	["박치기하는 염소"] = true,
+	["춤추는 6과 7"] = true,
+	["쓰나미 피하는 오리"] = true,
+	["럭키블록 차는 토끼"] = true,
+	["변기 낚은 낚시꾼"] = true,
+	["손전등에 놀란 사슴"] = true,
+}
+-- Tall or stacked pictures where the top and bottom rows have different jobs.
+local squadOnly: { [string]: boolean } = {
+	["롱다리 병아리"] = true,
+	["목 엄청 긴 오리"] = true,
+	["모자 네 개 쓴 곰"] = true,
+	["발 엄청 큰 토끼"] = true,
+	["눈 네 개 개구리"] = true,
+	["네 동물 합체 괴물"] = true,
+	["말 탄 말"] = true,
+	["동물 네 마리 탑"] = true,
+	["근육맨 병아리"] = true,
+	["냉장고 속 펭귄"] = true,
+	["하이힐 신은 타조"] = true,
+	["알에서 나온 용"] = true,
+	["땅속 거대 당근"] = true,
+	["패션쇼 나간 냉장고"] = true,
+	["무지개 탑 오르기"] = true,
+}
+
+function Rules.level(topic: number): Level
+	return if hard[Topics[topic]] then "hard" else "easy"
+end
+
+function Rules.seconds(topic: number): number
+	return Config.Draw[Rules.level(topic)]
+end
+
+function Rules.fits(topic: number, mode: number): boolean
+	local name = Topics[topic]
+	return if mode == 2 then not squadOnly[name] else not pairOnly[name]
+end
+
+-- Both levels come up equally often, and most rounds get a silly theme.
+function Rules.pool(mode: number, random: (number) -> number): { number }
+	local level: Level = if random(2) == 1 then "easy" else "hard"
+	local funny = random(Config.FunnyOutOf) <= Config.FunnyRounds
+	local pool = {}
+	for topic = 1, #Topics do
+		if Rules.level(topic) == level and (topic >= Rules.firstFunny) == funny and Rules.fits(topic, mode) then
+			table.insert(pool, topic)
+		end
+	end
+	return pool
+end
+
+return table.freeze(Rules)
