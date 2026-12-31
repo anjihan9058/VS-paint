@@ -85,6 +85,12 @@ local function textWidth(text: string, size: number): number
 	return korean * size + TextService:GetTextSize(latin, size, Enum.Font.GothamBold, Vector2.new(4096, 4096)).X
 end
 
+-- Room for a name in one line. Nanum draws Latin letters and digits wider than the font they are measured with.
+function UI.lineWidth(text: string, size: number): number
+	local latin, korean = text:gsub("[\234-\237][\128-\191][\128-\191]", "")
+	return math.ceil(korean * size + textWidth(latin, size) * 1.25)
+end
+
 -- TextScaled combined with UITextSizeConstraint collapsed to the minimum size on real clients,
 -- so the size is measured here and set explicitly.
 function UI.fit(label: TextLabel, limit: number)
